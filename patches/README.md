@@ -38,8 +38,8 @@
 | `nexthud-30-v0.6.0-symbols.patch` | 0.6.0(0.6.1로 배포). 정보 글자를 흰색으로([units-and-info.md](../docs/design/units-and-info.md)). 겹친 조각을 진짜 한 도형으로 합침(`g_layerPts`), 작은 화살표와 도착 핀을 한 덩어리로, 시계 아이콘의 하늘색 덧칠을 없앰, 유턴과 회전교차로의 속을 채움, "보호"와 "구간"을 카메라 아이콘 밖에 크게, 구간의 평균속도와 끝까지 거리를 아이콘으로([arrow-seams.md](../docs/design/arrow-seams.md)). `src/nexthudcard.h`가 이 패치의 `ringBand`를 쓰므로 함께 있어야 함 |
 | `nexthud-31-v0.6.1-warning.patch` | 0.6.1. 과속 경고와 구간단속 글의 자리를 고정(`warnDraw`), 카메라 거리를 10 m씩([section-average.md](../docs/design/section-average.md)). "거리 경고" 메뉴를 없애고 늘 자동, "과속 경고"를 첫 화면으로(이슈 13). 0인 고도와 오일 온도를 그리지 않음(이슈 16). 옛 덤프를 새것으로 보던 것(이슈 8). 단위와 숫자 사이를 1 px 좁힘 |
 | `nexthud-32-v0.6.2-tone.patch` | 0.6.2. 단위의 톤 60% → 90%([units-and-info.md](../docs/design/units-and-info.md)). 앞차를 그리기 전에 길 색을 바꿔 세 줄무늬가 M 색으로 남음([road-color.md](../docs/design/road-color.md)). 시작할 때 적는 기록에서 원본 버전 글자를 뺌. |
-| `nexthud-33-v0.7.0-left.patch` | 0.7.0(작업 중). 길안내 중의 "주행시간 · 주행거리"에 목적지까지 남은 거리(핀 아이콘)와 도착 시각(시계 아이콘)을 합침: "남은 거리 · 주행거리"([units-and-info.md](../docs/design/units-and-info.md)). 상태 파일의 `rem_t`를 읽음. |
-| `nexthud-34-v0.7.0-arrive.patch` | 0.7.0(작업 중). 도착 그림(차와 핀)을 M TrackView에도 그리고, 길안내가 목적지에서 끝나면 때에 맞는 인사말과 함께 6초 보임(원본 3초, 그림만). 카드형은 `src/nexthudcard.h`. 도착 중에는 화면 정보의 남은 거리를 뺌([arrival.md](../docs/design/arrival.md)). |
+| `nexthud-33-v0.6.3-left.patch` | 0.6.3. 길안내 중의 "주행시간 · 주행거리"에 목적지까지 남은 거리(핀 아이콘)와 도착 시각(시계 아이콘)을 합침: "남은 거리 · 주행거리"([units-and-info.md](../docs/design/units-and-info.md)). 상태 파일의 `rem_t`를 읽음. |
+| `nexthud-34-v0.6.3-arrive.patch` | 0.6.3. 도착 그림(차와 핀)을 M TrackView에도 그리고, 길안내가 목적지에서 끝나면 때에 맞는 인사말과 함께 6초 보임(원본 3초, 그림만). 카드형은 `src/nexthudcard.h`. 도착 중에는 화면 정보의 남은 거리를 뺌([arrival.md](../docs/design/arrival.md)). |
 
 `later/` (적용하지 않음):
 
