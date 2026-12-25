@@ -23,6 +23,7 @@
 | HUD에서 그릴 수 있는 영역, 차에서 글자가 흐려지는 자리(사진으로 잼), 순정 속도·제한속도·크루즈 숫자의 폰트를 바꿀 수 있나 | [hud-area.md](hud-area.md) |
 | 우리 그림이 계기판의 RPM 자리로 옮겨 갈 때 RPM 숨기기 | [on-cluster.md](on-cluster.md) |
 | 차로 안내: TMAP 차로를 화면에서 읽기(베타 기능, 처음에는 꺼짐), 다음 차로 함께 보여 주기, 화면이나 휴대폰에서 차로를 따 오는 방법, Cluster+ 참고 그림 | [lane-guidance.md](lane-guidance.md) |
+| 티맵 EDC SDK: 차로와 다음 안내를 휴대폰의 티맵에서 값으로 받는 공식 길, 요금과 조건 | [tmap-edc.md](tmap-edc.md) |
 | 기본 테마의 앞모습 차를 빛으로 꾸미기(형광등 아래로 등장, 켜짐, 터널, 도시, 깜빡이와 후미등), 주행모드별 색과 리듬, 맑은 낮, 그리는 부담, 버린 새 윤곽선, 같은 빛의 클로즈업 테마 | [front-car.md](front-car.md) |
 | 단위 글씨(작게, 숫자 색의 90% 톤), 오른쪽 위 위치 맞추기와 예외, 화면 정보와 경고 메뉴 합치기, 숨긴 '남은 거리', 숫자 폰트 "Saira 얇게"와 좁힌 폭 | [units-and-info.md](units-and-info.md) |
 | 차에 가까운 통합 시뮬레이션(`tools/carsim/run.sh`)과 그 허점 | [sim-gaps.md](sim-gaps.md) |
