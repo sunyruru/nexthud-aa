@@ -13,14 +13,14 @@
 # "Restart to apply" (nothing on the page needs it, and it restarts the head unit at once); "Update and tools" keeps only the USB update and going back (its
 # two switches, trip time and car data, are hidden: turning the car data off takes gear, lamps and rpm off the HUD), with our version and what to expect;
 # boot.sh says on the HUD after the restart how the update ended; "Update and tools" also has the switch for the logs on a USB stick
-# (patches/nexthud-z-ylog.patch) under a row that says when to use it;
+# (patches/nexthud-14-v0.4.0-log.patch) under a row that says when to use it;
 # the neon theme is called Cyberpunk.
 set -e
 {  # read whole before it runs: bash reads a script in pieces while it runs, and on /mnt/d one stopped half-way
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 NEXTHUD=${NEXTHUD:-$HOME/work/NEXTHUD}
-NEXTHUD_REV=${NEXTHUD_REV:-5902ece}  # G30-NEXTHUD-v1.4-beta; v1.5's fixes without its removal of the neon theme: patches/nexthud-0-v1.5-fixes.patch
+NEXTHUD_REV=${NEXTHUD_REV:-5902ece}  # G30-NEXTHUD-v1.4-beta; v1.5's fixes without its removal of the neon theme: patches/nexthud-01-v0.2.1-v1.5-fixes.patch
 export PATH=$ROOT/out/shim:/usr/lib/llvm-18/bin:$PATH
 mkdir -p out/shim
 command -v nm > /dev/null || ln -sf /usr/lib/llvm-18/bin/llvm-nm out/shim/nm
@@ -32,7 +32,7 @@ P=out/package/CarPlayMenu
 rm -rf $B out/package
 mkdir -p $B/nexthud $P
 git -C "$NEXTHUD" archive "$NEXTHUD_REV" | tar -x -C $B/nexthud
-cp src/nexthudfonts.h src/nexthudcard.h src/nexthudgauge.h src/nexthudgfill.h src/nexthudgshape.h src/nexthudtrack.h src/nexthudgmtv.h src/nexthudsport.h src/nexthudcyber.h src/nexthudroad.h src/nexthuddot.h src/nexthuddotpic.h src/nexthudlead.h src/nexthudleadpic.h src/nexthudicons.h src/nexthudg.h src/nexthudsec.h src/nexthudlight.h src/nexthudlightpic.h src/nexthudday.h src/nexthuddaypic.h $B/nexthud/src/  # M TrackView's figures and torque line (nexthudtrack.h, tools/mtvband.py; patches/nexthud-viewtrack.patch), the number fonts (tools/fonts.py; patches/nexthud-number-font.patch) and the gauges (tools/gauges.py; patches/nexthud-view.patch)
+cp src/nexthudfonts.h src/nexthudcard.h src/nexthudgauge.h src/nexthudgfill.h src/nexthudgshape.h src/nexthudtrack.h src/nexthudgmtv.h src/nexthudsport.h src/nexthudcyber.h src/nexthudroad.h src/nexthuddot.h src/nexthuddotpic.h src/nexthudlead.h src/nexthudleadpic.h src/nexthudicons.h src/nexthudg.h src/nexthudsec.h src/nexthudlight.h src/nexthudlightpic.h src/nexthudday.h src/nexthuddaypic.h $B/nexthud/src/  # M TrackView's figures and torque line (nexthudtrack.h, tools/mtvband.py; patches/nexthud-07-v0.2.8-viewtrack.patch), the number fonts (tools/fonts.py; patches/nexthud-03-v0.1.0-number-font.patch) and the gauges (tools/gauges.py; patches/nexthud-06-v0.2.7-view.patch)
 for f in patches/nexthud-*.patch; do  # the driver's changes to NEXTHUD's pictures (patches/README.md)
   (cd $B/nexthud && patch -s -p1 --no-backup-if-mismatch) < $f || { echo "$f does not apply to NEXTHUD $NEXTHUD_REV"; exit 1; }
   echo "NEXTHUD: $f applied"
@@ -210,13 +210,14 @@ grep -q 'isksh()' $P/boot.sh || grep -q 'isksh ()' $P/boot.sh || { echo "boot.sh
 ksh -n $P/restart.sh
 # the tests, at the same time (each on its own temp folder); test_harsh needs root
 one() { n=$1; shift; "$@" > $B/$n.log 2>&1; echo $? > $B/$n.rc; }
-T='test_boot test_usblog test_env test_update test_install test_theme_menu test_info_page test_info_lines test_sections test_lang'
+T='test_boot test_usblog test_env test_update test_install test_theme_menu test_info_page test_info_lines test_defaults test_sections test_lang'
 one test_boot bash tests/test_boot.sh $P/boot.sh $B/nexthud &
 one test_usblog bash tests/test_usblog.sh $P/boot.sh $P/CarPlayMenu.xml &
 one test_env bash tests/test_env.sh &
 one test_theme_menu python3 tests/test_theme_menu.py $B/nexthud/src/cpm.cpp $P/CarPlayMenu.xml &
 one test_info_page python3 tests/test_info_page.py $P/CarPlayMenu.xml $P/CarPlayMenu_ALL_Texts.zip "$(cut -d, -f1 $P/nexthud-aa.version | cut -d' ' -f2)" &
 one test_info_lines python3 tests/test_info_lines.py $B/nexthud/src/cpm.cpp $B/nexthud/src/nexthud.h $P/CarPlayMenu.xml $P/CarPlayMenu_ALL_Texts.zip &
+one test_defaults python3 tests/test_defaults.py $B/nexthud/src/cpm.cpp $B/nexthud/src/nexthud.h $P/CarPlayMenu.xml &
 one test_lang python3 tests/test_lang.py $P/CarPlayMenu_ALL_Texts.zip &
 one test_sections bash -c "g++ -w -O1 -I $B/nexthud tests/test_sections.cpp -o $B/test_sections && $B/test_sections" &
 one test_update bash tests/test_update.sh $P &

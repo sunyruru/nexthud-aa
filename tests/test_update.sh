@@ -1,6 +1,6 @@
 #!/bin/bash
 # The menu's "Install from USB and restart" and "Go back to the previous version" (the package's update.sh,
-# patches/nexthud-usb-update.patch) on a made-up head unit: its paths moved under a temp dir, boot.sh and restart.sh stand-ins.
+# patches/nexthud-05-v0.1.0-usb-update.patch) on a made-up head unit: its paths moved under a temp dir, boot.sh and restart.sh stand-ins.
 #   tests/test_update.sh out/package/CarPlayMenu
 set -e
 PKG=$(cd "${1:-out/package/CarPlayMenu}" && pwd)

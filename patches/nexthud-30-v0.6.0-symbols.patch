@@ -1,0 +1,216 @@
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -642,8 +642,6 @@
+   static const u32 kLv[4] = { 0, 5, 11, 16 };
+   bool icon = g >= kIcon.g && g < kIcon.g + kIcon.n;
+   const unsigned char *data = icon ? kIcon.data : g >= kTxt.g && g < kTxt.g + kTxt.n ? kTxt.data : f.data;  // nexthud-aa: glyph()'s other font
+-  if (icon && (g->cp == 0xe005 || g->cp == 0xe006))  // the clock, the pin and the ruler: in cyan
+-    drawGlyph(kIcon, glyph(kIcon, g->cp + 16), x, y, Rgb{ 52, 148, 163 });
+   for (u32 r = 0; r < g->h; r++)
+     for (u32 q = 0; q < g->w; q++) {
+       u32 i = r * g->w + q;
+@@ -928,7 +926,7 @@
+ alignas(8) bool g_songVisible = true;  // v3.14: false: the song is hidden (shown only 5 s after it changes)
+ alignas(8) u32 g_songUntil = 0, g_songKey = 0;
+ alignas(8) static Rgb g_itCol[kItN + 3];
+-alignas(8) const Rgb kDrive = { 172, 178, 190 };  // nexthud-aa: the time and the distance driven: their icon, then small and dim
++alignas(8) const Rgb kDrive = { 240, 240, 240 };  // nexthud-aa: the time and the distance driven, the song, the road's name under a warning (were dimmer: hard to read in the car)
+ // nexthud-aa: an item of several cells: "\x02", then words and figures by spaces, two spaces a gap; 3 pale blue, 4 amber, 5 as usual;
+ // what stands between two 6 goes first when the line is too narrow, between two 7 next. A value that never came: its cell not there.
+ // The place, the altitude (by 10 m) and the range (amber on the reserve); the temperatures outside (from 3 degrees down a snowflake),
+@@ -960,7 +958,7 @@
+   return n > n0;
+ }
+ int cellText(int x, int y, const char *s, int cut, bool draw = true) {  // returns its width
+-  alignas(8) const Rgb usual = { 200, 206, 216 }, blue = { 90, 200, 255 }, amber = { 255, 190, 60 };
++  alignas(8) const Rgb usual = kWhite, blue = { 90, 200, 255 }, amber = { 255, 190, 60 };
+   alignas(8) char t[64];
+   const int k = 216, dy = footOf(kSmall) - (footOf(kSmall) * k >> 8);  // the figures 12 px high, as the icons
+   const Glyph *one = glyph(kSmall, '1');
+@@ -2343,7 +2341,7 @@
+   return 0;
+ }
+ // nexthud-aa: every warning in one form: a camera's icon and the distance, as the car's own HUD has the
+-// limit sign: "[camera] 250m", "[camera 구간] 끝까지 8.4km" (in a section check, to its end), "[camera 보호] 250m"; the camera alone when
++// limit sign: "[camera] 250m", "[camera] 구간 끝까지 8.4km" (in a section check, to its end), "[camera] 보호 250m"; the camera alone when
+ // no distance is known. shortT: the narrow form
+ bool hasWord(const char *s, const char *w) {
+   for (; *s; s++)
+@@ -2352,7 +2350,7 @@
+   return false;
+ }
+ void warnForms(int lim, int kind, int dist, bool end = false) {  // kind 0 a camera, 1 a section, 2 a protected zone; dist -1 not known
+-  const char *ic = kind == 1 ? "\uE002" : kind == 2 ? "\uE003" : "\uE001";
++  const char *ic = kind == 1 ? "\uE001 구간" : kind == 2 ? "\uE001 보호" : "\uE001";
+   alignas(8) char d[24];
+   if (dist >= 10000)
+     snprintf(d, sizeof d, "%dkm", dist / 1000);
+@@ -2462,12 +2460,12 @@
+ const char *warnText(int cw) {
+   if (!g_w.shortT[0] || textWidth(kSmall, g_w.text) <= cw)
+     return g_w.text;
+-  alignas(8) static char t[24];  // nexthud-aa: narrower still: "[camera 구간] 8.4km"
++  alignas(8) static char t[24];  // nexthud-aa: narrower still: "[camera] 구간 8.4km"
+   if (textWidth(kSmall, g_w.shortT) <= cw || !hasWord(g_w.shortT, "끝 "))
+     return g_w.shortT;
+-  snprintf(t, sizeof t, " %s", g_w.shortT + 8);  // past the icon (3 bytes), a space and "끝 "
++  snprintf(t, sizeof t, "\uE001 구간 %s", g_w.shortT + 15);  // past the icon and "구간 " (11 bytes), "끝 "
+   if (textWidth(kSmall, t) > cw)
+-    t[3] = 0;  // the icon alone
++    t[10] = 0;  // the icon and the word alone
+   return t;
+ }
+ 
+@@ -2515,7 +2513,8 @@
+ // ones. So the path is one smooth shape: no seams where its pieces meet, no bands where it fades.
+ alignas(8) static u8 g_layer[kHudW * kHudH];
+ alignas(8) static bool g_layerOn = false;
+-alignas(8) static bool g_layerSum = false;  // nexthud-aa: covers add up (shapeBox): pieces that meet leave no seam
++alignas(8) static bool g_layerSum = false;  // nexthud-aa: the pieces as one shape (shapeBox): no seam where they meet, no bump where they overlap
++alignas(8) static u16 g_layerPts[kHudW * kHudH];  // ... which of a pixel's 16 points they cover
+ void blend256(int x, int y, Rgb c, u32 a) {
+   if (x < 7 || y < 0 || x > 269 || y > 148 || !a || x < g_clipL || x >= g_clipR)  // v3.23: the HUD's sight only
+     return;
+@@ -2528,6 +2527,8 @@
+ }
+ void layerBegin() {
+   memset(g_layer, 0, sizeof g_layer);
++  if (g_layerSum)
++    memset(g_layerPts, 0, sizeof g_layerPts);
+   g_layerOn = true;
+ }
+ // aNear / aFar: the strength (of 256) at the road's bottom row and at the horizon, straight in between
+@@ -2582,19 +2583,19 @@
+         else if (e[i] + lo[i] < 0)
+           part[np++] = i;
+       }
+-      u32 cover = 16;
++      u32 cover = 16, pts = 0xffff;
+       if (out) {
+         if (was)
+           break;  // convex: past its right side
+         cover = 0;
+       } else if (np) {
+-        cover = 0;
++        cover = 0, pts = 0;
+         for (int sy = 1; sy < 8; sy += 2)
+           for (int sx = 1; sx < 8; sx += 2) {
+             bool in = true;
+             for (u32 q = 0; q < np && in; q++)
+               in = e[part[q]] + dx[part[q]] * sx + dy[part[q]] * sy >= 0;
+-            cover += in;
++            cover += in, pts = pts << 1 | in;
+           }
+       }
+       for (u32 i = 0; i < k; i++)
+@@ -2604,8 +2605,12 @@
+       was = true;
+       u32 v = cover * alpha16 >> 4;
+       if (g_layerOn) {  // v3.4: into the layer, the most cover wins (overlapping pieces never add up into stripes)
+-        if (g_layerSum)
+-          v = v + g_layer[py * W + px] > 16 ? 16 : v + g_layer[py * W + px];
++        if (g_layerSum) {
++          pts |= g_layerPts[py * W + px];
++          g_layerPts[py * W + px] = (u16)pts;
++          for (v = 0; pts; pts &= pts - 1)
++            v++;
++        }
+         if (v > g_layer[py * W + px])
+           g_layer[py * W + px] = (u8)v;
+       } else
+@@ -3099,10 +3104,9 @@
+   for (u32 i = 0; i < sizeof way; i++)
+     g_layer[i] = (u8)(g_layer[i] > 16 - way[i] ? 16 - way[i] : g_layer[i]);
+   layerEnd(kGrey, 256, 256);
+-  // v3.54 (the driver: "anything that jars": the U-turn a flat sticker beside the carpets): the way as glass, a translucent body with a
+-  // bright rim, as the carpet
++  // nexthud-aa: the way filled, as the small arrow and waySign (it was glass: a see-through body with a rim, hard to see)
+   memcpy(g_layer, way, sizeof way);
+-  layerGlass(col);
++  layerEnd(col, 256, 256);
+ }
+ 
+ 
+@@ -3434,8 +3438,12 @@
+   if (st.type == 10 || st.type == 12 || st.type == 24 || st.type == 25 || st.type == 27) {
+     int r = h8 * 10 / 31, y = foot * 8 - r * 17 / 8;
+     P8 t[3] = { { x - r * 7 / 8, y + r / 2 }, { x + r * 7 / 8, y + r / 2 }, { x, foot * 8 } };
++    g_layerSum = true;
++    layerBegin();
+     fillConvexA(t, 3, c, 16);
+     disc8(x, y, r, r, c, 16);
++    layerEnd(c, 256, 256);
++    g_layerSum = false;
+     disc8(x, y, r * 3 / 8, r * 3 / 8, black, 16);
+     return true;
+   }
+@@ -3455,29 +3463,52 @@
+   return turnOf(st, turn, uturn) || st.type == 4 || st.type == 18 || st.type == 26;
+ }
+ inline bool isExit(const State &st) { return (st.type == 22 || st.type == 23) && st.angle > 0; }  // nexthud-aa: off the motorway, on the right
++// nexthud-aa: a band of a circle, its middle at radius r8, w8 its half width (1/8 px), from a0 to a1 degrees (0 up, clockwise)
++void ringBand(int cx8, int cy8, int r8, int w8, int a0, int a1, Rgb c) {
++  auto at = [&](int a, int r) { return P8{ cx8 + (hud::isin(a) * r >> 10), cy8 - (hud::icos(a) * r >> 10) }; };
++  for (int a = a0; a < a1; a += 15) {
++    int b = a + 15 < a1 ? a + 15 : a1;
++    P8 q[4] = { at(a, r8 + w8), at(b, r8 + w8), at(b, r8 - w8), at(a, r8 - w8) };
++    fillConvexA(q, 4, c, 16);
++  }
++}
+ // nexthud-aa: a guidance's direction as a small flat arrow, h px high, its foot at row y1 and its right end at xr
+ void dirArrow(int xr, int y1, int h, const State &st, Rgb c) {
+   int turn = 0;
+   bool uturn = false, known = turnOf(st, turn, uturn);
+   bool back = !known && (st.type == 4 || st.type == 18 || st.type == 26);
+-  int t8 = h * 8, w8 = t8 * 22 / 256, hd = t8 * 88 / 256, hw = t8 * 76 / 256;  // the line's half width, the head's length and half width
++  int t8 = h * 8, w8 = (t8 * 22 / 256 + 2) & ~3, hd = t8 * 88 / 256, hw = t8 * 76 / 256;  // the line's half width, the head's length and half width
+   int a = back ? (st.side == 1 ? 180 : -180) : turn, sx = a > 0 ? 1 : -1, yb = y1 * 8;
+   int dx = hud::isin(a), dy = -hud::icos(a), len = back ? t8 * 60 / 256 : a ? t8 * 72 / 256 : 0;
+   P8 f = { 0, yb }, p = { 0, yb - t8 * (a == 0 ? 168 : a > 100 || a < -100 ? 200 : a > 60 || a < -60 ? 168 : 120) / 256 }, q = p;
+   if (back)
+-    p.x = sx * t8 * 110 / 256;
++    p.x = sx * t8 * 120 / 256;
+   P8 e = { p.x + dx * len / 1024, p.y + dy * len / 1024 };
++  if (dx && dy && !back) {  // 45 or 135 degrees: a right-angled head, its edges straight and on whole pixels
++    hd = hw = (hd + hw) / 2;
++    int m = hud::isin(45) * hd / 1024, k = hud::isin(45) * len / 1024;
++    if (dy > 0 && k < m + w8 + 8)  // back beside the line: its head clear of it
++      k = m + w8 + 8;
++    k += (w8 - k - m) & 7;
++    e = P8{ p.x + (dx > 0 ? k : -k), p.y + (dy > 0 ? k : -k) };
++  }
+   P8 t[3] = { { e.x + dx * hd / 1024, e.y + dy * hd / 1024 }, { e.x + dy * hw / 1024, e.y - dx * hw / 1024 }, { e.x - dy * hw / 1024, e.y + dx * hw / 1024 } };
+   int hi = w8;
+   for (int i = 0; i < 3; i++)
+     hi = t[i].x > hi ? t[i].x : hi;
+-  int ox = xr * 8 - hi;
+-  f.x += ox, p.x += ox, q.x += ox, e.x += ox;
++  int ox = xr * 8 - hi, oy = back ? 0 : -((p.y - w8) & 7);  // the line's sides on whole pixels
++  ox -= (ox + w8) & 7;
++  f.x += ox, p.x += ox, q.x += ox, e.x += ox, p.y += oy, q.y += oy, e.y += oy;
+   for (int i = 0; i < 3; i++)
+-    t[i].x += ox;
+-  edge8(f, P8{ q.x, q.y - (a ? w8 : 0) }, w8, c, 16);
+-  if (back)
+-    edge8(q, p, w8, c, 16);
++    t[i].x += ox, t[i].y += oy;
++  g_layerSum = true;  // one shape
++  layerBegin();
++  if (back) {
++    int r8 = (p.x > q.x ? p.x - q.x : q.x - p.x) / 2;
++    ringBand((p.x + q.x) / 2, q.y + r8 - w8, r8, w8, -90, 90, c);
++    q.y = p.y += r8 - w8;
++  }
++  edge8(f, P8{ q.x, q.y - (a && !back ? w8 : 0) }, w8, c, 16);
+   if (a)
+     edge8(p, e, w8, c, 16);
+   if ((long long)(t[1].x - t[0].x) * (t[2].y - t[0].y) < (long long)(t[2].x - t[0].x) * (t[1].y - t[0].y)) {
+@@ -3486,6 +3517,8 @@
+     t[2] = k;
+   }
+   fillConvexA(t, 3, c, 16);
++  layerEnd(c, 256, 256);
++  g_layerSum = false;
+   if (g_dot && h > 18)
+     dotCells(xr - h, y1 - h - 1, xr + 1, y1 + 1, c);  // nexthud-aa
+ }

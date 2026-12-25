@@ -1,7 +1,7 @@
-"""The menu's pages for the lines and the warnings (patches/nexthud-z-zzzscreen.patch): one page for both screens with one choice of how
+"""The menu's pages for the lines and the warnings (patches/nexthud-22-v0.5.0-screen.patch): one page for both screens with one choice of how
 several share a line, no row to a page that is gone, no time left (issue 5), and every file the rows write is one nexthud.h reads.
     python3 tests/test_info_lines.py <cpm.cpp> <nexthud.h> <CarPlayMenu.xml> <CarPlayMenu_ALL_Texts.zip>"""
-import re, sys, zipfile
+import re, subprocess, sys, tempfile, zipfile
 import xml.etree.ElementTree as ET
 cpm, hud, xml = (open(f, encoding='utf-8').read() for f in sys.argv[1:4])
 root = ET.fromstring(xml[xml.index('<pluginApps'):])
@@ -22,10 +22,47 @@ for p in ('490', '720'):
     names = [n for k, n, _ in rows(p) if k == 'checkbox']
     assert names and not any('남은' in n for n in names), names
     assert sum('날짜' in n for n in names) == 2 and sum('시간' in n and '날짜' not in n for n in names) == 2, names  # each line: the date and time, the drive's
+    assert '지역' not in names, names  # in the next one
     assert sum('주행 가능 거리' in n for n in names) == 2 and sum(n.startswith('온도') for n in names) == 2, names  # both lines, both screens
 assert [t for *_, t in rows('1356')] == ['800', '1153'], rows('1356')
 assert '아랫줄' in text['213'], text['213']  # the sideways gear bar takes the lower line
 for f in re.findall(r'"(nexthud_r?line_\w+|nexthud_top_mode)"', cpm):
     assert f in hud or f.replace('nexthud_', '') in hud, f
 assert not any(b.get('action') == '1223' for b in root.iter('button')) and 'cfgNum("nexthud_next"' not in hud, 'the next guidance has no row: always two lines'
+# cpm.cpp's own setLine() on made-up setting files: a tap turns a row on, the next one off, and the check marks say what the files say
+part = lambda a, b: cpm[cpm.index(a):cpm.index(b)]
+main = r'''
+#include <cstdio>
+#include <map>
+#include <string>
+typedef unsigned u32;
+std::map<std::string, u32> file; std::map<unsigned, bool> mark;
+struct App { void updateModel(unsigned m, bool on) { mark[m] = on; } } app, *g_app = &app;
+void cfgPath(const char *n, char *b, unsigned cap) { snprintf(b, cap, "%s", n); }
+u32 flagNum(const char *p, u32 def, u32, u32) { return file.count(p) ? file[p] : def; }
+void writeNum(const char *n, u32 v) { file[n] = v; }
+void pokeNexthud() {}
+void logLine(const char *) {}
+''' + part('struct LineItem {', 'void cfgPath(') + part('const LineItem *linePair(', 'bool tuneReset()') + r'''
+int main() {
+  int bad = 0;
+  auto all = [&](const LineItem *t, int n) {
+    for (int i = 0; i < n; i++)
+      for (u32 line = 1; line < 3; line++)
+        for (int tap = 0; tap < 4; tap++) {
+          u32 want = lineOf(t[i]) == line ? 0 : line;
+          setLine(t[i], line);
+          const LineItem *two = linePair(t[i]);
+          if (lineOf(t[i]) != want || (two && lineOf(*two) != want) || mark[t[i].model[0]] != (want == 1) || mark[t[i].model[1]] != (want == 2))
+            printf("%s line %u -> %u: file %u, marks %d %d\n", t[i].label, line, want, lineOf(t[i]), mark[t[i].model[0]], mark[t[i].model[1]]), bad++;
+        }
+  };
+  all(kLines, kLineN), all(kRLines, kRLineN);
+  return bad != 0;
+}'''
+with tempfile.TemporaryDirectory() as d:
+    open(d + '/t.cpp', 'w').write(main)
+    subprocess.run(['g++', '-o', d + '/t', d + '/t.cpp'], check=True)
+    r = subprocess.run([d + '/t'], capture_output=True, text=True)
+    assert r.returncode == 0, 'a row that does not go off:\n' + r.stdout
 print('test_info_lines: OK')

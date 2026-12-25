@@ -15,7 +15,7 @@
  # links made again with its boot.sh, then the head unit restarts (restart.sh). Nothing outside the plugin folder is changed: the
  # menu settings stay, and the boot hook in /bin/start_screen.sh is the same line in every version. A version that needs more than
  # the plugin folder is installed with G30 HUD Installer. Each step goes to /dev/shmem/carplaymenu.log.
-+# nexthud-aa (patches/nexthud-usb-update.patch): the nexthud-aa package instead of NEXTHUD's patch: the stick's folder
++# nexthud-aa (patches/nexthud-05-v0.1.0-usb-update.patch): the nexthud-aa package instead of NEXTHUD's patch: the stick's folder
 +# nexthud-aa/plugin (the zip's "USB" folder), its files as they are installed (no cluster or HUD-only staging: the package is
 +# already the HUD-only plugin), its version in nexthud-aa.version, the backups beside tools/unit.sh's (/var/opt/nexthud-aa-backups).
 +# Since 0.3.0: the steps on the HUD (1/3 to 3/3), 5 s of the last one before the restart (restart.sh clears the HUD at once), and

@@ -40,9 +40,9 @@ def shape(kind):
         q=Q[i:i+20000]; I[i:i+20000]=((q[:,None,:]-sub[None])**2).sum(2).argmin(1)*4
     I=np.minimum(I,len(C)-1); D=((Q-C[I])*N[I]).sum(1); al=((Q-C[I])*T[I]).sum(1); s=S[I]+al
     side=kind<2; f=s/L
-    big=[frac(i*1000) for i in range(8)] if kind in(1,3,4) else [0,.2,.4,.6,.8,1]
+    big=[frac(i*1000) for i in range(8)] if kind in(1,3,5) else [0,.2,.4,.6,.8,1]
     small=[frac(i*1000+500) for i in range(3)] if kind in(1,3) else []
-    z=(frac(5000),frac(6000)) if kind in(1,3,4) else (1.01,1.01)  # the distance: no colours
+    z=(frac(5000),frac(6000)) if kind in(1,3,5) else (1.01,1.01)  # the distance: no colours
     wide=(5.5+3.0*np.exp(-((f-.5)/.33)**2)) if side else np.full_like(f,{2:6.0,3:7.0,4:5.0,5:5.0}[kind])
     lw=.75 if side else .95; g0=2.0 if side else 1.5; inr=(f>=0)&(f<=1)
     line=(np.abs(D)<lw)&inr; cut=np.zeros_like(line)

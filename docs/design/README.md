@@ -6,13 +6,14 @@
 |---|---|
 | **지금 디자인**: 화면마다 지금 모습, 아직 시안인 것 (디자인을 볼 때 여기부터) | [current.md](current.md) |
 | 어느 차까지 되나: 다른 G바디, F바디 6WB·6WA, iDrive 7. G30과 무엇이 다른가 | [compatibility.md](compatibility.md) |
+| 카플레이용 NEXTHUD와 함께 쓸 수 있나, 무엇이 겹치나, 파일만 손으로 복사하면 | [coexist.md](coexist.md) |
 | 안드로이드 오토 길안내가 어떻게 HUD까지 가나, 왜 이 방식인가 | [architecture.md](architecture.md) |
 | CarPlay에서는 되는데 안드로이드 오토에서 안 되는 것과 이유 | [architecture.md](architecture.md) "받지 못하는 값", [기능명세서](../NEXTHUD-기능명세서.xlsx) |
 | 코딩이 왜 필요한가, 직접 할 수 있나, 코딩됐는지 어떻게 아나 | [coding.md](coding.md) |
 | 설치 프로그램이 하는 일, 점검이 왜 이만큼인가, 되돌리기 | [installer.md](installer.md) |
 | 헤드유닛 주소, SSH, 읽기 전용 디스크, 차에서 겪은 오류 | [head-unit.md](head-unit.md) |
 | 고른 테마에 맞는 메뉴만 보이게 할 수 있나, 테마 순서 (0.3.1) | [theme-menu.md](theme-menu.md) |
-| 플로팅 길안내의 앞서가는 차와 화살촉, 회전 뒤 직진으로 이어지기 (0.4.0) | [turn-arrows.md](turn-arrows.md) |
+| 플로팅 길안내의 앞서가는 차와 세 줄무늬, 차로가 있을 때, 회전 뒤 직진으로 이어지기 | [turn-arrows.md](turn-arrows.md) |
 | 로그가 어디에 쌓이고 저장 공간을 채울 수 있나, "USB에 로그 저장" 체크 (0.4.0) | [logging.md](logging.md) |
 | iDrive 메뉴의 USB 업데이트: 되는 것, USB의 폴더 모양, 중간에 끊기면, HUD 안내 | [usb-update.md](usb-update.md) |
 | nbt-aad의 폴더, 설정 파일, 업데이트, 제거 방법 | [nbt-aad.md](nbt-aad.md) |
@@ -22,7 +23,7 @@
 | HUD에서 그릴 수 있는 영역, 차에서 글자가 흐려지는 자리(사진으로 잼), 순정 속도·제한속도·크루즈 숫자의 폰트를 바꿀 수 있나 | [hud-area.md](hud-area.md) |
 | 우리 그림이 계기판의 RPM 자리로 옮겨 갈 때 RPM 숨기기 | [on-cluster.md](on-cluster.md) |
 | 차로 안내: TMAP 차로를 화면에서 읽기(베타 기능, 처음에는 꺼짐), 다음 차로 함께 보여 주기, 화면이나 휴대폰에서 차로를 따 오는 방법, Cluster+ 참고 그림 | [lane-guidance.md](lane-guidance.md) |
-| 기본 테마의 앞모습 차를 빛으로 꾸미기(형광등 아래로 등장, 켜짐, 터널, 도시, 깜빡이와 후미등), 주행모드별 색과 리듬, 맑은 낮, 그리는 부담, 버린 새 윤곽선 | [front-car.md](front-car.md) |
+| 기본 테마의 앞모습 차를 빛으로 꾸미기(형광등 아래로 등장, 켜짐, 터널, 도시, 깜빡이와 후미등), 주행모드별 색과 리듬, 맑은 낮, 그리는 부담, 버린 새 윤곽선, 같은 빛의 클로즈업 테마 | [front-car.md](front-car.md) |
 | 단위 글씨(작게, 숫자 색의 60% 톤), 오른쪽 위 위치 맞추기와 예외, 화면 정보와 경고 메뉴 합치기, 숨긴 '남은 거리', 숫자 폰트 "Saira 얇게"와 좁힌 폭 | [units-and-info.md](units-and-info.md) |
 | 차에 가까운 통합 시뮬레이션(`tools/carsim/run.sh`)과 그 허점 | [sim-gaps.md](sim-gaps.md) |
 | 설정을 바꾸다가 길안내가 사라짐: 원인과 고친 것 | [parked-route.md](parked-route.md) |
@@ -32,14 +33,16 @@
 | 카드형 길안내: 선 하나로 나눈 화면, 자리마다 나오는 것, 색 | [cards.md](cards.md) |
 | M TrackView의 토크 줄, 커지는 RPM 숫자, 테마를 바꿀 때 안내 글. SPORT 글자는 그림인가. 현재 토크, 마력, 차의 단위 설정. 스포츠 화면, 최근 1분의 기록 | [trackview.md](trackview.md) |
 | 시험 방법과 아직 확인하지 못한 것 | [testing.md](testing.md) |
-| 사이버펑크 하위 테마(A 네온 기본, B 야간 도시, C 번개, D 불꽃, E 홀로그램), 네온 차의 램프와 바닥 조명, 메뉴와 설정 값, 색마다 낮에 보이는 정도, 그리는 부담 | [cyberpunk.md](cyberpunk.md) |
-| 유턴·회전교차로 화살표가 조각나 보이던 원인과 고친 방법 | [arrow-seams.md](arrow-seams.md) |
+| 사이버펑크 하위 테마(A 네온 기본, B 야간 도시, C 번개, D 불꽃, E 홀로그램), 네온 차의 램프와 바닥 조명, 메뉴와 설정 값, 색마다 낮에 보이는 정도, 그리는 부담, 새 불꽃과 홀로그램 | [cyberpunk.md](cyberpunk.md) |
+| 유턴·회전교차로 화살표가 조각나 보이던 원인과 고친 방법, 작은 기호의 삐죽한 점 | [arrow-seams.md](arrow-seams.md) |
 | 커브를 돌 때 카메라 경고 숫자가 빠르게 바뀌는 원인과 고친 방법 | [camera-turn.md](camera-turn.md) |
 | 구간단속 평균속도의 계산과 색, 1 km 앞 카메라 알림의 조건 (0.5.1) | [section-average.md](section-average.md) |
 | 기본 테마의 길 색 메뉴(Sky와 여섯 가지 색), 색 값과 바꾸는 방법 | [road-color.md](road-color.md) |
 | '거리의싸움꾼' 도트 테마: 화면, 10초마다 부서지는 순서, 만든 방법 | [dot-theme.md](dot-theme.md) |
 | 다국어: 지금 되는 것과 안 되는 것, 언어팩(`lang/`)으로 나누는 제안, 언어 고르기 | [languages.md](languages.md) |
 | 더 가져올 수 있는 길안내 정보: 안드로이드 오토에서 안 쓰는 값, 순정 내비의 차로와 교차로 | [nav-info.md](nav-info.md) |
+| 다음 안내(두 번째 회전)가 안 나오는 까닭과 받는 방법 | [next-guidance.md](next-guidance.md) |
+| HUD 그림이 옆으로 밀리는 증상: 사진에서 잰 것, 껐다 켜면 풀리는 까닭 | [picture-shift.md](picture-shift.md) |
 | 아직 보여 주지 않는 차 정보: 타이어, 문, 진단이나 휴대폰이 있어야 하는 것. **0.5.0에 넣은 온도, 연료, 고도, G 미터.** 측후방 경고가 되는가. 받는 횟수와 부담 | [car-info.md](car-info.md) |
 
 ## 규칙

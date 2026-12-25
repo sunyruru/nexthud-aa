@@ -236,11 +236,13 @@ case $N in */nbtapp/*) k=app ;; *) k=hand ;; esac
 if [ -f $N ]; then echo nbt=$k; else echo nbt=none; fi
 [ -f $N ] && ls -l $N | { read -r a b c d n r; echo "nbtsize=$n"; }
 [ -f @R@/var/opt/hmi/data/rw/carplaymenu/nexthud_off ] && echo off=1
+grep -q '^# nexthud-aa: ' ${N%/nbt-aad}/nbt-aad.env @R@/var/opt/nbtapp/data/com.github.sq00ky.android-auto/nbt-aad.env 2>/dev/null && echo left=1
+grep -q 'NEXTHUD-AA boot hook' @R@/bin/start_screen.sh 2>/dev/null && echo left=1
 exit 0
 '@
   $r = Omap '/bin/ksh' ([Text.Encoding]::ASCII.GetBytes((($sh -replace '@R@', $R) -replace "`r", '')))
   if ($r.Code -ne 0 -or (OutText $r) -notmatch '(?m)^plugin=') { $script:Node = ''; Fail "헤드유닛 상태를 읽지 못했습니다(설치 여부를 알 수 없음). Enter를 눌러 다시 시도하세요. $("$($r.Err)".Trim())" }
-  $s = @{ plugin = 'none'; nbtsize = ''; ver = ''; cpa = ''; nbt = ''; nbtcur = ''; off = '' }
+  $s = @{ plugin = 'none'; nbtsize = ''; ver = ''; cpa = ''; nbt = ''; nbtcur = ''; off = ''; left = '' }
   foreach ($l in ((OutText $r) -split "`n")) { if ($l -match '^(\w+)=(.*)$') { $s[$Matches[1]] = $Matches[2].Trim() } }
   $s.ver = $s.ver.Split(',')[0].Trim()
   $f = if ($script:Nbt.Dir) { Join-Path $script:Nbt.Dir 'nbt-aad' }  # the release's own file: the same size = that version
@@ -255,6 +257,7 @@ function Show($s) {
     'ours' { Ok "$($s.ver) 설치됨, HUD $(if ($s.off) { '꺼짐(안드로이드 오토의 원래 화살표)' } else { '켜짐(NEXTHUD)' })" }
     default { Write-Host "  [ ] NEXTHUD-AA 설치 안 됨$(if (Other $s) { ' (CarPlay용 HUD 프로그램 있음: 설치하면 바뀌고, 제거하면 되돌아옴)' })" }
   }
+  if ($s.left -and $s.plugin -ne 'ours') { Note '예전에 설치한 NEXTHUD-AA의 설정이 남아 있어 안드로이드 오토 길안내가 HUD에 나오지 않습니다. [5] 제거로 지우세요(지금 있는 HUD 프로그램은 그대로 둠).' }
   switch ($s.nbt) {
     'none' { Write-Host "  [ ] nbt-aad(안드로이드 오토) 없음$(if ($script:Nbt.Dir) { ": $($script:Nbt.Tag)을 함께 설치합니다" } else { ": '01_Prepare.cmd'로 받아 두면 함께 설치합니다" })" }
     '' { }
@@ -357,7 +360,7 @@ function Run([string]$act) {
 
   Step '헤드유닛으로 보내기'
   if ((Omap "/bin/ksh -c 'rm -rf $Stage; mkdir -p $Stage'").Code -ne 0) { Fail "헤드유닛에 $($Stage)를 만들지 못했습니다." }
-  SendAll @(@($Unit) + @(if ($act -eq 'install') { $files | ForEach-Object { Join-Path $Pkg $_ } }) + $nbt)
+  SendAll @(@($Unit) + @(if ($act -eq 'install') { $files | ForEach-Object { Join-Path $Pkg $_ } } else { Join-Path $Pkg 'nbt-env.sh' }) + $nbt)
   Ok '보내고 비교함'
 
   $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -545,18 +548,18 @@ try {
       if ($c -eq '6') { [void](Once 'diag'); [void](Read-Host 'Enter를 누르면 다시 시도합니다') }
       continue
     }
-    $ours = $st.plugin -eq 'ours'
+    $ours = $st.plugin -eq 'ours'; $gone = $ours -or $st.left  # $gone: something of ours to take out
     Write-Host ''
     Write-Host "  [1] $(InstallLabel $st)"
     Write-Host '  [2] 상태 보기 (아무것도 바꾸지 않음)'
-    if ($ours) { Write-Host '  [3] HUD 켜기   [4] HUD 끄기   [5] 제거' }
+    if ($ours) { Write-Host '  [3] HUD 켜기   [4] HUD 끄기   [5] 제거' } elseif ($gone) { Write-Host '  [5] 제거' }
     Write-Host '  [6] 진단 저장 (아무것도 바꾸지 않음, 문제가 있을 때 보낼 파일을 바탕화면에 만듦)'
     Write-Host '  [7] 헤드유닛 재시작'
     Write-Host '  [0] 끝'
     $c = Read-Host '번호'
     if ($c -eq '0') { break }
     $act = @{ '1' = 'install'; '2' = 'status'; '3' = 'hud-on'; '4' = 'hud-off'; '5' = 'uninstall'; '6' = 'diag'; '7' = 'restart' }[$c]
-    if (-not $act -or ($act -in 'hud-on', 'hud-off', 'uninstall' -and -not $ours)) { continue }
+    if (-not $act -or ($act -in 'hud-on', 'hud-off' -and -not $ours) -or ($act -eq 'uninstall' -and -not $gone)) { continue }
     if ($act -eq 'install' -and -not (Confirm-Install $st)) { continue }
     if ($act -eq 'uninstall' -and -not (Confirm-Uninstall)) { continue }
     if ($act -eq 'restart') { if ((Read-Host '  차를 세워 둔 상태에서 헤드유닛을 재시작할까요? (y/n)') -ne 'y') { continue } }

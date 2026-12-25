@@ -12,7 +12,6 @@
 121=여러 개: 이어서 흐르기 | Several: joined, scrolling
 122=날짜 · 시간 | Date and time
 124=노래 · 가수 | Song and artist
-126=지역 | Place
 127=주행시간 · 주행거리 | Drive time and distance
 129=화면 정보 | Screen info
 130=길안내 방식 | Route guidance
@@ -50,7 +49,7 @@
 179=업데이트 · 관리 | Update and tools
 180=클로즈업 (기본) | Close-up (basic)
 184=플로팅 | Floating
-186=M TrackView (길안내 X) | M TrackView (no guidance)
+186=M TrackView | M TrackView
 187=표시 안 함 (평소 화면) | Off (the usual screen)
 188=거리 경고 | Distance screen
 189=› 거리 경고 | › Distance screen
@@ -70,10 +69,6 @@
 206=Saira | Saira
 207=Michroma | Michroma
 208=Michroma 굵게 | Michroma bold
-209=다음 안내 | Next guidance
-210=› 다음 안내 | › Next guidance
-211=두 줄 (기본) | Two lines (default)
-212=한 줄 | One line
 213=가로 (아랫줄 정보 안 나옴) | Across (no bottom info line)
 214=세로로 보기 | Upright
 215=베타 기능 | Beta features

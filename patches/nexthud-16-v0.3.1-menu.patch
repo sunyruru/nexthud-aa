@@ -82,15 +82,6 @@
      182: 'Front + close-up',
      183: 'Rear + close-up',
      184: 'Floating',
-@@ -166,7 +166,7 @@
-     177: '› Gear row',
-     176: '› HUD theme',
-     175: 'Greeting',
--    186: 'M TrackView',
-+    186: 'M TrackView (no guidance)',
-     187: 'Off (the usual screen)',
-     188: 'Distance screen',
-     189: '› Distance screen',
 @@ -174,7 +174,7 @@
      191: 'In R only',
      192: 'Off',
@@ -127,15 +118,6 @@
      182: '정면 + 클로즈업',
      183: '뒷모습 + 클로즈업',
      184: '플로팅',
-@@ -412,7 +412,7 @@
-     177: '› 기어 표시',
-     176: '› HUD 테마',
-     175: '시작 인사',
--    186: 'M TrackView',
-+    186: 'M TrackView (길안내 X)',
-     187: '표시 안 함 (평소 화면)',
-     188: '거리 경고',
-     189: '› 거리 경고',
 @@ -420,7 +420,7 @@
      191: 'R 기어에서만',
      192: '끄기',

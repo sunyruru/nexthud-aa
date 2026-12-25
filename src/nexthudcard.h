@@ -1,4 +1,4 @@
-// nexthud-aa (patches/nexthud-z-zzzscreen.patch includes it before screenRoute): the cards' route guidance (docs/design/cards.md) in place of
+// nexthud-aa (patches/nexthud-22-v0.5.0-screen.patch includes it before screenRoute): the cards' route guidance (docs/design/cards.md) in place of
 // NEXTHUD's screenCards. One thin line parts it: over it the road's name and the camera's distance, under it the way, its distance and the
 // lanes; below, the gear and the song. The straight gauges at the sides are drawGauges'
 void drawGear(int x, int y, bool right);
@@ -11,11 +11,37 @@ void cardFill(P8 *p, u32 n, int dx, int dy, Rgb c) {
   fillConvexA(p, n, c, 16);
 }
 void cardArrow(const State &st, int cx, int cy, Rgb c) {
-  int turn = 0;
+  if (waySign(st, cx, cy + 30, 60, c))
+    return;
+  const int hw = 44, tall = 472;  // 1/8 px: half the line, the whole height
+  int turn = 0, hl = 168, hh = 148;  // ... the head's length and half its width
   bool u = false;
   CardBox bb;
-  g_layerSum = true;  // one sheet: no seams between the pieces
-  if (!turnOf(st, turn, u) || u) {  // a U-turn, a roundabout, an arrival: the flat picture
+  auto snap = [](int v, int w) { return v - ((v + w) & 7); };  // the line's sides on whole pixels
+  g_layerSum = true;  // one shape: no seams between the pieces, no bumps
+  if (st.type == 4 || st.type == 18 || st.type == 26) {  // a U-turn, to the left where one drives on the right
+    const int sx = st.side == 1 ? 1 : -1, r = 120, mx = snap(cx * 8 + sx * (hw - hh) / 2, hw), top = cy * 8 - tall / 2, y = top + r + hw;
+    const int xs = mx - sx * r, xh = mx + sx * r, yh = y + 100;
+    P8 s[4] = { { xs - hw, y }, { xs + hw, y }, { xs + hw, top + tall }, { xs - hw, top + tall } }, d[4] = { { xh - hw, y }, { xh + hw, y }, { xh + hw, yh }, { xh - hw, yh } },
+       h[3] = { { xh - hh, yh }, { xh + hh, yh }, { xh, yh + hl } };
+    layerBegin();
+    fillConvexA(s, 4, c, 16), ringBand(mx, y, r, hw, -90, 90, c), fillConvexA(d, 4, c, 16), fillConvexA(h, 3, c, 16);
+    layerEnd(c, 256, 256);
+  } else if (st.type == 6 || st.type == 7 || st.type == 19 || (st.type >= 28 && st.type <= 46)) {  // a roundabout: its ring, the way round it
+    const int rw = 40, r = 112, arm = r + 48, l = 136, hf = 120, m = st.side == 1 ? -1 : 1, way = hud::rbArc(st.angle * m), e = (180 - way) * m;
+    const int dx = hud::isin(e), dy = -hud::icos(e), ex = dx * arm / 1024, ey = dy * arm / 1024, nx = -dy * rw / 1024, ny = dx * rw / 1024;
+    P8 h[3] = { { ex + dx * l / 1024, ey + dy * l / 1024 }, { ex - dy * hf / 1024, ey + dx * hf / 1024 }, { ex + dy * hf / 1024, ey - dx * hf / 1024 } };
+    P8 a[4] = { { dx * r / 1024 + nx, dy * r / 1024 + ny }, { ex + nx, ey + ny }, { ex - nx, ey - ny }, { dx * r / 1024 - nx, dy * r / 1024 - ny } },
+       s[4] = { { -rw, r }, { rw, r }, { rw, r + 92 }, { -rw, r + 92 } }, o[2] = { { -r - rw, -r - rw }, { r + rw, r + rw } };
+    bb.add(h, 3), bb.add(s, 4), bb.add(o, 2);
+    int mx = snap(cx * 8 - (bb.l + bb.r) / 2, rw), my = snap(cy * 8 - (bb.t + bb.b) / 2, rw);
+    layerBegin();
+    ringBand(mx, my, r, rw, 0, 360, c);
+    layerEnd(Rgb{ 96, 104, 114 }, 256, 256);
+    layerBegin();
+    cardFill(s, 4, mx, my, c), disc8(mx, my + r, rw, rw, c, 16), disc8(mx + dx * r / 1024, my + dy * r / 1024, rw, rw, c, 16), ringBand(mx, my, r, rw, m > 0 ? e : 180, m > 0 ? 180 : 180 + way, c), cardFill(a, 4, mx, my, c), cardFill(h, 3, mx, my, c);
+    layerEnd(c, 256, 256);
+  } else if (!turnOf(st, turn, u) || u) {  // a ferry ...: the flat picture
     alignas(8) static hud::Shape s;
     alignas(8) static P8 q[hud::kPiecePts];
     s = hud::shapeOf((u32)st.type, st.angle, (u32)st.side);
@@ -34,7 +60,10 @@ void cardArrow(const State &st, int cx, int cy, Rgb c) {
         layerEnd(pass ? Rgb{ 96, 104, 114 } : c, 256, 256);
     }
   } else {
-    const int hw = 44, hl = 168, hh = 148, arm = turn ? 160 : 40, tall = 472;  // 1/8 px: half the line, the head's length and half its width, past the bend, the whole height
+    const bool slant = turn && turn != 90 && turn != -90;  // 45 or 135 degrees: a right-angled head, its edges straight up and across
+    const int arm = slant ? (turn > 90 || turn < -90 ? 247 : 156) : turn ? 164 : 44;  // past the bend: the head's edges on whole pixels
+    if (slant)
+      hl = hh = 156;
     int dx = hud::isin(turn), dy = -hud::icos(turn), ex = dx * arm / 1024, ey = dy * arm / 1024, nx = -dy * hw / 1024, ny = dx * hw / 1024;
     P8 h[3] = { { ex + dx * hl / 1024, ey + dy * hl / 1024 }, { ex - dy * hh / 1024, ey + dx * hh / 1024 }, { ex + dy * hh / 1024, ey - dx * hh / 1024 } };
     P8 a[4] = { { nx, ny }, { ex + nx, ey + ny }, { ex - nx, ey - ny }, { -nx, -ny } }, o[12];
@@ -44,12 +73,60 @@ void cardArrow(const State &st, int cx, int cy, Rgb c) {
     int foot = bb.t + tall > bb.b ? bb.t + tall : bb.b;
     P8 s[4] = { { -hw, 0 }, { hw, 0 }, { hw, foot }, { -hw, foot } };
     bb.add(s, 4);
-    int mx = cx * 8 - (bb.l + bb.r) / 2, my = cy * 8 - (bb.t + bb.b) / 2;
+    int mx = snap(cx * 8 - (bb.l + bb.r) / 2, hw), my = snap(cy * 8 - (bb.t + bb.b) / 2, hw);
+    s[2].y = s[3].y = foot - ((foot + my) & 7);
     layerBegin();
     cardFill(h, 3, mx, my, c), cardFill(a, 4, mx, my, c), cardFill(o, 12, mx, my, c), cardFill(s, 4, mx, my, c);
     layerEnd(c, 256, 256);
   }
   g_layerSum = false;
+}
+// the arrow just drawn, flat on black: a soft light from the upper left, brighter at the head than at the foot, its shade falling off gently
+// over the whole width of the line
+void cardRelief(int cx, int cy, bool across) {  // across: a U-turn, its head at the left
+  const int bw = 100, bh = 72, x0 = cx - bw / 2, y0 = cy - bh / 2;
+  alignas(8) static u8 cv[bw * bh], hi[2][bw * bh];
+  int top = bw, foot = 0;
+  for (int y = 0; y < bh; y++)
+    for (int x = 0; x < bw; x++) {
+      const u8 *p = g_hud + ((y0 + y) * W + x0 + x) * 4;
+      u8 v = p[0] > p[1] ? p[0] : p[1];
+      cv[y * bw + x] = v = v > p[2] ? v : p[2];
+      int e = across ? x : y;
+      if (v > 60)
+        top = e < top ? e : top, foot = e > foot ? e : foot;
+    }
+  if (foot <= top)
+    return;
+  memset(hi, 0, sizeof hi);
+  memcpy(hi[0], cv, sizeof cv);
+  for (int n = 0; n < 6; n++) {  // the height: rounded over the line's whole width (6 px), so the shade has no edge of its own
+    const u8 *a = hi[n & 1];
+    const int d = n & 1 ? bw : 1;
+    for (int i = 2 * bw; i < (bh - 2) * bw; i++)
+      hi[~n & 1][i] = (u8)((a[i - 2 * d] + a[i - d] + a[i] + a[i + d] + a[i + 2 * d]) * 205 >> 10);
+  }
+  const u32 step = hud::udiv(65536u, (u32)(foot - top));
+  for (int y = 3; y < bh - 3; y++)
+    for (int x = 3; x < bw - 3; x++) {
+      const int i = y * bw + x, v = cv[i], e = across ? x : y;
+      if (!v)
+        continue;
+      u8 *p = g_hud + ((y0 + y) * W + x0 + x) * 4;
+      int t = e <= top ? 0 : (int)((u32)(e - top) * step >> 8);
+      t = t > 256 ? 256 : t;
+      const int l = hi[0][i + 2 * bw + 2] - hi[0][i - 2 * bw - 2];  // lit > 0, in shade < 0
+      int f = 256 - (t * 76 >> 8), w = (256 - t) * 44 >> 8;  // from the head to the foot 256 to 180; toward white at the head
+      if (l > 0)
+        w += l * 70 >> 8;
+      else
+        f = f * (256 + l * 80 / 256) >> 8;
+      for (int c = 0; c < 3; c++) {
+        int q = p[c] * f >> 8;
+        q += (v - q) * w >> 8;
+        p[c] = (u8)(c == 2 ? q * (256 - (t * 60 >> 8)) >> 8 : q);
+      }
+    }
 }
 void cardLanes(const State &st, int n, int x, int foot, int h, int pitch) {  // from x
   alignas(8) static State m;
@@ -64,7 +141,7 @@ void cardLanes(const State &st, int n, int x, int foot, int h, int pitch) {  // 
 void screenCard(const State &st, const Info &in, u32 now) {
   alignas(8) char num[16];
   alignas(8) static char street[160];
-  const int xl = 26, xr = 250, line = 32, mid = 75, xd = 124, yb = kSongY;  // the line's ends and row, the middle under it, the distance's left, the bottom line
+  const int xl = 26, xr = 250, line = 36, mid = 76, xd = 124, yb = kSongY - 5;  // the line's ends and row, the middle under it, the distance's left, the bottom line
   u32 k = 0;
   for (const char *p = st.distS; *p && k + 1 < sizeof num; p++)
     if ((*p >= '0' && *p <= '9') || *p == '.')
@@ -76,7 +153,7 @@ void screenCard(const State &st, const Info &in, u32 now) {
   int foot = gk->y + (int)gk->h, yt = line - 5 - foot, right = xr;
   // over the line: the route's top items from the left, a warning at the right end
   if (g_w.on && g_w.text[0]) {
-    const char *t = warnText(110);
+    const char *t = warnText(130);
     right -= unitText(kSmall, 0, 0, t, kRed, 256, false);
     unitText(kSmall, right, yt, t, g_w.red ? kRed : kAmber);
     right -= 10;
@@ -90,6 +167,7 @@ void screenCard(const State &st, const Info &in, u32 now) {
   bool next = !nl && g_nextMode != 2 && st.nextType && st.nextS[0];
   int y = mid - (dh + (nl ? 12 + lh : next ? 26 : 0)) / 2;
   cardArrow(st, 72, mid, roadAcc(accent()));
+  cardRelief(72, mid, st.type == 4 || st.type == 18 || st.type == 26);
   int x = xd - (g0 ? g0->x : 0);
   x += text(kBig, x, y - g1->y, num, kWhite) + 2;
   x += text(kUn[2], x, y + dh, unitName(st.units), unitCol(kWhite));

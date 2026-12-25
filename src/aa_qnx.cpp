@@ -754,7 +754,7 @@ __attribute__((constructor)) static void nexthud_aa_main(void) {
   g_a.aaStatePath = "/dev/shmem/nbt-aad-state";
   g_a.mediaPath = "/dev/shmem/nbt-aad-media";
   g_a.laneOnPath = "/var/opt/hmi/data/rw/carplaymenu/nexthud_aa_lanes";  // NEXTHUD settings > NEXTHUD > Beta features
-  g_a.carPath = "/dev/shmem/nexthud.car";  // NEXTHUD's CarPlayMenu writes it (patches/nexthud-car-gps.patch adds the GPS)
+  g_a.carPath = "/dev/shmem/nexthud.car";  // NEXTHUD's CarPlayMenu writes it (patches/nexthud-02-v0.1.0-car-gps.patch adds the GPS)
   g_a.car.kmh10 = g_a.car.course = -1;
   g_a.nbtLogPath = "/dev/shmem/nbt-aad.log";  // nbt-aad's output (its plugin appends it there): the phone's name
   alignas(8) char pb[16];

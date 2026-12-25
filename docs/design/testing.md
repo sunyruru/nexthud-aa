@@ -8,6 +8,7 @@
 | `tests/test_relay.cpp` (`host.sh test`에 포함) | HUD 자리 양보: 넘기기, 막기, 돌려주기, 계기판이 답하지 않는 경우 |
 | `tests/test_lanecard.cpp`, `test_lanereader.cpp` (`host.sh test`에 포함. 베타 스위치는 `test_relay.cpp`) | 화면에서 TMAP 차로 읽기: 녹색 카드의 차로 줄 찾기, 모르는 모양 거르기, USB용 저장 한 번, 읽기 프로그램의 실패와 멈춤 |
 | `tests/test_sections.cpp` (`package.sh`에 포함) | 구간단속 300곳을 처음부터 끝까지 달려, 제 끝까지 유지되고 끝나면 꺼지는지. 평균속도와 색, 카메라 경고가 시작되는 거리(1 km, 500 m) |
+| `tests/test_defaults.py` (`package.sh`에 포함) | 설정의 처음 값이 메뉴와 HUD에서 같은지, 고르는 메뉴의 맨 위가 처음 값인지. 화면에 어떻게 나오는지는 보지 않는다 |
 | `tests/test_env.sh` | `nbt-aad.env`에 두 줄 넣고 빼기, 사용자 줄 보존, 읽기 전용 디스크 |
 | `tests/test_boot.sh` | `boot.sh`가 어댑터를 켜고, 재시동과 강제 종료 뒤 다시 켜지고, NEXTHUD 원본 시험도 통과 |
 | `tests/test_install.sh` | 설치, 상태(코딩 판단 포함), 실패 시 되돌리기, 제거 |
@@ -16,7 +17,7 @@
 | `tests/test_install_pc.sh`, `test_install_win.ps1`, `test_nbt_win.ps1` | 노트북 쪽 설치 프로그램, nbt-aad 받기 |
 | `tests/test_lang.py`, `test_install_lang.ps1` | 언어팩이 프로그램을 바꾸지 못하는지, 영문 설치 프로그램에 한글이 남지 않는지 ([languages.md](languages.md)) |
 
-안내서와 README의 화면 그림(`docs/img/guide-*.png`: 주행 모드, 테마와 길안내, 숫자 폰트, 기어 표시, M TrackView): `tools/sim.sh` 뒤에 `python tools/samples.py`. 화면이 바뀌는 버전마다 다시 찍는다.
+안내서와 README의 화면 그림(`docs/img/guide-*.png`: 주행 모드, 테마와 길안내, 숫자 폰트, 기어 표시, M TrackView): `tools/sim.sh` 뒤에 `python tools/samples.py`. 화면이 바뀌는 버전마다 다시 찍는다. 그림마다 이름 아래에 테마, 주행 모드, 처음 값과 다른 설정이 저절로 적힌다. 사용자가 같은 화면을 만들어 볼 수 있게, 손으로 찍은 그림과 릴리즈 노트에도 똑같이 적는다.
 
 ## 드물게 실패하던 것
 

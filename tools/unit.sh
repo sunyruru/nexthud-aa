@@ -86,8 +86,10 @@ nav_target() {   # nbt-aad.env lines of others that send nbt-aad's arrows somewh
     done < "$ENV"
 }
 
-env_sh() {   # plugin/nbt-env.sh: the new one while installing, else the one in the plugin folder (/var not there: on the disk)
-    for s in "${STAGE:-none}/nbt-env.sh" "${BACKUP:-none}/plugin/nbt-env.sh" "$PLUGIN/nbt-env.sh" "$R$PLUGIN_DISK/nbt-env.sh"; do
+env_sh() {   # plugin/nbt-env.sh: the new one while installing, else the one in the plugin folder (/var not there: on the disk), else the
+             # one that came with this script (from the computer; on the stick in plugin/): another HUD program may have replaced ours
+    h=${0%/*}; [ "$h" != "$0" ] || h=.
+    for s in "${STAGE:-none}/nbt-env.sh" "${BACKUP:-none}/plugin/nbt-env.sh" "$PLUGIN/nbt-env.sh" "$R$PLUGIN_DISK/nbt-env.sh" "$h/nbt-env.sh" "$h/plugin/nbt-env.sh"; do
         [ -f "$s" ] && { NHA_ROOT=$R ksh "$s" "$@"; return $?; }
     done
     return 0
@@ -205,6 +207,7 @@ if [ "$ACTION" = uninstall ]; then
     ours=0
     [ -f "$PLUGIN/libnexthud-aa.so" ] && ours=1
     grep -q "$MARK" "$START_SCREEN" 2> /dev/null && ours=1
+    grep -q '^# nexthud-aa: ' "$ENV" 2> /dev/null && ours=1
     if [ $ours -eq 0 ]; then say "Nothing of NEXTHUD-AA is installed: nothing changed."; exit 0; fi
 fi
 OTHER=   # CarPlay Advanced Settings / NEXTHUD for CarPlay: replaced

@@ -1,4 +1,4 @@
-// nexthud-aa: M TrackView's rev figures and torque line (docs/design/trackview.md; patches/nexthud-viewtrack.patch). Included by
+// nexthud-aa: M TrackView's rev figures and torque line (docs/design/trackview.md; patches/nexthud-07-v0.2.8-viewtrack.patch). Included by
 // nexthudmtv.h after its band and gear. The band's pictures without figures, to 7000 rpm: nexthudgmtv.h (tools/mtvband.py).
 Rgb mtvRed(int lv) { return Rgb{ (u8)(255 * lv >> 8), (u8)(56 * lv >> 8), (u8)(40 * lv >> 8) }; }
 const int kMtvTop = 6;  // the band's top with the gauge at the top (was 20: the torque line needs the room)
@@ -123,7 +123,7 @@ void mtvTorque(int y, u32 now) {
 // a theme was chosen: its name and the route style that goes with it (cpm.cpp themeRoute), alone for 5 s
 void themeNotice(bool hide, bool kombi) {
   textCentre(kSmall, W / 2, 26, g_mtv ? "M TrackView 테마" : g_dot ? "거리의싸움꾼 테마" : g_theme == 1 ? "사이버펑크 테마" : g_theme == 4 ? "카드형 테마" : g_closeOn ? "클로즈업 테마" : "기본 테마", kWhite, 250);
-  const char *rn = hide ? "표시 안 함" : kombi ? "순정 화살표" : g_routeArrow == 1 ? "플로팅" : g_routeArrow == 2 ? "카드형" : "기본";
+  const char *rn = hide ? g_mtv ? "회전 300 m 앞부터" : "표시 안 함" : kombi ? "순정 화살표" : g_routeArrow == 1 ? "플로팅" : g_routeArrow == 2 ? "카드형" : "기본";
   int w1 = textWidth(kSmall, "길안내 방식: "), x = (W - w1 - textWidth(kSmall, rn)) / 2;
   text(kSmall, x, 58, "길안내 방식: ", kUnit);
   text(kSmall, x + w1, 58, rn, kCyan);

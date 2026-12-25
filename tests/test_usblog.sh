@@ -1,11 +1,11 @@
 #!/bin/bash
-# The logs on a USB stick (patches/nexthud-z-ylog.patch) in the packaged boot.sh, run with ksh on temp folders: a copy of it with
+# The logs on a USB stick (patches/nexthud-14-v0.4.0-log.patch) in the packaged boot.sh, run with ksh on temp folders: a copy of it with
 # /mnt and /dev/shmem in the temp folder and its waits 50 times shorter; stand-ins for the head unit's tools.
 #   tests/test_usblog.sh <packaged boot.sh> <packaged CarPlayMenu.xml>
 # 1. off (the menu's file not there): nothing written, also with a folder NEXTHUD_LOG on the stick
 # 2. on, no folder: made on the USB stick (/mnt/umass*), nowhere else; the logs come
 # 3. a copy that fails (the stick full) does not replace the last good one
-# 3a. state.txt: our version, the settings with their values, nbt-aad's sound settings (patches/nexthud-z-zzzzzcrash.patch)
+# 3a. state.txt: our version, the settings with their values, nbt-aad's sound settings (patches/nexthud-24-v0.5.0-crash.patch)
 #     most.txt: the driver assistants' MOST messages out of nbt-aad's log, nothing else of it
 # 3b. a new crash dump: the system log (no password lines) and ours at once, the dump, the system log once more; an old dump or
 #     another file does not start it; a system log that hangs does not stop the logger; 5 times at most

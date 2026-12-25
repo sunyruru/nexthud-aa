@@ -8,7 +8,17 @@
 
 const int kFlWake = 2300, kFlIntro = 1520;  // ms: it wakes; the part of that in the greeting's own loop
 extern int g_carSpeed;  // km/h, -1 unknown
-bool flOn() { return g_theme == 0 && !g_closeOn && !g_dot && !g_mtv && !g_cyber; }
+bool flOn() { return (g_theme == 0 || g_theme == 7) && !g_dot && !g_mtv && !g_cyber; }  // 7: the close-up theme, the same car nearer
+struct FlSet {  // a size of it
+  const Pic *pic;
+  const u8 (*kind)[3], *px, *shine, *lamp;
+  short w, h, top, lx, ly, lw, lh, z;  // top: its first row; the lamp's box, from the middle; z: its size x10, of the usual one's
+};
+alignas(8) const FlSet kFlSet[2] = {
+  { &kCarOff140, kFlKind, kFlPx, kFlShine, kFlLamp[0], kFlW, kFlH, kCarY, kFlX, kFlY, kFlLW, kFlLH, 10 },
+  { &kCloseOff, kFlCKind, kFlCPx, kFlCShine, kFlCLamp[0], kFlCW, kFlCH, 127 - kFlCH, kFlCX, kFlCY, kFlCLW, kFlCLH, 17 },
+};
+alignas(8) bool g_flNear = false;  // the close-up's size (drawClose)
 alignas(8) bool g_flSlept = true;  // a route was shown: it wakes again after it
 alignas(8) u32 g_flT = 0;          // when it woke
 struct FlMode {
@@ -67,6 +77,9 @@ void flDraw(const FlMode &m, const FlMode &old, int reach, const FlLight &t, int
       dist[y][x] = (u8)r;  // 1/2 px
     }
   init = true;
+  const FlSet &S = kFlSet[g_flNear];
+  const int half = S.w / 2, left = W / 2 - half + g_carDx;
+  auto unit = [&](int v) { return S.z == 10 ? v : (v * 20 + 10) / 34; };  // to the usual size's rows and columns, which the lights are in
   for (int x = 0; x < kFlW; x++) {
     int f = flEase((x - 10) * 256 / 120), w = flClip((reach - (x < 70 ? 69 - x : x - 70)) * 11, 256);
     for (int i = 0; i < 3; i++)
@@ -88,18 +101,19 @@ void flDraw(const FlMode &m, const FlMode &old, int reach, const FlLight &t, int
       int p = t.city[c], e = p * (192 + (p >> 2)) >> 8;  // about p^1.25
       cy[c] = 72 - (76 * e >> 8), cx[c] = 60 - (29 * e >> 8), ce[c] = flClip(hud::isin(p * 180 / 256) * 3 / 8, 256);  // in and out
     }
-  for (int y = 0; y < kFlH; y++) {
+  for (int row = S.top < 0 ? -S.top : 0; row < S.h && S.top + row < 91; row++) {
+    const int y = unit(row);
     int g13[2] = {}, g20[2] = {};
     for (int c = 0; c < 2; c++)
       if (ce[c])
         g13[c] = flBell(y - cy[c], 315) * ce[c] >> 8, g20[c] = flBell(y - cy[c], 205) * ce[c] >> 8;
     int vy = (58 - y) * 1024 / 55;
-    for (int x = 0; x < kFlW; x++) {
-      int i = y * kFlW + x, h = x < 70 ? 69 - x : x - 70;
-      const u8 *kd = kFlKind[kFlPx[i >> 1] >> (i & 1) * 4 & 15];
-      int sh = (kFlShine[(y * 70 + h) >> 1] >> (h & 1) * 4 & 15) * 67 / 15;  // of 256
-      u32 pi = picIdx(kCarOff140, (u32)x, (u32)y);
-      int ln = pi ? kCarOff140.pal[pi * 4 + 1] * kd[0] / 245 : 0;  // of 255
+    for (int col = left < 0 ? -left : 0; col < S.w && left + col < W; col++) {
+      int i = row * S.w + col, x = unit(col), h = x < 70 ? 69 - x : x - 70, n = row * half + (col < half ? half - 1 - col : col - half);
+      const u8 *kd = S.kind[S.px[i >> 1] >> (i & 1) * 4 & 15];
+      int sh = (S.shine[n >> 1] >> (n & 1) * 4 & 15) * 67 / 15;  // of 256
+      u32 pi = picIdx(*S.pic, (u32)col, (u32)row);
+      int ln = pi ? S.pic->pal[pi * 4 + 1] * kd[0] / 245 : 0;  // of 255
       if (!ln && !sh)
         continue;
       int tone = flMix(kd[2], kd[1], (int)g_headE), L = 0, X[3] = { 0, 0, 0 };
@@ -128,7 +142,7 @@ void flDraw(const FlMode &m, const FlMode &old, int reach, const FlLight &t, int
           const Rgb &q = c ? m.c2 : m.c1;
           X[0] += v * q.r, X[1] += v * q.g, X[2] += v * q.b;
         }
-      u8 *p = g_hud + ((kCarY + y) * W + (W - kFlW) / 2 + g_carDx + x) * 4;
+      u8 *p = g_hud + ((S.top + row) * W + left + col) * 4;
       for (int c = 0; c < 3; c++) {
         int v = ((ln * tone >> 8) * amb[x][c] + (ln * L * 269 >> 16) * lc[x][c] + X[c]) >> 8;
         v = flClip(v, 255) * a >> 8;
@@ -139,15 +153,19 @@ void flDraw(const FlMode &m, const FlMode &old, int reach, const FlLight &t, int
   const bool red = t.red >= 0;
   const int lamp[3] = { red ? 56 : 255, red ? 48 : 244, red ? 255 : 236 };  // b, g, r
   int glow = red ? 240 : 58 + (219 * sw >> 8);
-  for (int y = 0; y < kFlLH; y++)
-    for (int x = 0; x < kFlLW; x++)
+  const int N = S.lw * S.lh;
+  for (int y = 0; y < S.lh; y++)
+    for (int x = 0; x < S.lw; x++)
       for (int sd = 0; sd < 2; sd++) {
-        int i = y * kFlLW + x, e = red ? t.red : 256, g = kFlLamp[1][i] * glow >> 8;
-        int d = (kFlLamp[0][i] > g ? kFlLamp[0][i] : g) * dr >> 8, h = x + kFlX;
-        g = wk >= 0 ? kFlLamp[3][i] * 2 / 5 : kFlLamp[3][i] * 3 / 10;  // the brow: from its outer end inwards
-        int b = (kFlLamp[2][i] > g ? kFlLamp[2][i] : g) * flClip((brow * 7 / 5 - (62 - h) * 256 / 42) * 3, 256) >> 8;
+        const u8 *l = S.lamp + y * S.lw + x;
+        int e = red ? t.red : 256, g = l[N] * glow >> 8;
+        int d = (l[0] > g ? l[0] : g) * dr >> 8, h = x + S.lx;
+        g = wk >= 0 ? l[N * 3] * 2 / 5 : l[N * 3] * 3 / 10;  // the brow: from its outer end inwards
+        int b = (l[N * 2] > g ? l[N * 2] : g) * flClip((brow * 7 / 5 - (62 - h * 10 / S.z) * 256 / 42) * 3, 256) >> 8, at = W / 2 + g_carDx + (sd ? h : -1 - h);
+        if (at < 0 || at >= W)
+          continue;
         d = (d > b * 243 >> 8 ? d : b * 243 >> 8) * e >> 8;
-        u8 *p = g_hud + ((kCarY + kFlY + y) * W + W / 2 + g_carDx + (sd ? h : -1 - h)) * 4;
+        u8 *p = g_hud + ((S.top + S.ly + y) * W + at) * 4;
         for (int c = 0; c < 3; c++) {
           int v = flClip(d * lamp[c] >> 8, 255) * a >> 8;
           p[c] = p[c] > v ? p[c] : (u8)v;
@@ -155,10 +173,12 @@ void flDraw(const FlMode &m, const FlMode &old, int reach, const FlLight &t, int
       }
 }
 void flBrow(int sd, Rgb c, u32 e) {  // a turn signal: the brow of that side; its daytime light stays on (the driver)
-  for (int i = 0; i < kFlLW * kFlLH; i++) {
-    int v = kFlLamp[2][i] > kFlLamp[3][i] * 3 / 4 ? kFlLamp[2][i] : kFlLamp[3][i] * 3 / 4, h = i % kFlLW + kFlX;
+  const FlSet &S = kFlSet[g_flNear];
+  const u8 *l = S.lamp + S.lw * S.lh * 2;
+  for (int i = 0, n = S.lw * S.lh; i < n; i++) {
+    int v = l[i] > l[i + n] * 3 / 4 ? l[i] : l[i + n] * 3 / 4, h = i % S.lw + S.lx;
     if (v)
-      blend256(W / 2 + g_carDx + (sd ? h : -1 - h), kCarY + kFlY + i / kFlLW, c, (u32)v * e >> 8);
+      blend256(W / 2 + g_carDx + (sd ? h : -1 - h), S.top + S.ly + i / S.lw, c, (u32)v * e >> 8);
   }
 }
 int flFloorWake(int ms) {
@@ -257,7 +277,8 @@ void flCar(int sig, int gps10, u32 now) {  // gps10: the GPS speed, km/h x10, -1
   }
   if (g_lampWarn)
     t.red = (int)g_lampRed;
-  flFloor(m, t.wake < 0 ? 82 : flFloorWake(t.wake));
+  if (!g_flNear)  // near, its wheels are out of the picture
+    flFloor(m, t.wake < 0 ? 82 : flFloorWake(t.wake));
   int reach = 999;
   if (el < 1400)
     reach = sweepReach(el), g_fastUntil = g_smoothUntil = now + 200;
@@ -266,18 +287,11 @@ void flCar(int sig, int gps10, u32 now) {  // gps10: the GPS speed, km/h x10, -1
     if (sig & (sd ? 2 : 1))
       flBrow(sd, kLampAmber, g_blinkE);
 }
-// its other drawings, already there (turning round for a turn signal, from behind): their lines in its colours too; the turn's tail lights, there one red
-// area (the driver: too red), as those it ends with: a rim, the glass darker
-void flBody() {
+// a drawing already there: its grey lines in its colours, w px wide in the middle, at t of 256
+void flLines(int w, int t) {
   const FlMode &m = kFlMode[flKind()];
-  const int red = 240;
-  for (int i = 0; i < W * (kCarBottom + 2); i++) {
-    const u8 *p = g_hud + i * 4;
-    g_haloTmp[i] = p[2] > 60 && p[2] > p[1] * 3 && p[2] > p[0] * 3;
-  }
-  int t = flMix(210, 118, (int)g_headE);
   for (int x = 0; x < W; x++) {
-    int e = flEase((x - g_carDx - 78) * 256 / 120), am[3];
+    int e = flEase((x - g_carDx - W / 2 + w / 2) * 256 / w), am[3];
     for (int i = 0; i < 3; i++)
       am[i] = flMix(m.a[i], m.b[i], e) * t >> 8;
     for (int y = 0; y <= kCarBottom; y++) {
@@ -285,6 +299,22 @@ void flBody() {
       if (p[1] && p[0] - p[1] < 12 && p[1] - p[0] < 12 && p[2] - p[1] < 12 && p[1] - p[2] < 12)
         for (int i = 0, v = p[1]; i < 3; i++)
           p[2 - i] = (u8)flClip(v * am[i] >> 8, 255);
+    }
+  }
+}
+int flTone() { return flMix(210, 118, (int)g_headE); }  // of the whole, by day and at night
+// its other drawings, already there (turning round for a turn signal, from behind): their lines in its colours too; the turn's tail lights, there one red
+// area (the driver: too red), as those it ends with: a rim, the glass darker
+void flBody() {
+  const int red = 240;
+  for (int i = 0; i < W * (kCarBottom + 2); i++) {
+    const u8 *p = g_hud + i * 4;
+    g_haloTmp[i] = p[2] > 60 && p[2] > p[1] * 3 && p[2] > p[0] * 3;
+  }
+  flLines(120, flTone());
+  for (int x = 0; x < W; x++)
+    for (int y = 0; y <= kCarBottom; y++) {
+      u8 *p = g_hud + (y * W + x) * 4;
       const u8 *l = g_haloTmp + y * W + x;
       if (*l && y && x && x < W - 1) {
         int k = l[-1] && l[1] && l[-W] && l[W] ? 128 : red;
@@ -292,5 +322,19 @@ void flBody() {
           p[i] = (u8)(p[i] * k >> 8);
       }
     }
+}
+// the close-up: the front car k of 256 of its way near, there or still coming (dark if it is to wake)
+void flNear(int k, int sig, int gps10, u32 now) {
+  g_flNear = k >= 256;
+  if (k >= 256)
+    flCar(sig, gps10, now);
+  else if (k <= 0) {
+    const FlMode &m = kFlMode[flKind()];
+    FlLight t;
+    if (g_flSlept)
+      t.wake = 0;
+    flFloor(m, g_flSlept ? flFloorWake(0) : 82);
+    flDraw(m, m, 999, t, 256);
   }
+  g_flNear = false;
 }

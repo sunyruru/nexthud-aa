@@ -1,4 +1,4 @@
-"""The HUD theme page shows only the chosen theme's own row (patches/nexthud-z-zmenu.patch): the page's order, and cpm.cpp's own
+"""The HUD theme page shows only the chosen theme's own row (patches/nexthud-16-v0.3.1-menu.patch): the page's order, and cpm.cpp's own
 themeRows() run with a stand-in for the head unit's menu calls.   python3 tests/test_theme_menu.py <cpm.cpp> <CarPlayMenu.xml>"""
 import re, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET

@@ -144,7 +144,7 @@ inline bool readMedia(Media &m, const char *t, u32 n) {
 // The car's speed and place, from NEXTHUD's car file (/dev/shmem/nexthud.car, its CarPlayMenu plugin's record of the head unit's
 // CDS values): what CarPlay gives NEXTHUD from the GPS sentences the car sends the iPhone (rghook.c nmea_scan, rgkombi.cpp):
 // speed= km/h x10, lat= lon= 1e-5 degree, course= whole degrees clockwise from north. "cspeed <km/h> <count>" is NEXTHUD's own
-// line (driving.speedActual); "cgps <JSON>" is navigation.GPSPosition (patches/nexthud-car-gps.patch), latitude and longitude in
+// line (driving.speedActual); "cgps <JSON>" is navigation.GPSPosition (patches/nexthud-02-v0.1.0-car-gps.patch), latitude and longitude in
 // degrees. The course is the way the car moved over the last kCourseMs (as GPRMC's), from 10 km/h; kept below that and while
 // it stands (GPS drift).
 struct Car {

@@ -199,10 +199,10 @@ NEXTHUD 원 제작자가 감사 인사를 전한 분들께도 같은 마음으�
 CarPlay에서는 차가 아이폰으로 보내는 GPS 문장에서 NEXTHUD가 속도, 위치, 진행 방향을 읽습니다. 안드로이드 오토에서는 이 문장이 없어서 아래 원본 기능이 꺼져 있었습니다. 이제 어댑터가 같은 값을 차에서 받아 NEXTHUD에 넘깁니다(CarPlay 때와 같은 자리: 상태 파일의 `speed`, `lat`, `lon`, `course`).
 
 - **속도:** 차 자체 속도(`driving.speedActual`). NEXTHUD의 CarPlayMenu가 이미 읽어 `/dev/shmem/nexthud.car`에 적고 있던 값입니다.
-- **위치:** 차의 GPS(`navigation.GPSPosition`, 위도·경도). CarPlayMenu가 이 값도 읽어 같은 파일 끝에 적도록 했습니다(`patches/nexthud-car-gps.patch`).
+- **위치:** 차의 GPS(`navigation.GPSPosition`, 위도·경도). CarPlayMenu가 이 값도 읽어 같은 파일 끝에 적도록 했습니다(`patches/nexthud-02-v0.1.0-car-gps.patch`).
 - **진행 방향:** 1초마다 그동안 움직인 방향을 계산합니다(GPS 문장의 진행 방향과 같은 뜻, 차 GPS도 1초에 한 번 갱신). 10 km/h 미만이나 서 있는 동안에는 마지막 방향을 유지합니다.
 - 이것으로 다시 동작할 원본 기능: 경찰청 과속 카메라와 구간단속 안내, 지역 이름, 주행 거리, 거리 경고 "자동", 회전 직후 지난 안내를 잠시 붙잡는 동작(진행 방향으로 회전을 마쳤는지 판단).
-- **순정 경고:** 순정 내비가 계기판에 보내는 경고 글("80 km/h구간")을 원본과 같은 규칙으로 읽어 NEXTHUD에 넘깁니다(`warn`). 순정 경고를 꺼 두면 아무 일도 하지 않습니다. 0.2.3부터 "과속 경고"의 기본값은 "둘 다 (순정 우선)"이라 경찰청 데이터의 경고도 나옵니다(`patches/nexthud-speed-default.patch`).
+- **순정 경고:** 순정 내비가 계기판에 보내는 경고 글("80 km/h구간")을 원본과 같은 규칙으로 읽어 NEXTHUD에 넘깁니다(`warn`). 순정 경고를 꺼 두면 아무 일도 하지 않습니다. 0.2.3부터 "과속 경고"의 기본값은 "둘 다 (순정 우선)"이라 경찰청 데이터의 경고도 나옵니다(`patches/nexthud-04-v0.2.3-speed-default.patch`).
 - **인사 문구의 이름:** 안드로이드 오토가 연결될 때 nbt-aad 로그에서 블루투스로 연결된 휴대폰 이름을 읽어 넘깁니다(`who`).
 - 남은 거리, 도착 화면, 회전교차로 출구 번호는 nbt-aad만 갖고 있어 아직 못 넘깁니다(nbt-aad를 고쳐 빌드하려면 QNX SDP 6.5가 필요).
 - 0.2.2 주행에서 지역 이름과 "30km/h 보호구역" 경고가 HUD에 나왔습니다. 경고가 나오지 않은 과속 카메라도 있었고 이유는 아직 모릅니다.
@@ -213,12 +213,12 @@ CarPlay에서는 차가 아이폰으로 보내는 GPS 문장에서 NEXTHUD가 �
 
 ![기어 표시별 화면](docs/img/guide-gauges.png)
 
-- **NEXTHUD > 기어 표시:** 가로로 보기(기본), 세로로 보기, 끄기. 지금 기어, RPM 막대, 다음 회전까지의 거리 막대(안내마다 새로 차오름)를 함께 켜고 끕니다. 끄기를 고르면 스포츠 모드에서 토크·rpm 화면이 나옵니다.
+- **NEXTHUD > 기어 표시:** 세로로 보기(0.5.3부터 기본), 가로, 끄기. 지금 기어, RPM 막대, 다음 회전까지의 거리 막대(안내마다 새로 차오름)를 함께 켜고 끕니다. 끄기를 고르면 스포츠 모드에서 토크·rpm 화면이 나옵니다.
 - **스포츠 화면(0.2.9부터 바뀜):** 숫자를 링 안에 넣고 단위를 줄였습니다. 고른 숫자 폰트로 그리고, 색은 하늘색에서 흰색, 노랑, 주황, 빨강으로 올라갑니다. 6000 rpm부터 빨강으로 깜빡입니다. 그림은 아래 4번의 "스포츠, 기어 표시 끄기". 코드: `src/nexthudsport.h`.
 - **거리:** 왼쪽에 이번 회전의 방향 화살표가 붙고, 숫자는 원본의 80%로 늘 같은 크기입니다.
 - **그다음 회전:** 자리는 있지만 안드로이드 오토가 값을 보내 주지 않아 비어 있습니다. 0.5.2부터 메뉴에서 뺐습니다.
 - **차로:** 8칸까지 그립니다.
-- **M TrackView 테마(0.2.8부터):** RPM 숫자가 가까워지면 커지고 6500부터 빨강으로 깜빡입니다. 토크 줄에 지금 토크와 최근 1분의 최대 토크, 최대 마력이 나옵니다(0.2.9). 테마를 바꾸면 5초 동안 그 테마의 길안내 방식을 알려 줍니다. 까닭과 시안: `docs/design/trackview.md`. 코드: `patches/nexthud-viewtrack.patch`, `src/nexthudtrack.h`.
+- **M TrackView 테마(0.2.8부터):** RPM 숫자가 가까워지면 커지고 6500부터 빨강으로 깜빡입니다. 토크 줄에 지금 토크와 최근 1분의 최대 토크, 최대 마력이 나옵니다(0.2.9). 테마를 바꾸면 5초 동안 그 테마의 길안내 방식을 알려 줍니다. 까닭과 시안: `docs/design/trackview.md`. 코드: `patches/nexthud-07-v0.2.8-viewtrack.patch`, `src/nexthudtrack.h`.
 
   ![M TrackView 화면](docs/img/guide-trackview.png)
 
@@ -228,7 +228,7 @@ CarPlay에서는 차가 아이폰으로 보내는 GPS 문장에서 NEXTHUD가 �
   ![G 미터 화면](docs/img/guide-g.png)
 
 - **그림이 계기판에 나올 때(0.2.9부터):** HUD 설정에 따라 우리 그림이 계기판의 RPM 자리로 옮겨 가면 기어 표시, 스포츠 화면, M TrackView 게이지를 그동안만 숨깁니다. 설정은 바뀌지 않습니다. `docs/design/on-cluster.md`.
-- 바꾼 까닭과 시안: `docs/design/gauges.md`. 코드: `patches/nexthud-view.patch`, `src/nexthudgauge.h`.
+- 바꾼 까닭과 시안: `docs/design/gauges.md`. 코드: `patches/nexthud-06-v0.2.7-view.patch`, `src/nexthudgauge.h`.
 
 ### 4. 주행 모드와 숫자 폰트
 
@@ -244,11 +244,11 @@ CarPlay에서는 차가 아이폰으로 보내는 GPS 문장에서 NEXTHUD가 �
 - **HUD 테마 > 사이버펑크:** 원본 NEXTHUD의 네온 테마입니다. 하위 테마 다섯 가지(A 네온 기본, B 야간 도시, C 번개, D 불꽃, E 홀로그램)를 고를 수 있습니다.
 - **HUD 테마 > 거리의싸움꾼 (도트):** 90년대 오락실 느낌의 도트 화면입니다(0.2.11부터). 평상시에는 10초마다 차가 한 단계씩 부서지고, 길안내는 도트로 된 도로입니다.
 - **HUD 테마 > 하위 테마: 길 색:** 기본과 클로즈업 테마(클로즈업은 0.3.1부터)의 길과 방향 화살표 색을 고릅니다(0.2.11부터): Sky(기본, 원본), Ice White, BMW Blue, M Color, Hot Pink, ALPINA Green, Sunset.
-- **길안내 방식 > 플로팅:** 흰 쿠페가 앞서 달리고, 유리 화살촉이 그 차를 따라 흐릅니다(0.4.0부터). 회전 300 m 앞부터 앞차가 도는 쪽으로 틀며 깜빡이를 켭니다. 사이버펑크와 거리의싸움꾼은 각자의 화살표를 씁니다.
+- **길안내 방식 > 플로팅:** 흰 쿠페가 앞서 달리고, 그 뒤로 세 줄무늬(핫핑크, 파랑, 하늘색)가 이어집니다. 차로가 나오면 가야 할 차로 위로 옮겨 갑니다. 회전 300 m 앞부터 앞차가 도는 쪽으로 틀며 깜빡이를 켭니다. 사이버펑크와 거리의싸움꾼은 각자의 화살표를 씁니다.
 - **HUD 테마 > 숫자 폰트:** 고른 폰트로 모든 숫자와 영어를 그립니다(0.2.5부터). 거리, rpm, 토크, 기어 P R N D, 날짜·시간, 영어 노래 제목까지입니다(거리와 속도의 단위 m, km, km/h는 늘 Pretendard). Pretendard(기본, 원본과 같음), Saira 얇게, Saira, Goldman, R One, Michroma, Michroma 굵게, Chakra Petch 8가지이고 모두 SIL OFL 1.1 무료 폰트입니다(`fonts/`).
 - R One은 Russo One을 옆으로 넓힌 것입니다. 원본 폰트의 이름 규칙 때문에 다른 이름을 씁니다. Michroma 굵게는 Michroma의 획을 굵게 만든 것입니다(`tools/fontbold.py`).
 - 바뀌지 않는 것: 한글(늘 Pretendard), 모드가 바뀔 때 지나가는 큰 글자(그림), 왼쪽의 순정 속도 숫자.
-- 기본값에서는 원본과 같은 글꼴입니다. `patches/nexthud-number-font.patch`, `src/nexthudfonts.h`(`tools/fonts.py`로 만듦).
+- 기본값에서는 원본과 같은 글꼴입니다. `patches/nexthud-03-v0.1.0-number-font.patch`, `src/nexthudfonts.h`(`tools/fonts.py`로 만듦).
 
 ### 5. 설치 도구
 
@@ -256,7 +256,7 @@ CarPlay에서는 차가 아이폰으로 보내는 GPS 문장에서 NEXTHUD가 �
 <summary><b>펼치기</b></summary>
 
 - `02_Install.cmd`(Windows): 더블클릭 한 번. 먼저 차에 연결해서 지금 상태(설치 안 됨 / 설치된 버전 / 설치할 수 없는 이유)를 보여 주고, 처음 설치·업데이트, 상태 보기(한글 요약), HUD 켜고 끄기, 제거, 헤드유닛 재시작을 합니다. 바꾸기 전에는 무엇이 바뀌는지 보여 주고 묻습니다. 차 주소와 헤드유닛 비밀번호(원본 NEXTHUD 설치 프로그램과 같은 공장 기본값)는 자동입니다.
-- iDrive 메뉴 "업데이트 · 관리"(USB로 업데이트, 이전 버전으로 되돌리기, `patches/nexthud-usb-update.patch`): 진행 단계와 결과가 HUD에 나옵니다. 문제를 찾을 때 켜는 "USB에 로그 저장"도 있습니다(0.4.0부터, `patches/nexthud-z-ylog.patch`). 처음 설치하는 분은 [docs/install-ko.md](docs/install-ko.md)를 처음부터 따라 하세요.
+- iDrive 메뉴 "업데이트 · 관리"(USB로 업데이트, 이전 버전으로 되돌리기, `patches/nexthud-05-v0.1.0-usb-update.patch`): 진행 단계와 결과가 HUD에 나옵니다. 문제를 찾을 때 켜는 "USB에 로그 저장"도 있습니다(0.4.0부터, `patches/nexthud-14-v0.4.0-log.patch`). 처음 설치하는 분은 [docs/install-ko.md](docs/install-ko.md)를 처음부터 따라 하세요.
 - `tools/install.sh`(macOS·Linux·WSL): 같은 일을 하는 명령줄 도구. 헤드유닛의 폰트 파일 보기(`fonts`, 읽기 전용)도 있습니다.
 - `status`는 nbt-aad 설정 중 NEXTHUD에 필요한 것(회전 안내 켜기, Cluster map profile Off)이 맞는지도 보여 줍니다.
 - NbtApps로 설치한 nbt-aad와 손으로 설치한 nbt-aad 모두 찾습니다.

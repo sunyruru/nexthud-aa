@@ -1,6 +1,6 @@
 // nexthud-aa: the cyberpunk theme's looks (menu: HUD theme > Cyberpunk look, nexthud_neon_style): 0 lightning, 1 hologram, 2 flames,
 // 3 the city at night, drawn over NEXTHUD's own screens; 4 is NEXTHUD's neon theme with a car of its own (neonCar). Included by nexthud.h
-// (patches/nexthud-z-cyber.patch). docs/design/cyberpunk.md. Whole numbers only and no division by a variable but hud::udiv, as nexthud.h.
+// (patches/nexthud-09-v0.2.11-cyber.patch). docs/design/cyberpunk.md. Whole numbers only and no division by a variable but hud::udiv, as nexthud.h.
 #pragma once
 
 alignas(8) int g_cyber = 0;     // 0 not on (another theme, or neon), 1 lightning, 2 hologram, 3 flames, 4 the city at night
@@ -18,7 +18,7 @@ alignas(8) const Rgb kCyTeal = { 30, 255, 214 }, kCyMag = { 255, 50, 190 }, kCyO
                      kCyPu = { 165, 75, 255 }, kCyBlue = { 60, 140, 235 }, kCySky = { 110, 200, 255 }, kCyCyan = { 60, 225, 255 }, kCyGreen = { 70, 255, 120 };
 void cyberSet(u32 theme, u32 style) {  // style: the value kept, 0 .. 4 (above); the menu's order is its own (cpm.cpp); the neon colours NEXTHUD's own drawings use, by the look
   alignas(8) static const Rgb kC[5][3] = { { { 255, 60, 200 }, { 40, 240, 255 }, { 150, 70, 255 } },  // NEXTHUD's: pink, cyan, violet
-                                           { kCyMag, kCyTeal, { 20, 170, 143 } }, { kCyMag, kCyCyan, kCyPu }, { kCyOr, kCyYel, kCyMag }, { kCyMag, kCyOr, kCyPu } };
+                                           { kCyMag, kCyTeal, { 20, 170, 143 } }, { kCyMag, kCyCyan, kCyPu }, { { 255, 36, 150 }, { 255, 92, 40 }, kCyPu }, { kCyMag, kCyOr, kCyPu } };
   g_cyber = theme == 1 && style < 4 ? (int)style + 1 : 0;
   kNeonPink = kC[g_cyber][0], kNeonCyan = kC[g_cyber][1], kNeonViolet = kC[g_cyber][2];
 }
@@ -36,12 +36,12 @@ inline Rgb cyMix(Rgb a, Rgb b, u32 f) {  // f of 256: b
   return { (u8)((a.r * (256 - f) + b.r * f) >> 8), (u8)((a.g * (256 - f) + b.g * f) >> 8), (u8)((a.b * (256 - f) + b.b * f) >> 8) };
 }
 Rgb cyHolo(int u) {  // every colour round, u of 256, running with the time (4 s)
-  alignas(8) static const Rgb k[7] = { kCyMag, kCyOr, kCyYel, kCyGreen, kCyCyan, kCyPu, kCyMag };
-  return cyRamp(k, 7, (u - (int)((g_now % 4000u) * 256u / 4000u)) & 255);
+  alignas(8) static const Rgb k[6] = { { 70, 240, 235 }, { 120, 190, 255 }, { 200, 140, 255 }, { 255, 120, 215 }, { 255, 205, 135 }, { 70, 240, 235 } };
+  return cyRamp(k, 6, (u - (int)((g_now % 4000u) * 256u / 4000u)) & 255);
 }
 inline int cyDrift() { return (hud::isin((int)(g_now % 4000u) * 360 / 4000) >> 8) * 2; }  // the hologram's colours sway; in steps, so that the car kept is drawn anew 4 times a second at most
 Rgb cyCarCol(int x, int y) {  // the car's lines; x from its middle
-  alignas(8) static const Rgb kB[4] = { kCyBlue, kCyPu, kCyMag, kCyOr }, kC[4] = { kCyYel, kCyOr, kCyMag, kCyMag };
+  alignas(8) static const Rgb kB[4] = { { 90, 240, 240 }, { 130, 160, 255 }, { 215, 130, 255 }, { 255, 160, 200 } }, kC[4] = { { 255, 92, 40 }, { 255, 48, 110 }, { 255, 44, 180 }, { 180, 90, 255 } };
   int u = (x + 54) * 606 >> 8;
   if (g_cyber == 1)  // silver, its colour in the glow only (the driver, 2026-12-24: the teal was too strong)
     return { 205, 226, 232 };
@@ -60,7 +60,7 @@ Rgb cyWetCol(int x) {  // the city: its colours on the wet road under the car
   return cyRamp(kL, 4, (x + 54) * 606 >> 8);
 }
 Rgb cyRoadCol(int x, int y) {
-  alignas(8) static const Rgb kC[3] = { kCyYel, kCyOr, kCyMag }, kL[2] = { kCyOr, kCyYel }, kR[2] = { kCyMag, kCyPu };
+  alignas(8) static const Rgb kC[3] = { { 255, 92, 40 }, { 255, 36, 150 }, { 175, 95, 255 } }, kL[2] = { kCyOr, kCyYel }, kR[2] = { kCyMag, kCyPu };
   if (g_cyber == 1)
     return kCyTeal;
   if (g_cyber == 2)
@@ -118,7 +118,7 @@ void cyLine(P8 a, P8 b, const CyPen &p) {  // 1/8 px
       if (v < 6)
         continue;
       int x = st ? q : m, y = st ? m : q;
-      alignas(8) static const Rgb kF[3] = { kCyYel, kCyOr, kCyMag };
+      alignas(8) static const Rgb kF[3] = { { 255, 92, 40 }, { 255, 36, 150 }, { 175, 95, 255 } };
       cyLit(x, y, p.kind == 1 ? cyHolo((x * 312 + y * 252) >> 8) : p.kind == 2 ? cyRamp(kF, 3, (84 - y) * 7) : p.kind == 3 ? cyRoadCol(x, y) : p.c, p.kind == 3 && y < 98 ? v * (u32)(y < 86 ? 0 : (y - 86) * 21) >> 8 : v);
     }
   }
@@ -153,39 +153,49 @@ void cyFlash(u32 &s, P8 a, P8 b, int amp, u32 k, int w) {
     for (int j = 5; j <= 10; j += 5, side = -side)
       cyFlash(s, p[j], P8{ p[j].x + side * (130 + (int)(cyRnd(s) >> 9 & 63)), p[j].y + 170 }, amp + 26, k * 150 >> 8, 4);
 }
-// --- the flames: each step the heat a row up, cooler and a little to the side
-void cyFlames(int x0, int x1, int y0, int y1, int cool, u32 k) {  // over what g_haloTmp marks 255 (the caller's: where it burns), columns x0 .. x1, rows y0 .. y1
-  alignas(8) static u8 heat[W * 96];
-  alignas(8) static const Rgb kF[6] = { { 0, 0, 0 }, { 110, 20, 190 }, { 255, 40, 150 }, kCyOr, kCyYel, { 255, 250, 220 } };
-  alignas(8) static u32 tWas = 0, s = 2463534242u;
-  alignas(8) static int xWas = 0;
-  if (g_now - tWas > 1000 || xWas != x0)
-    memset(heat, 0, sizeof heat);
-  xWas = x0;
-  for (int it = 0; it < 2 && g_now != tWas; it++)
-    for (int y = y0; y < y1; y++) {
-      u32 r = 0;
-      for (int x = x0; x < x1; x++) {
-        if (!(x & 3) || x == x0)
-          r = cyRnd(s);  // tongues 4 px wide
-        int h = 0;
-        if (g_haloTmp[y * W + x])
-          h = 255;
-        else if (y + 1 < y1) {
-          const u8 *b = heat + (y + 1) * W + x + (int)(r >> 12 & 1) - (int)(r >> 17 & 1);
-          h = ((b[-1] + 2 * b[0] + b[1]) >> 2) - (int)((r >> 20 & 255) * (u32)cool >> 7);
-        }
-        heat[y * W + x] = (u8)(h < 0 ? 0 : h);
+// --- the glow: strands of light that flow out of it, waving wider towards their ends; not a fire (the driver, 2026-12-25)
+alignas(8) const Rgb kGlow[12] = { { 255, 120, 200 }, { 255, 36, 150 }, { 255, 40, 170 }, { 235, 50, 220 },  // hot pink, from a strand's root to its end
+                                  { 245, 120, 255 }, { 190, 70, 255 }, { 150, 70, 255 }, { 110, 80, 255 },  // violet
+                                  { 255, 150, 90 }, { 255, 84, 30 }, { 255, 64, 40 }, { 255, 40, 90 } };  // red towards orange
+struct CyStrand {
+  short x, y, bx, by, ex, ey, vi;  // its root, the bend and its end (px); vi: its colour (kGlow)
+};
+void cyGlow(int x8, int y8, int r, int g, Rgb c, u32 k) {  // a round light: r its core, g its halo's end (1/8 px)
+  int r2 = r * r, g2 = g * g;
+  u32 in = hud::udiv(70u << 12, (u32)r2), out = hud::udiv(1u << 20, (u32)(g2 - r2));
+  for (int y = (y8 - g) >> 3; y <= (y8 + g) >> 3; y++)
+    for (int x = (x8 - g) >> 3; x <= (x8 + g) >> 3; x++) {
+      int dx = x * 8 + 4 - x8, dy = y * 8 + 4 - y8, d = dx * dx + dy * dy;
+      if (d >= g2)
+        continue;
+      if (d < r2) {
+        u32 v = (u32)d * in >> 12;
+        cyLit(x, y, cyMix(c, Rgb{ 255, 235, 250 }, 70 - v), (256 - v) * k >> 8);
+      } else {
+        u32 v = (u32)(g2 - d) * out >> 12;
+        cyLit(x, y, c, (v * v >> 8) * k * 186 >> 16);
       }
     }
-  tWas = g_now;
-  for (int y = y0; y < y1 - 1; y++)
-    for (int x = x0; x < x1; x++) {
-      const u8 *b = heat + y * W + x;
-      int h = (2 * b[0] + b[-1] + b[1] + 2 * b[W] + b[W - 1] + b[W + 1]) >> 3;
-      if (h > 12 && !g_haloTmp[y * W + x])
-        cyLit(x, y, cyRamp(kF, 6, h * 5 >> 3), (u32)(h > 128 ? 256 : h * 2) * k >> 8);
-    }
+}
+void cyFlow(P8 a, P8 b, P8 e, int wave, int z, int w, int vi, u32 k) {  // a strand from a to e, bent towards b; wave: how far it sways (1/8 px), z: its own beat, w: its core at the root (1/8 px)
+  int t = (int)(g_now % 36000u), beat = (int)(g_now % 1280u) / 5;
+  auto s = [](int v) { return hud::isin((v + 36000) % 360); };
+  k = k * (u32)(216 + (s(t / 10 + z * 77) * 40 >> 10)) >> 8;
+  const int n = 44;
+  for (int i = 0; i <= n; i++) {
+    int u = i * 256 / n, v = 256 - u, p = v * v >> 8, q = 2 * u * v >> 8, r = u * u >> 8;
+    int o = (s(u * 9 / 8 - t / 5 + z * 131) * 7 + s(u * 2 - t * 2 / 5 + z * 53)) * wave / 8192 * u / 256;  // it runs outwards
+    int run = (u - beat + z * 90) & 255;  // and a brighter spot with it
+    u32 f = k * (u32)(u < 150 ? 256 : (276 - u) * 256 / 126) / 256 * (u32)(200 + (run < 56 ? 56 - run : run > 200 ? run - 200 : 0)) >> 8;
+    int h = w * (290 - u) / 290;
+    cyGlow((a.x * p + b.x * q + e.x * r) / 256 + o, (a.y * p + b.y * q + e.y * r) / 256 + o / 4, h < 5 ? 5 : h, h * 2 + 22, cyRamp(kGlow + vi * 4, 4, u), f);
+  }
+}
+void cySpark(u32 z, int x, int y, int dx, int up, u32 ms) {  // a small spark drifting off
+  u32 sd = cySeed(z, 9u), t = (g_now + (cyRnd(sd) >> 9 & 4095)) % ms, f = t * 256u / ms, a = 220 - f * 200 / 256;
+  x += (int)(cyRnd(sd) >> 9 & 15) + (dx * (int)f >> 8) + (hud::isin((int)(f * 2 + z * 50) % 360) >> 9), y -= (up * (int)f >> 8) + (int)(cyRnd(sd) >> 9 & 7);
+  Rgb c = z & 1 ? kGlow[2] : kGlow[6];
+  cyLit(x, y, c, a), cyLit(x + 1, y, c, a >> 1), cyLit(x, y - 1, c, a >> 1);
 }
 
 // --- the car, already drawn grey with its lamps in their own colours: smaller, in the look's colours, its glow and the effects
@@ -423,11 +433,56 @@ void neonGround(const u8 (*im)[W][3], int l, int r, int cx, int k) {
       }
   }
 }
+// the hologram's ground: thin sheets of light that wave past behind the car, bright where they fold; im: its lines, l .. r its ends
+void cyWaves(const u8 (*im)[W][3], int l, int r) {
+  alignas(8) static const short kW[3][8] = { { 46, 20, 15, 7, 3, 58, 2, 12 }, { 30, 14, 11, 12, 2, 40, 3, 14 }, { 66, 13, 17, 9, 2, 72, 3, 9 } };  // one edge: its row, height, way across, speed; the other
+  alignas(8) static const Rgb kM[3] = { { 70, 190, 255 }, { 130, 80, 255 }, { 255, 32, 44 } };  // M's colours, a wave each
+  alignas(8) static u8 lr[92][2];
+  for (int y = 0; y < 92; y++) {
+    int a = l, b = r;
+    while (a < b && !(im[y][a][0] | im[y][a][2]))
+      a++;
+    while (b > a && !(im[y][b][0] | im[y][b][2]))
+      b--;
+    lr[y][0] = (u8)a, lr[y][1] = (u8)b;
+  }
+  int t = (int)(g_now / 40u % 36000u), x1 = g_gauge == 1 ? 232 : 269;
+  auto s = [](int a) { return hud::isin((a + 36000) % 360); };
+  for (int w = 0; w < 3; w++) {
+    const short *q = kW[w];
+    for (int x = 8; x < x1; x++) {
+      int a = q[0] * 8 + (s(x * q[4] / 2 + t * q[3] / 8 + w * 120) * q[1] >> 7) + (s(x * 3 - t * q[3] / 9) * q[1] >> 9);
+      int b = q[5] * 8 + (s(x * q[6] / 2 - t * q[3] / 10 + w * 75) * q[7] >> 7) + (s(x * 2 + t * q[3] / 7 + 50) * q[7] >> 9);
+      int lo = a < b ? a : b, hi = a < b ? b : a, n = hi - lo;
+      int fade = x < 40 ? (x - 8) * 8 : x > x1 - 33 ? (x1 - x) * 8 : 256;
+      u32 fold = (u32)(n < 32 ? 150 : 150 * 32 / n);  // narrow: more of it one behind the other
+      int m = n / 44 + 1;  // its threads, 5 px apart
+      for (int y = (lo >> 3) - 1; y <= (hi >> 3) + 1; y++) {
+        if (y < 4 || y > 91)
+          continue;
+        int p = y * 8 + 4, da = p - a, db = p - b;
+        da = da < 0 ? -da : da, db = db < 0 ? -db : db;
+        u32 v = 0;
+        if (p > lo && p < hi) {  // a sheet: light gathers along its edges, more along the first
+          int ga = 96 - da, gb = 64 - db, u = (p - lo) * m * 256 / n & 255;
+          v = fold / 2 + 30 + (ga > 0 ? ga * ga / 84 : 0) + (gb > 0 ? gb * gb / 60 : 0);
+          v += (u32)(u < 128 ? 128 - u : u - 128) / 6;
+        }
+        u32 e = da < 12 ? (u32)(12 - da) * 21 : 0, g = db < 12 ? (u32)(12 - db) * 15 : 0;
+        v = v > e ? v : e, v = v > g ? v : g;
+        if (x >= lr[y][0] && x <= lr[y][1] && lr[y][1] > lr[y][0])
+          v = v * 5 >> 4;  // through the car
+        if (v)
+          cyLit(x, y, kM[w], v * (u32)fade >> 8);
+      }
+    }
+  }
+}
 void cyCar(bool fx, bool front) {
   const int B = kCarBottom + 1;  // the row under its wheels
-  int cx = W / 2 + g_carDx, k = g_cyK;
+  int cx = W / 2 + g_carDx, k = g_cyber == 3 ? 192 : g_cyK;
   if (fx && g_now - g_cyFrom < 600)  // after the greeting
-    k = 256 - (256 - g_cyK) * (int)(g_now - g_cyFrom) / 600, g_smoothUntil = g_now + 100;
+    k = 256 - (256 - k) * (int)(g_now - g_cyFrom) / 600, g_smoothUntil = g_now + 100;
   alignas(8) static u8 im[96][W][3];  // r, g, b
   alignas(8) static u8 done[W * 95 * 4];   // the car as shown at last: kept while nothing about it changes (it stands still)
   alignas(8) static int l = W, r = 0;      // its left and right end
@@ -467,22 +522,26 @@ void cyCar(bool fx, bool front) {
         cyLit(x + d, 89, Rgb{ 170, 110, 255 }, a), cyLit(x + d, 90, Rgb{ 170, 110, 255 }, a >> 1);
       }
   } else if (g_cyber == 3) {
-    memset(g_haloTmp, 0, W * 61);  // NEXTHUD's scratch for its halo
-    for (int x = l; x <= r; x++)
-      for (int y = 14; y < 60; y++)
-        if ((im[y][x][0] | im[y][x][2]) > 90) {  // the first line from above burns
-          g_haloTmp[y * W + x] = 255;
-          break;
-        }
-    cyFlames(l - 6 < 9 ? 9 : l - 6, r + 7 > 268 ? 268 : r + 7, 2, 60, 21, 150);
+    // up from its wheels, its sides and both ends of its roof; from its middle and its feet
+    alignas(8) static const CyStrand kS[14] = { { -46, -2, -78, -6, -66, -30, 2 }, { -47, -6, -52, -28, -76, -40, 1 }, { -48, -24, -76, -44, -50, -66, 0 }, { -47, -34, -58, -50, -60, -74, 2 }, { -34, -52, -12, -76, -40, -88, 1 }, { -30, -58, -30, -72, -28, -86, 0 }, { -10, -66, -24, -68, -18, -82, 2 },
+                                                { 46, -2, 74, -4, 68, -28, 0 }, { 47, -6, 54, -28, 76, -42, 1 }, { 48, -26, 72, -44, 54, -68, 2 }, { 40, -46, 46, -66, 68, -78, 1 }, { 32, -54, 28, -72, 42, -86, 2 }, { 10, -66, 40, -66, 32, -88, 0 }, { 24, -62, 34, -70, 22, -84, 1 } };  // where a picture the driver chose has them; the roof's middle stays free
+    int c = (l + r) >> 1, rt = (g_gauge == 1 ? 238 : 266) - c;
+    for (int i = 0; i < 14; i++) {
+      const CyStrand &q = kS[i];
+      auto at = [&](int x, int y) { return P8{ (c + (x > 54 && rt < 98 ? 54 + (x - 54) * (rt - 54) / 44 : x)) * 8, (90 + y) * 8 }; };  // no wider than there is room
+      cyFlow(at(q.x, q.y), at(q.bx, q.by), at(q.ex, q.ey), 30, i * 7, i % 7 < 1 ? 19 : i % 7 & 1 ? 12 : 16, q.vi, 256);
+    }
+    for (u32 z = 0; z < 10; z++)
+      cySpark(z, z & 1 ? r - 2 : l - 14, 84 - (int)(z * 5), z & 1 ? 26 : -26, 26, 1900 + z * 130);
+  } else if (g_cyber == 2) {
+    cyWaves(im, l, r);
   } else {  // a wet road: its lower lines again under it, broken
     for (int q = 0; q < 7; q++) {
-      int sy = 90 - q * (g_cyber == 2 ? 4 : 2), sh = hud::isin((q * 97 + (int)(g_now % 2000u) * 360 / 2000) % 360) * 3 >> 11;
+      int sy = 90 - q * 2, sh = hud::isin((q * 97 + (int)(g_now % 2000u) * 360 / 2000) % 360) * 3 >> 11;
       for (int x = l; x <= r; x++)
-        cyLit(x + sh, 92 + q, g_cyber == 4 ? metalTint(cyWetCol(x - cx), im[sy][x][1]) : Rgb{ im[sy][x][0], im[sy][x][1], im[sy][x][2] }, (u32)(155 - q * 14));
+        cyLit(x + sh, 92 + q, metalTint(cyWetCol(x - cx), im[sy][x][1]), (u32)(155 - q * 14));
     }
-    if (g_cyber == 4)
-      cyLights(l, r);
+    cyLights(l, r);
   }
 }
 void neonCar(int view, bool fx) {  // the neon look's car, already drawn grey without its lamps
@@ -541,7 +600,7 @@ void cyBent(int cx, int cy, int h8, int dir, int o, int q, int rim, const CyPen 
   int fx = dir == 3 ? g_chevF[0] : dir == 2 ? 0 : dir * 1024, fy = dir == 3 ? g_chevF[1] : dir == 2 ? -1024 : 0;
   int gl = p.glow * 8, lim = rim + p.hw + gl + 4, ext = (h + hs + (o < 0 ? -o : o) + lim) >> 3;
   u32 inv = gl ? hud::udiv(1u << 16, (u32)(gl * gl)) : 0;
-  alignas(8) static const Rgb kF[3] = { kCyYel, kCyOr, kCyMag };
+  alignas(8) static const Rgb kF[3] = { { 255, 92, 40 }, { 255, 36, 150 }, { 175, 95, 255 } };
   for (int y = (cy >> 3) - ext; y <= (cy >> 3) + ext; y++)
     for (int x = (cx >> 3) - ext; x <= (cx >> 3) + ext; x++) {
       int dx = x * 8 + 4 - cx, dy = y * 8 + 4 - cy;
@@ -583,11 +642,19 @@ void cyChev(int cx, int cy, int h8, int dir, bool red, u32 k) {  // the floating
     if ((cyRnd(sd) >> 9 & 255) < 110)
       cyBolt(sd, chevPt(cx, cy, dir, hs, 0), chevPt(cx, cy, dir, hs + h8, cyRnds(sd) * h8 >> 9), h8 >> 2, k * 200 >> 8);
   } else if (g_cyber == 2) {
-    bent(0, 256, CyPen{ wide, 7, k * 225 >> 8, k * 120 >> 8, 1, kCyWh });
-    bent(0, 240, CyPen{ core, 0, k * 215 >> 8, 0, 0, kCyWh });
+    bent(0, 256, CyPen{ wide, 6, k * 125 >> 8, k * 130 >> 8, 1, kCyWh });  // a pane: clear within, its rim bright, a glint along it
+    cyBent(cx, cy, h8, dir, 0, 256, wide, CyPen{ 7, 2, k, k * 150 >> 8, 1, kCyWh });
+    bent(-(h8 >> 4), 236, CyPen{ 4, 0, k * 200 >> 8, 0, 0, kCyWh });
   } else if (g_cyber == 3) {
-    bent(0, 256, CyPen{ wide, 4, k * 200 >> 8, k * 80 >> 8, 2, kCyWh });
-    bent(0, 240, CyPen{ core, 0, k * 215 >> 8, 0, 0, { 255, 245, 200 } });
+    int z = cx >> 5;
+    for (int sg = -1; sg <= 1; sg += 2) {  // a strand off each arm, back and up
+      P8 a = chevPt(cx, cy, dir, -hs, sg * vs);
+      bool low = dir != 2 && a.y > cy;  // the lower arm's: a hint, or it reads as a hook
+      int up = low ? h8 / 2 : h8, bk = dir == 2 ? sg * h8 / 3 : (chevPt(cx, cy, dir, -h8, 0).x - cx) * (low ? 2 : 3) / 4;
+      cyFlow(a, P8{ a.x + bk * 4 / 3, a.y - up / 4 }, P8{ a.x + bk, a.y - up }, h8 / 5, z + sg * 3, h8 * (low ? 20 : 28) >> 8, sg > 0 ? 2 : z & 1, k * (low ? 130 : 230) >> 8);
+    }
+    bent(0, 256, CyPen{ wide, 5, k * 210 >> 8, k * 120 >> 8, 2, kCyWh });
+    bent(0, 240, CyPen{ core, 0, k * 225 >> 8, 0, 0, { 255, 226, 244 } });
   } else {
     for (int i = 3; i > 0; i--)  // its light trail
       bent(-i * (h8 >> 2), 256, CyPen{ 8, 0, k * (u32)(5 - i) >> 4, 0, 0, i == 3 ? kCyOr : i == 2 ? kCyMag : kCyPu });
@@ -595,18 +662,9 @@ void cyChev(int cx, int cy, int h8, int dir, bool red, u32 k) {  // the floating
     bent(0, 246, CyPen{ h8 * (dir == 2 ? 24 : 38) >> 8, 0, k, 0, 0, kCyWh });
   }
 }
-void cyArrowsDone() {  // the arrows of this frame drawn: the flames on them, and its embers
+void cyArrowsDone() {  // the arrows of this frame drawn: its sparks
   if (g_cyber != 3 || (g_arrowCol.r == kRed.r && g_arrowCol.g == kRed.g))
     return;
-  for (int y = 36; y < 96; y++)
-    for (int x = 0; x < W; x++) {
-      const u8 *p = g_hud + (y * W + x) * 4;
-      g_haloTmp[y * W + x] = x > 32 && x < 268 && y > 41 && p[2] > 150 ? 255 : 0;
-    }
-  cyFlames(9, 268, 38, 96, 42, 140);
-  for (u32 z = 0; z < 5; z++) {
-    u32 sd = cySeed(z, 5u), t = g_now % 4000u + (cyRnd(sd) >> 9 & 4095);
-    int up = (int)((t % 4000u) * 45u / 4000u), x = 70 + (int)(cyRnd(sd) >> 9 & 127) + (hud::isin((up * 24 + (int)z * 50) % 360) >> 8), y = 112 - up;
-    cyLit(x, y, kCyOr, (u32)(250 - up * 5)), cyLit(x + 1, y, kCyOr, (u32)(125 - up * 2)), cyLit(x, y - 1, kCyOr, (u32)(125 - up * 2));
-  }
+  for (u32 z = 0; z < 5; z++)
+    cySpark(z, 60 + (int)(z * 34), 104, 14, 40, 3400 + z * 170);
 }

@@ -51,7 +51,7 @@ nbt-aad 프로그램은 고치지 않는다. `nbt-aad.env`의 두 줄로 길안�
 | 값 | CarPlay | 지금 |
 |---|---|---|
 | 속도 | 아이폰으로 가는 GPS 문장 | 차 속도(`nexthud.car`의 `cspeed`) |
-| 위치 | 같음 | 차 GPS(CDS `navigation.GPSPosition`, `patches/nexthud-car-gps.patch`) |
+| 위치 | 같음 | 차 GPS(CDS `navigation.GPSPosition`, `patches/nexthud-02-v0.1.0-car-gps.patch`) |
 | 진행 방향 | 같음 | 1초 동안 움직인 방향으로 계산 |
 | 토크·마력 단위 | 쓰지 않음 | 차의 설정(CDS `vehicle.units`, 0.2.9). [trackview.md](trackview.md) |
 | 곡·가수 | 아이폰 | `/dev/shmem/nbt-aad-media` |

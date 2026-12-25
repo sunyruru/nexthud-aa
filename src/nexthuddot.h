@@ -1,6 +1,6 @@
 // nexthud-aa: the dot theme (nexthud_theme 9, "거리의싸움꾼"): the basic theme's rules (g_theme 0) in large dots. Driving: a brawler and
 // a nameless 90s car, a blow every 10 s until it is a wreck and its owner weeps, then a new one; a route: the basic road in 3 px dots.
-// The pictures: nexthuddotpic.h (tools/dots.py). Included by nexthud.h (patches/nexthud-z-dot.patch). docs/design/dot-theme.md
+// The pictures: nexthuddotpic.h (tools/dots.py). Included by nexthud.h (patches/nexthud-10-v0.2.11-dot.patch). docs/design/dot-theme.md
 // Whole numbers only and no division by a variable.
 #pragma once
 #include "nexthuddotpic.h"
@@ -53,7 +53,6 @@ void dotCells(int x0, int y0, int x1, int y1, Rgb c) {  // what is drawn there a
     }
 }
 // ---- the road, after it is drawn ----------------------------------------------------------------------------------------------------
-alignas(8) bool g_arrText = false;  // the arrival's word lies there: the letters stay whole
 void dotRoad(const State &st) {
   if (!g_dot || g_routeArrow == 2)
     return;
@@ -62,9 +61,7 @@ void dotRoad(const State &st) {
                                            { { 0, 0, 0 }, { 60, 62, 72 }, { 110, 112, 124 }, { 170, 172, 184 }, { 240, 240, 240 } } };
   alignas(8) static const u8 kB[4] = { 2, 10, 14, 6 };  // a chequer between two steps
   const int n = st.nl > 0 || st.type == 10 || st.type == 12 || st.type == 24 || st.type == 25 || st.type == 27 ? 2 : 3;  // finer: the lanes' arrows, the arrival's car
-  int top = g_arrText ? 56 : 40;
-  g_arrText = false;
-  for (int j = 0, y = top; y + n - 1 <= g_roadBottom; j++, y += n)
+  for (int j = 0, y = 40; y + n - 1 <= g_roadBottom; j++, y += n)
     for (int i = 0, x = 6; x < 270; i++, x += n) {
       int r = 0, g = 0, b = 0;
       for (int v = 0; v < n; v++)

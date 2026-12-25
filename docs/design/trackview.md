@@ -2,7 +2,7 @@
 
 > 화면마다의 지금 디자인은 [current.md](current.md)에 있다.
 
-2026-12-23. **0.2.8에 넣었다**(`patches/nexthud-viewtrack.patch`, `src/nexthudtrack.h`, `src/nexthudgmtv.h`, `tools/mtvband.py`). PC에서 확인했고 실제 차에서는 아직 보지 못했다. 토크 줄의 글은 0.2.9에서 바꿨고(아래 "현재 토크와 차의 단위"), 아래 두 그림은 0.2.9의 모습이다. 0.5.0에 토크 줄의 자리와 글을 다시 바꿨다(아래 "줄 사이 간격과 짧아진 토크 줄").
+2026-12-23. **0.2.8에 넣었다**(`patches/nexthud-07-v0.2.8-viewtrack.patch`, `src/nexthudtrack.h`, `src/nexthudgmtv.h`, `tools/mtvband.py`). PC에서 확인했고 실제 차에서는 아직 보지 못했다. 토크 줄의 글은 0.2.9에서 바꿨고(아래 "현재 토크와 차의 단위"), 아래 두 그림은 0.2.9의 모습이다. 0.5.0에 토크 줄의 자리와 글을 다시 바꿨다(아래 "줄 사이 간격과 짧아진 토크 줄").
 
 ![테마를 고른 뒤 5초 안내와 주행](img/trackview-theme.gif)
 ![게이지가 위일 때와 아래일 때](img/trackview-torque.gif)
@@ -49,7 +49,7 @@
 - **글:** `Max`와 `/ 1min`을 빼고 커서와 같은 색의 점을 앞에 둔다. 빨간 점은 지금 토크, 흰 점은 최근 1분의 최대 토크와 최대 마력이다.
 - **단위:** 소문자 높이 5픽셀의 글자를 따로 만들었다(`tools/icons.py`, `kUt`). 다른 단위처럼 60% 톤이다. 숫자는 작은 숫자 폰트(`kTiny`)를 줄이지 않고 그대로 쓴다.
 - 게이지가 아래일 때는 정보 줄, 토크 줄, 게이지를 맨 위 9줄과 아래 흐려지는 자리 사이에 넣는다(`kMtvLow` 76, [hud-area.md](hud-area.md)).
-- 자리는 `patches/nexthud-z-zzzscreen.patch`, 토크 줄은 `src/nexthudtrack.h`.
+- 자리는 `patches/nexthud-22-v0.5.0-screen.patch`, 토크 줄은 `src/nexthudtrack.h`.
 - 확인: 폰트 8가지, 0·750·1200 Nm, lb-ft와 kW, 6700 rpm, 경고, 깜빡이에서 겹침 없음. 기본, 사이버펑크, 클로즈업, 거리의싸움꾼의 24가지 화면은 전과 픽셀까지 같음. 차에서 단위가 읽히는지는 아직 모른다.
 
 ## SPORT 글자

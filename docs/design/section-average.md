@@ -1,6 +1,6 @@
 # 구간단속 평균속도와 1 km 앞 카메라 알림
 
-2026-12-25. **결론: 둘 다 넣었다(0.5.1). 차에서는 확인하지 않았다.** 코드는 `patches/nexthud-z-zzzzzzcar.patch`의 `sectionStep`, `warnForms`, `camAhead`, `ownUpdate`.
+2026-12-25. **결론: 둘 다 넣었다(0.5.1). 차에서는 확인하지 않았다.** 코드는 `patches/nexthud-25-v0.5.0-car.patch`의 `sectionStep`, `warnForms`, `camAhead`, `ownUpdate`.
 
 ## 구간단속 평균속도
 

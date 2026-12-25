@@ -1,6 +1,6 @@
 // nexthud-aa: the basic theme's road (the close-up, 7, has the same) in another colour (menu: HUD theme > Road colour, nexthud_road_color): the way, its arrow and the
 // lanes to take, all drawn in kCyan, changed after they are drawn; grey, white, red and amber stay. Included by nexthud.h
-// (patches/nexthud-z-road.patch). docs/design/road-color.md. Whole numbers only and no division by a variable but hud::udiv.
+// (patches/nexthud-11-v0.2.11-road.patch). docs/design/road-color.md. Whole numbers only and no division by a variable but hud::udiv.
 #pragma once
 
 alignas(8) u32 g_roadCol = 0;  // 0 Sky (as NEXTHUD draws it), 1 Ice White, 2 BMW Blue, 3 M Color, 4 Hot Pink, 5 ALPINA Green, 6 Sunset

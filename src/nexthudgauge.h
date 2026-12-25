@@ -1,4 +1,4 @@
-// nexthud-aa (patches/nexthud-view.patch includes it in NEXTHUD's nexthud.h, inside its namespace): the distance to this guidance and the engine speed as gauges (nexthud_gear_line): 1 both at the sides, angular < >, as
+// nexthud-aa (patches/nexthud-06-v0.2.7-view.patch includes it in NEXTHUD's nexthud.h, inside its namespace): the distance to this guidance and the engine speed as gauges (nexthud_gear_line): 1 both at the sides, angular < >, as
 // the M instrument cluster's; 2 toothed bars as M TrackView's: the distance standing at the left, the engine speed along the bottom
 // nexthudgshape.h (included before the drive mode's name): tools/gauges.py: each pixel's place on its bar (0 .. 4095) and how much of it is body, line and teeth, zone, rim
 alignas(8) int g_gRpm = 0, g_gDist = 0;
@@ -27,6 +27,7 @@ void gBar(int kind, int head, const GLook &k) {
   alignas(8) const Rgb red = { 255, 40, 28 }, yellow = { 255, 200, 40 }, amber = { 255, 150, 24 }, white = { 250, 251, 255 };
   alignas(8) const Rgb trackS = { 9, 15, 30 }, trackB = { 40, 42, 48 }, rim = { 92, 100, 116 };
   const GShape &g = kGShape[kind];
+  const bool way = kind == 0 || kind == 2 || kind == 4;  // the distance: no red but a speeding's
   int px16 = (int)hud::udiv((u32)g.len * 65536u, 4096u);  // pos * px16 >> 12: 1/16 px along the bar
   for (int y = 0; y < g.h; y++)
     for (int x = 0; x < g.w; x++) {
@@ -58,13 +59,13 @@ void gBar(int kind, int head, const GLook &k) {
           int f = !k.side ? 236 : age < 96 ? 256 : age > 900 ? 84 : 256 - (age - 96) * 172 / 804;
           Rgb w = k.hot == 1 ? gMix(yellow, white, age > 640 ? 200 : age * 200 / 640) : k.hot >= 2 ? red : white;
           c = gMix(Rgb{ 0, 0, 0 }, w, k.hot >= 2 ? (k.side ? 128 + f / 2 : 256) * k.lv >> 8 : f);
-        } else if (k.side && d < 480)  // the red ahead of it, dying away
+        } else if (k.side && !way && d < 480)  // the red ahead of it, dying away
           c = gMix(c, Rgb{ 214, 14, 44 }, (480 - d) * (480 - d) / 900 * 220 >> 8);
         if (k.turn)
           c = gMix(c, amber, on * (d > 0 ? 150 : 200) >> 8);
         int ed = d < 0 ? -d : d, cw = k.side ? 22 : 26;  // the cursor: a red line (white on a red bar)
         if (ed < cw + 16) {
-          Rgb cc = k.hot >= 2 ? white : Rgb{ 255, 48, 32 };
+          Rgb cc = k.hot >= 2 || way ? white : Rgb{ 255, 48, 32 };
           c = gMix(c, cc, ed < cw ? 256 : (cw + 16 - ed) * 16);
         }
         blend256(sx, sy, c, (u32)p.body * 257 >> 8);
@@ -128,15 +129,15 @@ void drawGauges(const State &st, bool route, bool blinkEdge, u32 now) {
       g_gDist = want;
     if (dw != g_gDist)
       g_fastUntil = now + 200;
-    gBar(card ? 5 : side ? 0 : 2, g_gDist > 0 ? g_gDist / 4 : -1, GLook{ side, over ? 3 : 0, over ? slow : 256, card ? rt : l, false });
+    gBar(card ? 4 : side ? 0 : 2, g_gDist > 0 ? g_gDist / 4 : -1, GLook{ side, over ? 3 : 0, over ? slow : 256, l, false });
     if (!side && !card && (g_turnNow == 2 || g_turnNow == 3))  // no gauge at the right edge: the left one's shape as a lamp
       gBar(2, -1, GLook{ false, 0, 256, true, true });
   }
   bool shift = g_gRpm >= 6000;  // the shift's blink quick, the speed's slow
   if (shift)
     g_fastUntil = now + 40;
-  gBar(card ? 4 : side ? 1 : 3, g_gRpm > 0 ? rpmAt(g_gRpm) : -1, GLook{ side, over ? 3 : shift ? 2 : g_gRpm >= 5000 ? 1 : 0, shift ? ((now / 120) & 1 ? 90 : 256) : over ? slow : 256, card ? l : rt && side, false });
-  if (card)  // the cards (nexthudcard.h): no figures; the engine speed at the left, the distance at the right
+  gBar(card ? 5 : side ? 1 : 3, g_gRpm > 0 ? rpmAt(g_gRpm) : -1, GLook{ side, over ? 3 : shift ? 2 : g_gRpm >= 5000 ? 1 : 0, shift ? ((now / 120) & 1 ? 90 : 256) : over ? slow : 256, rt && (side || card), false });
+  if (card)  // the cards (nexthudcard.h): no figures
     return;
   for (int i = side || g_dot ? 0 : 1; i <= 7; i++) {  // (no 0 along the bottom: it lay under the bar's bend) the figures: small and grey, large and white as the cursor comes to them
     int dd = g_gRpm - i * 1000;

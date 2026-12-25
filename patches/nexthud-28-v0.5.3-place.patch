@@ -1,0 +1,83 @@
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -870,7 +870,6 @@
+           <checkbox action="731" id="910" model="740" text="" textModel="749"/>
+           <checkbox action="733" id="912" model="742" text="" textModel="525"/>
+           <checkbox action="735" id="914" model="744" text="" textModel="527"/>
+-          <checkbox action="737" id="916" model="746" text="" textModel="529"/>
+           <checkbox action="738" id="917" model="747" text="" textModel="530"/>
+           <checkbox action="1375" id="1387" model="1379" text="" textModel="1391"/>
+           <checkbox action="1377" id="1388" model="1381" text="" textModel="1392"/>
+@@ -878,7 +877,6 @@
+           <checkbox action="771" id="921" model="780" text="" textModel="749"/>
+           <checkbox action="773" id="923" model="782" text="" textModel="525"/>
+           <checkbox action="775" id="925" model="784" text="" textModel="527"/>
+-          <checkbox action="777" id="927" model="786" text="" textModel="529"/>
+           <checkbox action="778" id="928" model="787" text="" textModel="530"/>
+           <checkbox action="1376" id="1389" model="1380" text="" textModel="1391"/>
+           <checkbox action="1378" id="1390" model="1382" text="" textModel="1392"/>
+@@ -915,14 +913,12 @@
+           <button action="703" id="905" model="838" text=""/>
+           <checkbox action="511" id="608" model="518" text="" textModel="525"/>
+           <checkbox action="513" id="610" model="520" text="" textModel="527"/>
+-          <checkbox action="515" id="612" model="522" text="" textModel="529"/>
+           <checkbox action="516" id="613" model="523" text="" textModel="530"/>
+           <checkbox action="1367" id="1383" model="1371" text="" textModel="1391"/>
+           <checkbox action="1369" id="1384" model="1373" text="" textModel="1392"/>
+           <button action="703" id="1118" model="836" text=""/>
+           <checkbox action="551" id="617" model="558" text="" textModel="525"/>
+           <checkbox action="553" id="619" model="560" text="" textModel="527"/>
+-          <checkbox action="555" id="621" model="562" text="" textModel="529"/>
+           <checkbox action="556" id="622" model="563" text="" textModel="530"/>
+           <checkbox action="1368" id="1385" model="1372" text="" textModel="1391"/>
+           <checkbox action="1370" id="1386" model="1374" text="" textModel="1392"/>
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2400,9 +2400,10 @@ bool setFlip(int f) {
+   return true;
+ }
+ // v1.7: an info item's line: 0 off, 1 top, 2 bottom
+-// nexthud-aa: one check for the date and the time, and for the drive's time and distance: the second follows the first
++// nexthud-aa: one check for the date and the time, for the drive's time and distance, and for the place with the altitude and the range:
++// the second follows the first
+ const LineItem *linePair(const LineItem &t) {
+-  return &t == &kLines[0] || &t == &kLines[5] || &t == &kRLines[2] || &t == &kRLines[7] ? &t + 1 : nullptr;
++  return &t == &kLines[0] || &t == &kLines[5] || &t == &kRLines[2] || &t == &kRLines[7] ? &t + 1 : &t == &kLines[7] ? &kLines[4] : &t == &kRLines[9] ? &kRLines[6] : nullptr;
+ }
+ u32 lineOf(const LineItem &t) {
+   alignas(8) char p[128];
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -914,6 +914,7 @@ struct Info {
+ inline void pairLines(u8 *cfg) {
+   for (int it = kItDate; it <= kItDrive; it += kItDrive - kItDate)
+     cfg[it] = cfg[it + 1] = cfg[it] ? cfg[it] : cfg[it + 1];
++  cfg[kItRange] = cfg[kItPlace] = cfg[kItRange] ? cfg[kItRange] : cfg[kItPlace];  // the place's own row left the menu
+ }
+ enum { kRtStreet, kRtRem };  // rline[0], [1]; rline[2 ..] as kIt*
+ alignas(8) static const char *const kRtFile[kItN + 2] = { "nexthud_rline_street", "nexthud_rline_rem",   "nexthud_rline_date",
+@@ -6336,9 +6337,10 @@ void run() {
+       bool changed = !cfgRead || o != off;
+       for (int it = 0; it < kItN; it++) {  // v1.7: each item's line
+         in.line[it] = (u8)cfgNum(kItFile[it], kItDef[it], 2);
+-        changed = changed || in.line[it] != info.line[it];
+       }
+       pairLines(in.line);
++      for (int it = 0; it < kItN; it++)
++        changed = changed || in.line[it] != info.line[it];
+       in.mode[0] = in.mode[1] = in.rmode[0] = in.rmode[1] = (u8)(cfgNum("nexthud_top_mode", 0, 1));  // nexthud-aa: one choice for every line
+       // v3.36 (the driver: "delete the car picture menu, follow the theme"): the front car in every theme (AR: its bumper), the close-up
+       // in the close-up theme; the side and the rear only in the animations (the greeting, the turn signal's turn, reverse)
+@@ -6390,10 +6392,11 @@ void run() {
+       }
+       for (int i = 0; i < kItN + 2; i++) {  // v2.1: the route's own lines
+         in.rline[i] = (u8)cfgNum(kRtFile[i], kRtDef[i], 2);
+-        changed = changed || in.rline[i] != info.rline[i];
+       }
+       pairLines(in.rline + 2);
+       in.rline[kRtRem] = 0;  // nexthud-aa: Android Auto never says it (issue 5): its rows left the menu
++      for (int i = 0; i < kItN + 2; i++)
++        changed = changed || in.rline[i] != info.rline[i];
+       in.speedSrc = (u8)cfgNum("nexthud_speed_src", 2, 2);  // nexthud-aa: both unless chosen (was 0)
+       in.learn = !cfgHas("nexthud_no_learn");
+       u32 rs = cfgNum("nexthud_route_style", 0, 9);  // v3.14: route guidance: 0 the theme's, 1 the KOMBI's own arrows

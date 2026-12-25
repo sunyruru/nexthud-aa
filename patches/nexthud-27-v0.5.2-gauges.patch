@@ -10,7 +10,7 @@
            <button action="1240" id="1247" model="1245" text=""/>
 --- a/src/nexthud.h
 +++ b/src/nexthud.h
-@@ -3467,7 +3467,7 @@ void fitRoad() {
+@@ -3496,7 +3496,7 @@ void fitRoad() {
      squeeze(laneL(), laneR(), 42, g_roadBottom);
  }
  alignas(8) int g_nextFoot = 0;  // the second line's foot in this frame, 0 none
@@ -19,7 +19,7 @@
  const int kNk = 158, kNs = 415;  // 0.62
  int nextGuide(const State &st, int xr, int x, int y1) {  // the guidance after this one, small and grey: the arrow to xr, the distance from x
    alignas(8) const Rgb dim = { 185, 194, 202 };
-@@ -6319,7 +6319,6 @@ void run() {
+@@ -6358,7 +6358,6 @@ void run() {
        g_onCluster = onCluster;
        if (onCluster)
          in.gearLine = 0;
@@ -27,7 +27,7 @@
        g_gaugeSet = in.gearLine == 3 ? 1 : in.gearLine ? 2 : 0;
        in.gearLine = in.gearLine ? 4 : 0;  // the gear is drawn with the gauges (4: no row or column of NEXTHUD's)
        in.mtvBottom = cfgNum("nexthud_mtv_gauge", 0, 2) == 1;  // v1.3 beta
-@@ -6371,10 +6370,10 @@ void run() {
+@@ -6410,10 +6409,10 @@ void run() {
        if (changed) {
          alignas(8) char b[400];
          snprintf(b, sizeof b, "nexthud: menu: %s; lines (date time song artist place drive distance range temp) %u %u %u %u %u %u %u %u %u, modes %u %u, car %u; "
@@ -40,7 +40,7 @@
          logLine(b);
        }
        if (off && !o) {  // v1.5 (the driver: "off and on in the menu: no HUD until a restart"): on again: opened at once
-@@ -6510,6 +6509,10 @@ void run() {
+@@ -6549,6 +6548,10 @@ void run() {
          }
        }
      }

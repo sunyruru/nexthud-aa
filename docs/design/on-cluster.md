@@ -15,9 +15,21 @@
 - `pip.h`의 `DisplaySink`(서비스 `0xB009`, 알림 `0x8001`), nbt-aad `src/cluster/video/README.md`의 "HUD selection and automatic recovery"(G30에서 HUD 지도를 켜고 끌 때 selection이 바뀜).
 - `nexthud.h`의 `drain()`이 열려 있는 동안 바뀐 selection을 `g_ss.sink`에 적고 그림은 계속 보낸다. 설정을 읽을 때(2초마다) 이 값을 본다.
 
+## 차에서 확인한 것: 시동이 꺼져 있으면 계기판 칸이다 (2026-12-25)
+
+세 번의 주행 기록(USB)에서 그림 칸 알림(`0xB009`, `0x8001`)과 엔진 회전수를 맞춰 보았다.
+
+| 때 | 계기판이 알린 칸 | 결과 |
+|---|---|---|
+| 전원만 켜고 시동 전 (13분 30초) | 계속 selection 1 | NEXTHUD가 45번 시도하고 모두 닫음 |
+| 시동을 건 순간 | 1초 안에 selection 0 | 다음 시도에서 바로 열림 |
+| 시동을 끈 뒤 | selection 1 | 열린 채로 RPM만 숨김 |
+
+**고장이 아니다.** 시동 전에는 HUD에 우리 그림이 나오지 않고, 시동을 걸면 길어야 30초(다시 시도하는 간격) 안에 나온다. 코드는 바꾸지 않았다. 화면이 안 나온다는 접수가 오면 시동을 걸었는지부터 본다.
+
 ## 확인하지 못한 것
 
-- "안정적 설정"일 때 이 차가 selection 1을 보내는지. 받은 진단 기록에는 바뀐 예가 없다. 차에서 바꿔 보고 `[6] 진단 저장`을 하면 `newDisplaySink again: instrument display`와 `shown in the cluster: gauges as if off`가 남는다.
-- **시동을 걸 때부터 계기판 칸이면 NEXTHUD는 열지 않고 10초마다 다시 시도한다**(원본의 규칙, `openAll`). 이때는 우리 그림이 계기판에도 나오지 않을 것이다. 바꾸지 않았다.
+- "안정적 설정"일 때 이 차가 selection 1을 보내는지. 차에서 바꿔 보고 `[6] 진단 저장`을 하면 `newDisplaySink again: instrument display`와 `shown in the cluster: gauges as if off`가 남는다.
+- **시동을 걸 때부터 계기판 칸이면 NEXTHUD는 열지 않고 10초마다 다시 시도한다**(원본의 규칙, `openAll`). 이때는 우리 그림이 계기판에도 나오지 않을 것이다. 바꾸지 않았다. 아래처럼 시동 전에는 늘 이렇다.
 
 그림 엔진으로 확인: 열 가지 화면에서 RPM만 사라지고 나머지는 남음. 시뮬레이터의 "그림이 계기판에 나옴"으로 다시 볼 수 있다.

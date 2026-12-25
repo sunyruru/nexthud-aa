@@ -1,0 +1,164 @@
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -835,8 +835,8 @@
+       </hmiState>
+       <hmiState id="1010" text="Gear row" textModel="1021">
+         <components>
+-          <radiobutton action="1001" id="1011" model="1005" text="" textModel="1022"/>
+           <radiobutton action="1002" id="1012" model="1006" text="" textModel="1023"/>
++          <radiobutton action="1001" id="1011" model="1005" text="" textModel="1022"/>
+           <radiobutton action="1003" id="1013" model="1007" text="" textModel="1024"/>
+         </components>
+       </hmiState>
+@@ -884,9 +884,9 @@
+       </hmiState>
+       <hmiState id="800" text="Speed warning" textModel="802">
+         <components>
++          <radiobutton action="805" id="932" model="809" text="" textModel="813"/>
+           <radiobutton action="803" id="930" model="807" text="" textModel="811"/>
+           <radiobutton action="804" id="931" model="808" text="" textModel="812"/>
+-          <radiobutton action="805" id="932" model="809" text="" textModel="813"/>
+           <checkbox action="467" id="470" model="468" text="" textModel="469"/>
+         </components>
+       </hmiState>
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2149,7 +2149,7 @@
+   { "nexthud_rbot_mode", 0, 763, 767, { 0, 1, 2, 3 }, 1, "NEXTHUD: route bottom line, several" },
+   { "nexthud_speed_src", 0, 803, 807, { 0, 1, 2, 3 }, 2, "NEXTHUD: speed warning" },  // nexthud-aa: both unless chosen (was 0, the car's)
+   { "nexthud_greet", 0, 960, 965, { 0, 1, 5, 7 }, 0, "NEXTHUD: greeting phrase" },  // v2.9: 0 random (of 8), else a fixed phrase (1 행복한 하루, 5 풀악셀 안전, 7 GOOD VIBES)
+-  { "nexthud_gear_line", 0, 1001, 1005, { 2, 3, 0 }, 0, "NEXTHUD: gear and gauges", 0, 0, 3 },  // nexthud-aa: 2 across (also none yet and the old 1), 3 upright, 0 off   // v2.9: 0 off, 1 top line, 2 bottom line; v3.3: 3 a column left
++  { "nexthud_gear_line", 0, 1001, 1005, { 2, 3, 0 }, 1, "NEXTHUD: gear and gauges", 0, 0, 3 },  // nexthud-aa: 2 across (also the old 1), 3 upright (also none yet), 0 off   // v2.9: 0 off, 1 top line, 2 bottom line; v3.3: 3 a column left
+   // v1.1 beta: the cards theme (4, action 1043) gone from the menu (a kept 4 draws the basic theme); 1044 (was AR, 6) = 8 M TrackView
+   { "nexthud_theme", 0, 1041, 1045, { 0, 1, 9, 8, 7 }, 0, "NEXTHUD: HUD theme", 1121, 1122 },  // v3.38: 6 (AR) gone from the menu (its radio, 1044, not shown)  // v3.36: 7 the close-up (back as a theme: the car picture follows the theme)
+   // v3.14: a route: 0 as the theme draws it, 1 the KOMBI's own arrows (NEXTHUD closed during a route); two radios, the other ids unused
+@@ -2210,7 +2210,7 @@
+   { "nexthud_no_learn", 467, 468, "NEXTHUD: keep where the car's warnings come", false },  // v2.1 (v1.1 .. v2.0: nexthud_route_info)
+   { "nexthud_legacy_route", 1030, 1031, "NEXTHUD: legacy route guidance (KOMBI arrows)", true },
+   { "nexthud_no_turn_rear", 1070, 1071, "NEXTHUD: turn signal: the car turns to its rear", false },
+-  { "nexthud_song_once", 1102, 1103, "NEXTHUD: the song only 5 s when it changes", true },  // v3.14  // v3.5: on (no file) = the front car turns  // v2.9: on = the flat maneuver arrow instead of the AR road
++  { "nexthud_no_song_once", 1102, 1103, "NEXTHUD: the song only 5 s when it changes", false },  // v3.14  // nexthud-aa: on (no file) unless chosen  // v3.5: on (no file) = the front car turns  // v2.9: on = the flat maneuver arrow instead of the AR road
+   { "nexthud_no_cds", 1207, 1208, "Car data (gear, lamps, rpm; after a restart)", false },  // v1.5
+   { "nexthud_aa_lanes", 1242, 1243, "NEXTHUD-AA beta: lanes off the screen (TMAP)", true },  // nexthud-aa: its adapter reads it once a second
+   { "nexthud_usblog", 1315, 1316, "NEXTHUD-AA: the logs to a USB stick", true },  // nexthud-aa: boot.sh's USB log looks at it
+@@ -2228,23 +2228,23 @@
+ };
+ const int kLineN = 9;  // nexthud-aa: +range, temp
+ alignas(8) const LineItem kLines[kLineN] = {
+-  { "nexthud_line_date", 1, { 511, 551 }, { 518, 558 }, "date" },   { "nexthud_line_time", 1, { 512, 552 }, { 519, 559 }, "time" },
++  { "nexthud_line_date", 0, { 511, 551 }, { 518, 558 }, "date" },   { "nexthud_line_time", 0, { 512, 552 }, { 519, 559 }, "time" },
+   { "nexthud_line_song", 2, { 513, 553 }, { 520, 560 }, "song" },   { "nexthud_line_artist", 2, { 514, 554 }, { 521, 561 }, "artist" },
+-  { "nexthud_line_place", 1, { 515, 555 }, { 522, 562 }, "place" }, { "nexthud_line_drive", 1, { 516, 556 }, { 523, 563 }, "drive time" },
+-  { "nexthud_line_dist", 1, { 517, 557 }, { 524, 564 }, "distance" },
++  { "nexthud_line_place", 1, { 515, 555 }, { 522, 562 }, "place" }, { "nexthud_line_drive", 2, { 516, 556 }, { 523, 563 }, "drive time" },
++  { "nexthud_line_dist", 2, { 517, 557 }, { 524, 564 }, "distance" },
+   { "nexthud_line_range", 0, { 1367, 1368 }, { 1371, 1372 }, "place, altitude, range" },
+-  { "nexthud_line_temp", 0, { 1369, 1370 }, { 1373, 1374 }, "temperatures" },
++  { "nexthud_line_temp", 2, { 1369, 1370 }, { 1373, 1374 }, "temperatures" },
+ };
+ // v2.1: during a route, its own items (the street, what is left, the seven): top (right of the distance), bottom (under the route), off
+ const int kRLineN = 11;
+ alignas(8) const LineItem kRLines[kRLineN] = {
+   { "nexthud_rline_street", 1, { 731, 771 }, { 740, 780 }, "route: street" },  { "nexthud_rline_rem", 0, { 732, 772 }, { 741, 781 }, "route: left" },
+   { "nexthud_rline_date", 0, { 733, 773 }, { 742, 782 }, "route: date" },      { "nexthud_rline_time", 0, { 734, 774 }, { 743, 783 }, "route: time" },
+-  { "nexthud_rline_song", 2, { 735, 775 }, { 744, 784 }, "route: song" },      { "nexthud_rline_artist", 2, { 736, 776 }, { 745, 785 }, "route: artist" },
+-  { "nexthud_rline_place", 0, { 737, 777 }, { 746, 786 }, "route: place" },    { "nexthud_rline_drive", 0, { 738, 778 }, { 747, 787 }, "route: drive time" },
++  { "nexthud_rline_song", 1, { 735, 775 }, { 744, 784 }, "route: song" },      { "nexthud_rline_artist", 1, { 736, 776 }, { 745, 785 }, "route: artist" },
++  { "nexthud_rline_place", 2, { 737, 777 }, { 746, 786 }, "route: place" },    { "nexthud_rline_drive", 2, { 738, 778 }, { 747, 787 }, "route: drive time" },
+   { "nexthud_rline_dist", 0, { 739, 779 }, { 748, 788 }, "route: distance" },
+   { "nexthud_rline_range", 0, { 1375, 1376 }, { 1379, 1380 }, "route: place, altitude, range" },
+-  { "nexthud_rline_temp", 0, { 1377, 1378 }, { 1381, 1382 }, "route: temperatures" },
++  { "nexthud_rline_temp", 2, { 1377, 1378 }, { 1381, 1382 }, "route: temperatures" },
+ };
+ 
+ void cfgPath(const char *name, char *buf, unsigned cap) {
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -883,7 +883,7 @@
+ alignas(8) static const char *const kItFile[kItN] = { "nexthud_line_date",  "nexthud_line_time",  "nexthud_line_song", "nexthud_line_artist",
+                                                       "nexthud_line_place", "nexthud_line_drive", "nexthud_line_dist",
+                                                       "nexthud_line_range", "nexthud_line_temp" };
+-alignas(8) static const u8 kItDef[kItN] = { 1, 1, 2, 2, 1, 1, 1, 0, 0 };  // the date, the time, the place and the drive on top; the song below
++alignas(8) static const u8 kItDef[kItN] = { 0, 0, 2, 2, 1, 2, 2, 0, 2 };  // nexthud-aa: the place (with the range) on top; the song, the drive and the temperatures below
+ struct Info {
+   u8 line[kItN];       // v1.7: 0 off, 1 the top line, 2 the bottom line
+   u8 mode[2];          // v1.7: the top / bottom line: 0 in turn, 1 joined and scrolling
+@@ -921,7 +921,7 @@
+                                                    "nexthud_rline_time",   "nexthud_rline_song",  "nexthud_rline_artist",
+                                                    "nexthud_rline_place",  "nexthud_rline_drive", "nexthud_rline_dist",
+                                                    "nexthud_rline_range",  "nexthud_rline_temp" };
+-alignas(8) static const u8 kRtDef[kItN + 2] = { 1, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0 };  // the street on top, the song under the route (as v2.0's defaults)
++alignas(8) static const u8 kRtDef[kItN + 2] = { 1, 0, 0, 0, 1, 1, 2, 2, 0, 0, 2 };  // nexthud-aa: the street and the song on top; the place (with the range), the drive (with its distance) and the temperatures under the route
+ // the items of a line now (line 1 top, 2 bottom): their texts and colours; first: one more item before them (the route's street,
+ // white), last: one more after (what is left of the route); their count
+ alignas(8) static char g_itText[kItN + 3][200];
+@@ -1012,13 +1012,16 @@
+   alignas(8) static char dt[32], tm[16];
+   u32 n = 0;
+   bool playing = st.play == 1 || st.play == 3 || st.play == 4 || st.play == 255;
++  bool songHere = cfg[kItSong] == line && playing && st.song[0] && g_songVisible;
++  bool songOnly = songHere && in.songOnce;  // nexthud-aa: its 5 s: alone on its line (in turn with others it could be missed)
++  if (songOnly)
++    first = last = nullptr;
+   if (first && first[0])
+     snprintf(g_itText[n], sizeof g_itText[0], "%s", first), g_itCol[n++] = kWhite;
+   if (cfg[kItDate] == line || cfg[kItTime] == line)
+     dateTime(dt, sizeof dt, tm, sizeof tm);
+-  bool songHere = cfg[kItSong] == line && playing && st.song[0] && g_songVisible;
+   for (int it = 0; it < kItN; it++) {
+-    if (cfg[it] != line)
++    if (cfg[it] != line || (songOnly && it != kItSong))
+       continue;
+     char *d = g_itText[n];
+     const u32 cap = sizeof g_itText[0];
+@@ -1881,12 +1884,12 @@
+ }
+ bool warnOn();                          // v1.5: below
+ bool warnLine(int x, int w, int y);
+-bool songNew(const State &st) {  // nexthud-aa: the engine speed lies in the song's line: a new song 5 s in the top line
++bool songNew(const State &st, int line) {  // nexthud-aa: the engine speed lies in the bottom line: a new song set there (line 2) 5 s in the top line
+   alignas(8) static u32 was = 0, t = 0;
+   u32 h = strHash(0, st.song);
+   if (h != was)
+     was = h, t = g_now ? g_now : 1;
+-  return g_gauge == 2 && st.song[0] && t && g_now - t < 5000;
++  return line == 2 && g_gauge == 2 && st.song[0] && t && g_now - t < 5000;
+ }
+ #include "nexthuddot.h"  // nexthud-aa: the dot theme
+ #include "nexthudlight.h"  // nexthud-aa: the basic theme's front car in light
+@@ -1990,7 +1993,7 @@
+   } else if (in.gearLine == 1)
+     drawGearRow(kLeft, kRight - kLeft, infoY());  // v3.26: the close-up's lines rise with the car
+   else {
+-    bool sn = songNew(st);
++    bool sn = songNew(st, in.line[kItSong]);
+     u32 n = lineItems(st, in, sn ? 2 : 1, nullptr, nullptr);
+     drawItems(n, in.mode[0], lx, lw, infoY(), 0, lineKey(st, in, 1), now);
+   }
+@@ -4753,7 +4756,7 @@
+     g_nameY = arrT ? 0 : yR + 21, g_nameR = g_gauge == 1 ? kRR - 26 : kRR;  // nexthud-aa: the road's name stays (roadName)
+   } else if (in.gearLine == 1) {  // v3.3: the gear row in the top line's place
+     drawGearRow(rx, cw, 4);
+-  } else if (songNew(st)) {
++  } else if (songNew(st, in.rline[2 + kItSong])) {
+     drawItems(routeItems(st, in, 2, street, rem), in.rmode[1], rx, cw, yR, 1, lineKey(st, in, 2), now);
+   } else {  // v2.1: the route's own top items (the street, what is left, the seven), in turn or joined as set
+     u32 n = routeItems(st, in, 1, street, rem);
+@@ -6349,7 +6352,7 @@
+       in.rear = false;
+       in.turnRear = !cfgHas("nexthud_no_turn_rear");  // v3.5: on by default
+       in.wheels = in.side;  // v2.7: the side view always rolls its wheels
+-      in.gearLine = (u8)cfgNum("nexthud_gear_line", 2, 3);  // nexthud-aa: 3 at the sides, 2 (and the old 1; none yet) along the bottom, 0 off
++      in.gearLine = (u8)cfgNum("nexthud_gear_line", 3, 3);  // nexthud-aa: 3 at the sides (also none yet), 2 (and the old 1) along the bottom, 0 off
+ #ifdef NEXTHUD_SIM
+       bool onCluster = cfgHas("sim_cluster");
+ #else
+@@ -6403,7 +6406,7 @@
+       in.routeHide = rs == 9 || (!rs && in.mtv);  // nexthud-aa: M TrackView's own  // v1.1 beta: not shown: the usual screen stays during a route
+       in.legacyRoute = rs == 1;
+       in.routeArrow = rs == 5 ? 0 : rs == 6 ? 1 : rs == 7 ? 2 : 255;  // v3.37: 5 basic (carpet), 6 floating, 7 cards; else the theme's
+-      in.songOnce = cfgHas("nexthud_song_once");  // v2.9: the flat maneuver arrow instead of the AR road
++      in.songOnce = !cfgHas("nexthud_no_song_once");  // v2.9: the flat maneuver arrow instead of the AR road
+       introOn = !cfgHas("nexthud_no_intro") && in.theme != 9;  // nexthud-aa: the dot theme: none
+       dbg = cfgHas("hud_debug");  // v2.6: the turn-signal test overlay follows the debug switch
+       changed = changed || in.mode[0] != info.mode[0] || in.mode[1] != info.mode[1] || in.side != info.side || in.wheels != info.wheels ||

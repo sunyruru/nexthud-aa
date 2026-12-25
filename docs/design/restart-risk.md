@@ -21,7 +21,7 @@
 - 피하는 방법(확인 안 됨): nbt-aad 설정의 Audio에서 "Prompts on car radio (BT, beta)"를 끄거나, 차 소리로 듣는 경우 "Nav prompts mixed into Music"을 켠다.
 - 다음에 원인을 가르려면: [logging.md](logging.md)의 "빠진 정보".
 
-## v1.5에서 가져온 재기동 방지 (`patches/nexthud-0-v1.5-fixes.patch`)
+## v1.5에서 가져온 재기동 방지 (`patches/nexthud-01-v0.2.1-v1.5-fixes.patch`)
 
 | 장치 | 하는 일 |
 |---|---|

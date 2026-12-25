@@ -37,8 +37,11 @@ class Icon:
     def box(s, x0, y0, x1, y1, r, v=255):
         s.d.rounded_rectangle([x0 * K, y0 * K, x1 * K - 1, y1 * K - 1], r * K, fill=v)
 
-    def text(s, x, y, t, z, v=255):  # its middle at y
-        s.d.text((x * K, y * K), t, font=ImageFont.truetype(FONT, round(z * K)), fill=v, anchor='lm')
+    def art(s, x, y, rows):  # dot by dot: '#' full, '+' two thirds
+        for j, row in enumerate(rows.strip('\n').split('\n')):
+            for i, v in enumerate(row):
+                if v in '#+':
+                    s.box(x + i, y + j, x + i + 1, y + j + 1, 0, 255 if v == '#' else 170)
 
     def glyph(s):  # four levels, as NEXTHUD's glyphs()
         lv = [min(3, (v + 42) // 85) for v in s.im.resize((s.w, H), Image.BOX).tobytes()]
@@ -46,8 +49,8 @@ class Icon:
         return bytes(lv[i] | lv[i + 1] << 2 | lv[i + 2] << 4 | lv[i + 3] << 6 for i in range(0, len(lv), 4))
 
 
-def camera(word=''):
-    c = Icon(18 + (22 if word else 0))
+def camera():
+    c = Icon(18)
     c.box(0, 0, c.w, H, 2.6)
     a = math.radians(-17)
     r = lambda p: [(9 + (x - 9) * math.cos(a) - (y - 6) * math.sin(a), 6 + (x - 9) * math.sin(a) + (y - 6) * math.cos(a)) for x, y in p]
@@ -56,8 +59,6 @@ def camera(word=''):
     c.poly(r([(4, 4), (13.4, 4), (13.4, 9.4), (4, 9.4)]), 0)
     c.poly(r([(1.6, 2.6), (13.8, 2.6), (13.8, 4.4), (1.6, 4.4)]), 0)
     c.dot(*r([(6.4, 6.9)])[0], 1.5)
-    if word:
-        c.text(17.6, 7.5, word, 11, 0)
     return c
 
 
@@ -89,39 +90,26 @@ def leave():
     return c
 
 
-def car(c, x, y):  # from its side, the front on the right
-    t = lambda p: [(x + a, y + b) for a, b in p]
-    c.line(t([(1, 8), (.8, 4.6), (1.6, 3.4), (4.6, 3), (8, .7), (14, .7), (17.6, 3.4), (22.2, 4.2), (23.8, 5.6), (24, 8), (22, 8)]), 1.2)
-    c.line(t([(9, 8), (16, 8)]), 1.2)
-    c.line(t([(6.8, 3.5), (17, 3.5)]), .9)
-    c.line(t([(11, 1), (11, 3.5)]), .9)
-    c.ring(x + 19, y + 8, 2.6, 1.2)
+def driven():  # the clock before the car: a dark gap round it, as its shadow
+    c = Icon(31)
+    c.art(13, 2, CAR)
+    c.dot(6.5, 9, 7.5, 0)
+    c.ring(6.5, 9, 5.5, 1.3)
+    c.line([(6.5, 6), (6.5, 9), (8.6, 10.2)], 1.2)
+    return c
 
 
-def driven():
-    a, b = Icon(30), Icon(30)
-    car(a, 4, 3.5)
-    a.dot(6.5, 9, 6.1, 0)
-    b.ring(6.5, 9, 5.5, 1.3)
-    b.line([(6.5, 6), (6.5, 9), (8.6, 10.2)], 1.2)
-    return a, b
-
-
-def way():
-    a, b = Icon(31), Icon(31)
-    b.dot(4.5, 4.5, 3.9)
-    b.poly([(1.2, 6.4), (7.8, 6.4), (4.5, 11.6)])
-    b.dot(4.5, 4.5, 1.5, 0)
-    b.box(4, 13, 31, 15, 0)
-    for i in range(7):
-        b.box(4 + i * 4, 11, 5 + i * 4, 13, 0)
-    t = [(12.6, 9.5), (12.4, 6), (13.4, 4.6), (17, 4), (21, 1.5), (30.4, 1.5)]
-    a.line(t, 1.2)
-    a.line([(20, 4.5), (30.4, 4.5)], .9)
-    a.line([(25.5, 1.5), (25.5, 4.5)], .9)
-    a.line([(21.6, 9.5), (30.4, 9.5)], 1.2)
-    a.ring(17.6, 8.4, 2.4, 1.2)
-    return a, b
+def way():  # the pin before the car, likewise; the ruler
+    c = Icon(28)
+    c.art(10, 0, CAR)
+    c.dot(4.5, 4.5, 5.4, 0)
+    c.dot(4.5, 4.5, 3.9)
+    c.poly([(1.2, 6.4), (7.8, 6.4), (4.5, 11.6)])
+    c.dot(4.5, 4.5, 1.5, 0)
+    c.box(4, 14, 28, 15, 0)
+    for i in range(6):
+        c.box(4 + i * 4, 12, 5 + i * 4, 14, 0)
+    return c
 
 
 def thermo():
@@ -133,13 +121,64 @@ def thermo():
     return c
 
 
-def snow():
-    c = Icon(15)
-    for k in range(6):
-        a = math.radians(k * 60 + 30)
-        r = lambda d, e: (7.5 + d * math.cos(a) - e * math.sin(a), 7.5 + d * math.sin(a) + e * math.cos(a))
-        c.line([r(0, 0), r(6.7, 0)], 1.5)
-        c.line([r(6.3, 2.1), r(4, 0), r(6.3, -2.1)], 1.3)
+# dot by dot, as "출구": drawn smooth, their thin lines came out ragged at this size
+SNOW = """
+.....##.....
+...#.##.#...
+.#..####..#.
+.##..##..##.
+...##..##...
+############
+############
+...##..##...
+.##..##..##.
+.#..####..#.
+...#.##.#...
+.....##.....
+"""
+OIL = """
+.......####.......
+........##........
+.+##+.########....
+#+..#######.##..++
+#...##......+#####
+#+..##......+##+..
+.+####.....+##..+.
+....##....+##..+#+
+....########+..###
+....########...+#+
+"""
+COOLANT = """
+.....##......
+.....####....
+.....##......
+.....####....
+.....##......
+.....##......
+##.+####+.+##
+.+##.##.##+..
+.............
++##+..+##+..+
+#..+##+..+##.
+"""
+CAR = """
++########+.........
+.....#...##........
+.....#....+#+......
+#############+.....
+............+####+.
+................+##
+........####.....##
+.......##..##....##
+#########..#######.
+.......##..##......
+........####.......
+"""
+
+
+def dots(w, y, rows):
+    c = Icon(w)
+    c.art(0, y, rows)
     return c
 
 
@@ -149,30 +188,6 @@ def pump():
     c.box(2.8, 2.8, 7.8, 6.4, .5, 0)
     c.box(0, 13, 10.6, 15, .4)
     c.line([(9.5, 8.4), (11.4, 8.4), (11.4, 11.4), (13.6, 11.4), (13.6, 5), (11, 2.4)], 1.5)
-    return c
-
-
-def oilcan():
-    c = Icon(22)
-    c.poly([(4, 6), (14.4, 6), (15.6, 7.6), (20, 4.4), (21, 5.6), (14.6, 13), (4, 13)])
-    c.poly([(5.6, 7.6), (13.6, 7.6), (15.2, 9.4), (13.8, 11.4), (5.6, 11.4)], 0)
-    c.line([(4, 7), (1, 5.6), (1, 9.4), (4, 11)], 1.5)
-    c.line([(9.5, 6), (9.5, 3.4)], 1.4)
-    c.line([(7, 3), (12, 3)], 1.4)
-    c.dot(20.6, 9.4, 1.5)
-    return c
-
-
-def coolant():
-    c = Icon(17)
-    c.line([(8.5, 1.4), (8.5, 8)], 2.2)
-    c.dot(8.5, 8.6, 2.3)
-    c.line([(9, 2), (12, 2)], 1.5)
-    c.line([(9, 5), (12, 5)], 1.5)
-    w = lambda y: [(1 + i * .5, y + 1.0 * math.sin(i * .5 * 2 * math.pi / 5)) for i in range(31)]
-    c.line([p for p in w(10.2) if p[0] < 5.2], 1.5)
-    c.line([p for p in w(10.2) if p[0] > 11.8], 1.5)
-    c.line(w(13.4), 1.5)
     return c
 
 
@@ -190,8 +205,7 @@ def fit(c, h=HD, maxw=99):
     r = Icon(w); im = im.resize((w * K, hh * K), Image.LANCZOS); r.im.paste(im, (0, (h - hh) * K)); return r
 
 
-t, d = driven(), way()
-G = {0xe001: camera(), 0xe002: camera('구간'), 0xe003: camera('보호'), 0xe004: leave(), 0xe005: t[0], 0xe006: d[0], 0xe007: fit(thermo()), 0xe008: fit(snow()), 0xe009: fit(pump()), 0xe00a: fit(oilcan(), 12, 18), 0xe00b: fit(coolant()), 0xe00c: fit(mount(), 12, 16), 0xe015: t[1], 0xe016: d[1]}
+G = {0xe001: camera(), 0xe004: leave(), 0xe005: driven(), 0xe006: way(), 0xe007: fit(thermo()), 0xe008: dots(12, 0, SNOW), 0xe009: fit(pump()), 0xe00a: dots(18, 1, OIL), 0xe00b: dots(13, 1, COOLANT), 0xe00c: fit(mount(), 12, 16)}
 data, rows = b'', []
 for cp, c in sorted(G.items()):
     rows.append('  { 0x%x, %d, %d, %d, 0, 9, %d },' % (cp, len(data), c.w, H, c.w + 2))

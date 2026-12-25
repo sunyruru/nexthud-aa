@@ -46,7 +46,7 @@
  }
  void lineModels(const LineItem &t) {
    u32 v = lineOf(t);
-@@ -2411,7 +2416,7 @@
+@@ -2411,10 +2416,11 @@
    writeNum(t.file, v);
    lineModels(t);
    // v3.17: one check for the song and its artist (the artist rows left the menu): the artist follows the song
@@ -55,6 +55,10 @@
    if (art) {
      writeNum(art->file, v);
      lineModels(*art);
++    lineModels(t);  // nexthud-aa: again: its mark looks at both files
+   }
+   alignas(8) char b[128];
+   pokeNexthud();
 @@ -2540,6 +2545,7 @@
  TUNE_STUB(21, 4)
  TUNE_STUB(21, 5)

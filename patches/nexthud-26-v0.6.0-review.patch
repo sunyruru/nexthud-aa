@@ -1,0 +1,390 @@
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -462,9 +462,23 @@
+   return metalTint(g_tint, v);  // v3.38: as the close-up car (the neon entrance's cyan the same way)
+ }
+ // v3.27: the pictures are 4 bits a pixel (tools/nexthud_assets.py pack4): pixel i in byte i / 2, low nibble even, high odd
++// nexthud-aa: the rear car's right half is its left half mirrored: its own had broken lines and another lamp (a turn signal's picture: the
++// other side's; all of them have one palette)
++const u8 *rearHalf(const Pic &pc, u32 &x) {
++  for (int k = 0; k < 24; k++) {
++    int s = k & 3;
++    const Pic *const *row = k < 12 ? kRearPic[k >> 2] : kCloseRearPic[(k - 12) >> 2];
++    if (row[s] == &pc) {
++      x = pc.w - 1 - x;
++      return row[s == 1 || s == 2 ? 3 - s : s]->px;
++    }
++  }
++  return pc.px;
++}
+ inline u32 picIdx(const Pic &pc, u32 x, u32 y) {
++  const u8 *px = (pc.w == 113 || pc.w == 192) && x * 2 > pc.w ? rearHalf(pc, x) : pc.px;  // the rear cars' widths
+   u32 i = y * pc.w + x;
+-  u32 b = pc.px[i >> 1];
++  u32 b = px[i >> 1];
+   return i & 1 ? b >> 4 : b & 15;
+ }
+ // v3.56 (the driver: "the headlights, the turn signals and the brake lights, all classier"): the lamps eased instead of switched, each
+@@ -981,7 +995,7 @@
+       w += g ? (int)g->w + 2 : 0;
+       end = w;
+     } else if ((u8)t[0] >= 0x80) {
+-      w += draw ? text(kSmall, x + w, y, t, c) : textWidth(kSmall, t);
++      w += draw ? textSmall(kSmall, x + w, y + (footOf(kSmall) * 51 >> 8), t, c, 205, 320) : textWidth(kSmall, t) * 205 >> 8;  // as the date
+       end = w;
+       w += 4;
+     } else {
+@@ -1032,7 +1046,7 @@
+     } else if (it == kItPlace) {
+       if (!in.placeName || cfg[kItRange])  // nexthud-aa: in that one
+         continue;
+-      snprintf(d, cap, "%s", in.placeName);
++      snprintf(d, cap, "\x01%s", in.placeName), c = kWhite;  // as the date
+     } else if (it == kItDrive)
+       snprintf(d, cap, "\uE005 %u:%02u  %u.%ukm", in.driveMin / 60, in.driveMin % 60, in.distM / 1000, in.distM / 100 % 10), c = kDrive;  // nexthud-aa: an icon
+     g_itCol[n++] = c;
+@@ -1389,6 +1403,7 @@
+ alignas(8) int g_closeK = 0;
+ alignas(8) u32 g_closeT = 0;
+ alignas(8) int g_closeUp = 0;  // px the info lines rise now: 0 .. 10
++int infoY() { return kInfoY - (g_gauge == 2 && g_closeUp < 3 ? 3 : g_closeUp); }  // nexthud-aa: off the gauge along the bottom
+ alignas(8) u32 g_smoothUntil = 0;  // v3.26: 40 ms frames while the close-up car moves (80 ms looked steppy: 20 px a frame)
+ extern u32 g_fastUntil;
+ const Pic *frontPic140(int sig) {
+@@ -1738,42 +1753,42 @@
+     return *kClosePic[0][0];
+   return best < 0 ? kCarOff140 : closeUnpack(best);
+ }
+-void drawClose(int k, u32 now) {
++void flNear(int k, int sig, int gps10, u32 now);  // nexthud-aa: nexthudlight.h
++void flLines(int w, int t);
++int flTone();
++extern bool g_flSlept;
++void drawClose(int k, u32 now, int gps10 = -1) {
+   int sig = g_turnNow && g_blinkLit ? g_turnNow : 0;
+   sig = sig < 0 || sig > 3 ? 0 : sig;
+-  // v3.42 (the driver: "the lights flash after the zoom has ended, in the close-up"): arrived, the headlights flash twice (no hazards;
+-  // the entrance's own flash is left out in this theme, so it comes only now)
+-  u32 ft0 = g_closeFlashT && !g_closeRear && k >= 256 ? now - g_closeFlashT : 99999u;
+   int e = k * k * (768 - 2 * k) >> 16;  // eased, 0 .. 256
+   g_closeUp = 5 * e >> 8;  // nexthud-aa: was 10; the lines 5 rows higher already
+-  Rgb tint = closeTint(now);
+-  ModeLook ml = modeLook();
+-  if (256 - e > 0)
+-    floorGlow(kCarBottom - 1, 90, tint, 90 * (256 - e) >> 8);
+-  (void)ml;
+-  u32 ft = ft0;
+-  u32 fe = flashEnv(ft);  // v3.55
+-  (void)fe;
++  closeTint(now);
++  const Rgb tint = { 255, 255, 255 };  // nexthud-aa: the drive mode's colours in flLines; the front in the basic theme's light (flNear)
++  if (256 - e > 0 && (g_closeRear || e > 0))
++    floorGlow(kCarBottom - 1, 90, tint, (g_flSlept ? 20 : 90) * (256 - e) >> 8);
+   int lamps = 0;  // v3.56: the brake and the turn signal over it (rearLamps, frontLamps); v3.62: the rear unlit too
+   const Pic &still = g_closeRear ? *kRearPic[lamps][0] : kCarOff140;
++  if (!g_closeRear)
++    flNear(k, sig, gps10, now);
+   if (e <= 0) {
+-    int sx = (W - (int)still.w) / 2 + g_carDx;
+-    pictureTint(still, sx, kCarY, tint);
+-    if (g_closeRear)
++    if (g_closeRear) {
++      int sx = (W - (int)still.w) / 2 + g_carDx;
++      picture(still, sx, kCarY);
++      flLines((int)still.w, flTone());
+       rearLamps(sig, sx, kCarY);
+-    else
+-      frontLamps(sigPic140(sig), sx, kCarY, (int)still.w, (int)still.h, 91);
++    }
+     return;
+   }
+   const Pic &pc = g_closeRear ? *kCloseRearPic[lamps][0] : *kClosePic[0][0];  // v3.55 / v3.56: the lamps over it
+   int w0 = (int)still.w, dw = w0 + (((int)pc.w - w0) * e >> 8), bottom = 91 + (36 * e >> 8);  // the still at row 2 .. 1.7 x at row -24
+-  g_metal = true;
+-  pictureScaled(g_closeRear ? pc : closeStep(dw), W / 2 + g_carDx, bottom, dw, 1, tint, false);  // v1.1 beta: the nearest size's own drawing
+-  g_metal = false;
+-  {  // v3.56: the lamps over the close-up (scaled: the lamp pixels alone, at their strength)
+-    g_lampMask = g_closeRear ? 0 : kClosePic[0][0];
++  if (g_closeRear || k < 256) {
++    pictureScaled(g_closeRear ? pc : closeStep(dw), W / 2 + g_carDx, bottom, dw, 1, tint, false);  // v1.1 beta: the nearest size's own drawing
++    flLines(dw, g_closeRear || !g_flSlept ? flTone() : flTone() * 70 >> 8);
++  }
++  if (g_closeRear) {  // v3.56: the lamps over the close-up (scaled: the lamp pixels alone, at their strength)
++    g_lampMask = 0;
+     u32 tail = g_headE * 140 >> 8, be = g_brakeE, red = be > tail ? be : tail;  // v3.64: no warning red on the tail lights
+-    if (g_closeRear && red) {  // v3.62: the lamps as clean shapes (layer: rim, glass, glow)
++    if (red) {  // v3.62: the lamps as clean shapes (layer: rim, glass, glow)
+       layerBegin();
+       g_lampOnly = 4u, g_lampA = 256;
+       pictureScaled(be ? *kCloseRearPic[2][0] : *kCloseRearPic[1][0], W / 2 + g_carDx, bottom, dw, 0, tint, false);
+@@ -1782,16 +1797,10 @@
+     if (sig && g_blinkE) {
+       layerBegin();
+       g_lampOnly = 2u, g_lampA = 256;
+-      pictureScaled(g_closeRear ? *kCloseRearPic[0][sig] : *kClosePic[0][sig], W / 2 + g_carDx, bottom, dw, 0, tint, false);
+-      layerLamp(kLampAmber, g_blinkE, g_closeRear ? 80u : 10u);  // v3.66: the front's rays are gone by its mask: its mirror's small lamp kept
++      pictureScaled(*kCloseRearPic[0][sig], W / 2 + g_carDx, bottom, dw, 0, tint, false);
++      layerLamp(kLampAmber, g_blinkE, 80u);
+     }
+     g_lampOnly = 0, g_lampMask = 0;
+-    if (!g_closeRear) {
+-      int dh0 = (int)hud::udiv(pc.h * (u32)dw, pc.w);
+-      u32 dim = 256 - (g_blinkE * 200 >> 8);
+-      headSteady(W / 2 + g_carDx, dw * 88 >> 8, bottom - (dh0 * 124 >> 8), (int)hud::udiv((u32)dw * 256, 238), g_headE, 86 - g_closeUp, sig & 1 ? dim : 256u,
+-                 sig & 2 ? dim : 256u);
+-    }
+   }
+   int x0 = W / 2 + g_carDx - dw / 2 - 1, x1 = W / 2 + g_carDx + dw / 2 + 1;
+   x0 = x0 < 0 ? 0 : x0, x1 = x1 > W ? W : x1;
+@@ -1805,29 +1814,20 @@
+       q[0] = (u8)(q[0] * keep >> 8), q[1] = (u8)(q[1] * keep >> 8), q[2] = (u8)(q[2] * keep >> 8);
+     }
+   }
+-  if (ft < 1600) {  // the headlights' flash: the lamps at 0.345 of the width out from the middle, 0.483 of the height up (kCloseOn)
+-    int dh = (int)hud::udiv(pc.h * (u32)dw, pc.w);
+-    int ly = bottom - (dh * 124 >> 8), lx = dw * 88 >> 8;
+-    headFlash(W / 2 + g_carDx, lx, ly, 256, fe, 86 - g_closeUp, false);  // v3.55
+-    g_fastUntil = g_smoothUntil = now + 200;
+-  }
+ }
+-void closeCar(u32 now) {
++void closeCar(u32 now, int gps10) {
+   int target = 256;  // v3.36: close for the signal too (the pictures show it), front or rear (turned round for the signal)
+   u32 dt = g_closeT ? now - g_closeT : 0;
+   g_closeT = now;
+   dt = dt > 200 ? 200 : dt;
+   int st = (int)(dt * 256 / 1000);  // v3.26: 0.5 s the whole way; v3.37 (the driver: "slower"): 1 s
+-  bool coming = g_closeK < target;
+   if (g_closeK < target)
+     g_closeK = g_closeK + st > target ? target : g_closeK + st;
+   else if (g_closeK > target)
+     g_closeK = g_closeK - st < target ? target : g_closeK - st;
+   if (g_closeK != target)
+     g_fastUntil = g_smoothUntil = now + 200;  // 40 ms frames while it moves
+-  else if (coming && !g_closeRear)
+-    g_closeFlashT = now ? now : 1;  // v3.37: arrived: the headlights flash
+-  drawClose(g_closeK, now);
++  drawClose(g_closeK, now, gps10);  // nexthud-aa: arrived, it wakes (flCar), in place of the flash
+ }
+ void sportPanelAA(u32 now);             // nexthud-aa: nexthudsport.h, in place of sportPanel  // v3.21: below
+ // v3.37 (the driver: "the neon theme: a halo round the car"): the car's lines blurred (11 x 11 box, made once for its place) as a glow
+@@ -1909,7 +1909,7 @@
+     idleBumper(in.gearLine == 3);  // v3.22: narrower beside the gear column
+   else if (g_closeOn) {  // v3.36: the close-up theme: the front close, and the rear close while turned round for the signal
+     g_closeRear = g_rotRear;
+-    closeCar(now);
++    closeCar(now, st.speed);
+     g_carSignal = true;
+   } else if (in.side) {
+     // v2.3: mirrored, facing left as the greeting's car that drove in from the right. The drive-in is a smooth blocking animation
+@@ -1977,7 +1977,7 @@
+     return;
+   }
+   if (in.greet) {
+-    textCentre(kSmall, W / 2, kInfoY - g_closeUp, in.greet, kWhite, kRight - kLeft);
++    textCentre(kSmall, W / 2, infoY(), in.greet, kWhite, kRight - kLeft);
+     return;
+   }
+   // v1.7: the top line under the car (rows 92..121), the bottom line under it (rows 121..148, clear of the car's red speed line)
+@@ -1985,13 +1985,13 @@
+   int lx = g_gauge ? 34 : kLeft, lw = g_gauge == 1 ? 196 : g_gauge ? 209 : kRight - kLeft;
+   if (in.gearLine == 3)
+     drawGearCol(in.side ? 2 : 22, 6, 21);  // v3.3: left of the front car (x 68 ..), over the side view's tail
+-  if (warnLine(in.gearLine == 3 ? 44 : 20, in.gearLine == 3 ? 189 : 237, kInfoY - g_closeUp)) {  // v1.5: the warning in the top line's place
++  if (warnLine(in.gearLine == 3 ? 44 : 20, in.gearLine == 3 ? 189 : 237, infoY())) {  // v1.5: the warning in the top line's place
+   } else if (in.gearLine == 1)
+-    drawGearRow(kLeft, kRight - kLeft, kInfoY - g_closeUp);  // v3.26: the close-up's lines rise with the car
++    drawGearRow(kLeft, kRight - kLeft, infoY());  // v3.26: the close-up's lines rise with the car
+   else {
+     bool sn = songNew(st);
+     u32 n = lineItems(st, in, sn ? 2 : 1, nullptr, nullptr);
+-    drawItems(n, in.mode[0], lx, lw, kInfoY - g_closeUp, 0, lineKey(st, in, 1), now);
++    drawItems(n, in.mode[0], lx, lw, infoY(), 0, lineKey(st, in, 1), now);
+   }
+   if (g_gauge == 2)
+     ;
+@@ -3058,7 +3058,13 @@
+ 
+ // roundabouts, arrival, ferry: the plugin's own picture (hud::shapeOf), large, over the road
+ void shapeBox(const State &st, int bx, int by, int bw, Rgb col);
++bool waySign(const State &st, int cx, int foot, int h, Rgb c);
++extern int g_nameY;
+ void shapePicture(const State &st) {
++  if (st.type == 6 && waySign(st, 187, g_nameY && g_theme == 1 ? 96 : 108, g_nameY ? 48 : 64, g_arrowCol))  // nexthud-aa
++    return;
++  if (g_nameY)  // nexthud-aa: smaller, off the road's name under a warning (roadName)
++    return shapeBox(st, 123, g_theme == 1 ? 30 : 41, 128, g_arrowCol);
+   shapeBox(st, 104, kMidTop, 166, g_arrowCol);  // the 240 x 120 box to 166 x 83
+ }
+ // v3.7: the maneuver's flat picture (hud::shapeOf, 240 x 120 units) into a box bw px wide at (bx, by)
+@@ -3412,10 +3418,33 @@
+     int lx = bx - lw / 2, ly = by + 6;  // v3.14: on the ground under the pin (over it, the car or the pin came under it)
+     lx = lx < 4 ? 4 : lx + lw > W - 4 ? W - 4 - lw : lx;
+     (void)hy;
+-    text(kSmall, lx + 7, ly - 2, lab, white);  // v3.38: no box round it
++    (void)ly, (void)lx, (void)lab;  // nexthud-aa: beside the distance (screenRoute)
+   }
+ }
+ 
++// nexthud-aa: what is no turn, as a flat sign h px high, its foot at row foot and its middle at cx: an arrival the pin, a roundabout whose
++// exit Android Auto does not tell the ring and its roads (an arrow through it named an exit nobody had told); false: neither
++bool waySign(const State &st, int cx, int foot, int h, Rgb c) {
++  alignas(8) const Rgb black = { 0, 0, 0 }, grey = { 96, 104, 114 };
++  int x = cx * 8, h8 = h * 8;
++  if (st.type == 10 || st.type == 12 || st.type == 24 || st.type == 25 || st.type == 27) {
++    int r = h8 * 10 / 31, y = foot * 8 - r * 17 / 8;
++    P8 t[3] = { { x - r * 7 / 8, y + r / 2 }, { x + r * 7 / 8, y + r / 2 }, { x, foot * 8 } };
++    fillConvexA(t, 3, c, 16);
++    disc8(x, y, r, r, c, 16);
++    disc8(x, y, r * 3 / 8, r * 3 / 8, black, 16);
++    return true;
++  }
++  if (!(st.type == 6 && !st.angle) && !(h < 30 && (st.type == 6 || st.type == 7 || st.type == 19 || (st.type >= 28 && st.type <= 46))))  // small: its exit would not be read
++    return false;
++  int r = h8 * 5 / 16, y = foot * 8 - h8 / 2, w = r * 5 / 16, l = r * 25 / 16;
++  P8 across[4] = { { x - l, y - w }, { x + l, y - w }, { x + l, y + w }, { x - l, y + w } }, up[4] = { { x - w, y - l }, { x + w, y - l }, { x + w, y }, { x - w, y } },
++     in[4] = { { x - w, y }, { x + w, y }, { x + w, foot * 8 }, { x - w, foot * 8 } };
++  fillConvexA(across, 4, grey, 16), fillConvexA(up, 4, grey, 16), fillConvexA(in, 4, c, 16);
++  disc8(x, y, r, r, c, 16);
++  disc8(x, y, r * 9 / 16, r * 9 / 16, black, 16);
++  return true;
++}
+ bool hasDir(const State &st) {  // nexthud-aa: a turn, straight on or a U-turn (not an arrival, a roundabout ...)
+   int turn = 0;
+   bool uturn = false;
+@@ -3485,8 +3514,13 @@
+ void roadName(const State &st) {  // after the road's picture is done: that is squeezed beside the upright gauge, or turned into dots
+   int rr = g_nameR, nw = textWidth(kSmall, st.road);
+   nw = nw * 200 >> 8;
++  if (g_theme == 1) {  // the darts fill the picture near the turn: under them in the middle (over the lanes there is no room)
++    if (!st.nl && nw <= 190)
++      textSmall(kSmall, (W - nw) / 2, g_gauge == 2 ? 88 : 97, st.road, kDrive, 200, 327);
++    return;
++  }
+   if (nw <= rr - 135)  // a longer one would lie on the turn
+-    textSmall(kSmall, rr - nw, g_nameY + (g_gauge == 1 && g_theme == 1 ? 27 : 4), st.road, kDrive, 200, 327);  // under the neon's darts
++    textSmall(kSmall, rr - nw, g_nameY + 4, st.road, kDrive, 200, 327);
+ }
+ void drawNext(const State &st) {  // two lines: the next one under the distance, on black (the darts reach there close to the turn)
+   alignas(8) const Rgb black = { 0, 0, 0 };
+@@ -4320,7 +4354,10 @@
+     int fyA = fy < 0 ? -fy : fy;
+     (void)fyA;
+     int ext = h8 * 266 >> 8;                                      // half the row's height (the lit one larger): the row is level
+-    const int top = 42 * 8;  // nexthud-aa: 40 before: the darts float 6 px up, into the distance's unit
++    // nexthud-aa: 40 before: the darts float 6 px up, into the distance's unit; the sub-themes' are strokes with round ends, taller by them
++    const int top = (g_cyber && g_markTop8 >= 99999 ? 53 : 47) * 8;
++    if (g_nameY && g_theme == 1 && g_markTop8 >= 99999)
++      lim8 = (g_gauge == 2 ? 86 : 94) * 8;  // over the road's name (roadName)
+     int room = lim8 - top;
+     if (room < 8 * 8)
+       room = 8 * 8;
+@@ -4526,6 +4563,8 @@
+   Rgb tint = neonOwn() ? kNeonCar : g_theme == 1 ? kNeonCyan : g_theme == 6 ? modeLook().a : kWhite;
+   disc8(cx * 8, G * 8, dw * 4, 3 * 8, col, 3);  // its light on the ground
+   // v3.73 (the driver: "the wheels roll backwards"): the step by the distance driven (it was by the distance left: backwards)
++  if (g_cyber && !neonOwn())
++    tint = cyCarCol(0, 40);  // nexthud-aa: as it stands on the usual screen (an orange one read as a warning)
+   pictureScaled(*kSide[(u32)((kArrSideM * 1000 - dmm) / 400) & 3], cx, G + 1, dw, g_theme == 1 || g_theme == 6, tint, left);  // v3.38: a wheel step every 0.4 m
+   (void)d;
+   (void)dh;
+@@ -4538,10 +4577,7 @@
+     int lr = g_gauge == 1 ? 236 : 264;  // the gauges lie under the pin: over it there, under the street
+     if (g_gauge)
+       lx = left || lx + lw - 7 > lr ? lr - lw + (g_gauge == 2 ? 8 : 0) : lx;  // nexthud-aa: its end under the road's name's
+-    extern bool g_arrText;  // nexthud-aa
+-    g_arrText = g_gauge != 0;
+-    text(kSmall, lx + 7, g_gauge ? 30 : G + 3, lab, white);  // v3.38 (the driver): no box round it
+-    (void)col;
++    (void)lx, (void)col;  // nexthud-aa: the word beside the distance (screenRoute)
+   }
+ }
+ // v1.1 beta (the driver: "the route's remaining distance and the junction's get mixed up: the remaining one as a bar at the bottom"):
+@@ -4667,7 +4703,7 @@
+   if (exitOn)
+     text(kSmall, kRL, foot - 26, "\uE004", kWhite);  // its middle on the figures'
+   else if (dirOn)
+-    dirArrow(kDR, foot, 21, st, roadAcc(accent()));
++    dirArrow(kDR, foot, 21, st, g_cyber ? kCyan : roadAcc(accent()));  // the sub-themes' orange and yellow read as a camera's
+   if (farNext) {
+     alignas(8) char nx[48];
+     snprintf(nx, sizeof nx, "%s %s%s", nextLabel(st), num, unitName(st.units));  // v3.52
+@@ -4694,6 +4730,8 @@
+   rx = rx < 110 ? 110 : rx;
+   int cw = kRR - rx;
+   const int yR = farNext ? 4 : foot - footOf(kSmall);  // nexthud-aa: on the distance's foot
++  if (arrT && shownM(st) <= 50)  // nexthud-aa: it stood between the road's name and the pin
++    textSmall(kSmall, kDL + w + uw + 9, yR + (footOf(kSmall) * 56 >> 8), "도착", kWhite, 200, 327);
+   alignas(8) static char rem[48], street[160];
+   rem[0] = 0;  // v1.1 beta: what is left of the route a bar at the bottom (drawRemBar), no longer a text in the lines
+   if (st.exitNo[0])
+@@ -4703,7 +4741,7 @@
+   // v1.4: the car's speed warning during a route: the route stays, the arrow blinks red (every 300 ms) and the warning's text
+   // takes the top line, red
+   // v2.1: the warning shown (g_w: the car's, red; or a camera ahead from the police's list, amber, red over its limit)
+-  g_arrowCol = g_w.on && g_w.red && ((now / 300) & 1) ? kRed : accent();
++  g_arrowCol = g_w.on && g_w.red && ((now / 300) & 1) ? kRed : g_cyber ? kCyan : accent();
+   if (g_w.on && g_w.text[0]) {
+     const char *wt = warnText(cw);  // v1.1 beta: the short form where the long one does not fit
+     int lw = unitText(kSmall, 0, 0, wt, kRed, 256, false);
+@@ -5063,7 +5101,7 @@
+     textCentre(kSmall, cx, 72, "km/h", kWhite, 120);
+   }
+   if (!num[0] || section || cur)
+-    textCentre(kSmall, W / 2, kInfoY, warnS, lim > 0 && blink ? kRed : kAmber, kRight - kLeft);
++    textCentre(kSmall, W / 2, infoY(), warnS, lim > 0 && blink ? kRed : kAmber, kRight - kLeft);
+ }
+ 
+ // v1.1 test: a cyan corner mark in the bottom right, rows 126..156, under the safe area: is it clear of the car's red speed line
+@@ -5620,7 +5658,7 @@
+   bool neon = false;  // nexthud-aa: neonCar (cyPost)
+   g_neonView = 0;
+   g_cyK = 256;  // nexthud-aa: the whole size while it drives in
+-  g_tintOn = neon || g_closeOn;  // v3.38: the close-up theme's entrance in the drive mode's colour too
++  g_tintOn = neon;
+   g_tint = neon ? kNeonCyan : g_closeTint;
+   // v1.1 beta (the driver: the drawings changed as it came to face him): the drive and the turn from tables (nexthudart.h
+   // kIntroPath*: 64 frames, slowing down, turning 90 -> 0 over the last 65 %), each frame one drawing (no blending), the last the
+@@ -5660,7 +5698,8 @@
+   alignas(8) static const u8 kFlash[8] = { 0, 1, 1, 0, 0, 1, 1, 0 };  // the headlights twice
+   // v3.55 (the driver: "the headlights' effect, classier"): the front car's flash eased (flashEnv) with the LED light round its lamps
+   // (headFlash), 40 frames of 40 ms; the rear's tail lights twice as before
+-  for (int f = 0; f * 40 < kFlIntro && ok && !rear && flOn(); f++) {  // nexthud-aa: it wakes, in place of the flash; the rest in screenIdle
++  g_flSlept = g_flSlept || g_closeOn;  // nexthud-aa: the close-up comes near first, dark
++  for (int f = 0; f * 40 < kFlIntro && ok && !rear && flOn() && !g_closeOn; f++) {  // nexthud-aa: it wakes, in place of the flash; the rest in screenIdle
+     clear();
+     flWaking(f * 40);
+     ok = cyPost(seq);
+@@ -5720,7 +5759,7 @@
+   alignas(8) char b[80];
+   snprintf(b, sizeof b, "nexthud: greeting: %d of %d frames%s", shown, kIntroPathN + 40, ok ? "" : " (a post refused: stopped)");
+   logLine(b);
+-  g_tintOn = g_closeOn;  // v3.38: the neon look of the entrance ends with it (the close-up theme keeps its mode colour)
++  g_tintOn = false;  // v3.38: the neon look of the entrance ends with it
+   g_tint = g_closeTint;
+   g_cyK = 215, g_cyFrom = nowMs(), g_neonE = 256;
+ }
+@@ -6398,7 +6437,7 @@
+       g_routeArrow = in.routeArrow != 255 ? in.routeArrow : in.theme == 1 || in.theme == 6 ? 1 : in.theme == 4 ? 2 : 0;  // v3.37
+       g_closeOn = in.close;  // v3.34: the close-up by the car picture
+       g_gearColOn = in.gearLine == 3;
+-      g_tintOn = in.close;  // v3.10: the fighter jet (its green cars) is gone; v3.38: the close-up theme: every car picture in the mode's colour
++      g_tintOn = false;  // nexthud-aa: was the close-up theme's; its colours: flLines  // v3.10: the fighter jet (its green cars) is gone; v3.38: the close-up theme: every car picture in the mode's colour
+       cfgRead = true;
+       tCfg = now;
+     }
+--- a/src/nexthudmtv.h
++++ b/src/nexthudmtv.h
+@@ -145,10 +145,10 @@
+     return false;
+   alignas(8) char d[48];
+   snprintf(d, sizeof d, "%s%s", st.distS, unitName(st.units));
+-  int a = hasDir(st) ? 24 : 0, dw = unitText(kSmall, 0, 0, d, kWhite, 256, false), rw = textWidth(kSmall, st.road), room = w - a - dw - 12;
++  int a = 24, dw = unitText(kSmall, 0, 0, d, kWhite, 256, false), rw = textWidth(kSmall, st.road), room = w - a - dw - 12;
+   rw = rw > room ? room : rw;
+   x += (w - a - dw - (rw > 0 ? 12 + rw : 0)) / 2;
+-  if (a)
++  if (!waySign(st, x + 9, y + footOf(kSmall) + 1, 19, kCyan) && hasDir(st))
+     dirArrow(x + 17, y + footOf(kSmall), 18, st, kCyan);
+   unitText(kSmall, x + a, y, d, kWhite);
+   if (rw > 0)

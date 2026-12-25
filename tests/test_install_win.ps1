@@ -115,6 +115,14 @@ if ($Part -ne 1) {
   Check 'said, then installed, HUD off' ($last -match '보관하고 바꿉니다' -and $last -match '설치 완료' -and $null -ne (Wsl "diff -r $wrepo/out/package/CarPlayMenu $P && test -f $R/var/opt/hmi/data/rw/carplaymenu/nexthud_off"))
   Check 'offered the newer nbt-aad; Enter left it' ($last -match '받아 둔 nbt-aad v9\.9\.9' -and $null -ne (Wsl "! grep -q v9.9.9 $R/opt/aa/nbt-aad"))
   Check 'uninstall: theirs is back' ((Act uninstall) -and $null -ne (Wsl "diff $R/bin/start_screen.sh $T/ss.cp && test -f $P/CarPlayMenu.manifest && test ! -e $P/boot.sh"))
+  [void](Wsl "rm -rf $P; cp $T/ss.orig $R/bin/start_screen.sh; cp $R/opt/aa/nbt-aad.env $T/env.no")
+  Write-Host '6b. a CarPlay NEXTHUD installed over ours: said, [5] takes our settings out and leaves theirs (issue 9)'
+  [void](Act install)
+  [void](Wsl "rm -rf $P; mkdir -p $P; echo theirs > $P/CarPlayMenu.manifest; cp $T/ss.orig $R/bin/start_screen.sh")
+  Menu "5`ny`nn`n`n0`n"
+  Check 'said, asked, removed' ($last -match '설정이 남아 있어' -and $last -match '제거 완료')
+  Check 'nbt-aad.env as before, theirs left' ($null -ne (Wsl "diff $R/opt/aa/nbt-aad.env $T/env.no && grep -q theirs $P/CarPlayMenu.manifest"))
+  Check 'then not said any more' ($last -match '(?s)제거 완료.*NEXTHUD-AA 설치 안 됨' -and $last -notmatch '(?s)제거 완료.*설정이 남아 있어')
   [void](Wsl "rm -rf $P; cp $T/ss.orig $R/bin/start_screen.sh")
   Write-Host '7. a car with nothing: 1, y and both are in'
   [void](Wsl "rm -rf $R/opt/aa $R/var/opt/aa/kombi-nav")

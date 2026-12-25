@@ -103,6 +103,24 @@ echo "6. uninstall again: nothing to do"
 unit uninstall && ok "exit 0" || bad "exit $?"
 check "says so" "grep -q 'Nothing of NEXTHUD-AA is installed' $T/out"
 
+echo "6b. a CarPlay NEXTHUD installed over ours: the uninstall takes our lines out and leaves theirs (issue 9)"
+unit install --stage "$PKG" && ok "exit 0" || { bad "exit $?"; cat $T/out; }
+rm -rf $P; mkdir -p $P; echo theirs > $P/libCarPlayMenu.so
+mkdir -p $T/sent; cp "$PKG/nbt-env.sh" $T/sent/; cp "$UNIT" $T/sent/unit.sh   # as the computer sends them
+over() { NHA_ROOT=$R NHA_SHMEM=$R/dev/shmem ksh $T/sent/unit.sh "$@" > $T/out 2>&1; }
+cp $SS $T/ss.over; cp $ENV $T/env.over
+over uninstall && ok "exit 0" || { bad "exit $?"; cat $T/out; }
+check "nbt-aad.env: only our lines gone" "diff $ENV $T/env.want5 > /dev/null"
+check "start_screen.sh: our line gone" "diff $SS $T/ss.orig > /dev/null"
+check "their plugin left" "[ \"\$(cat $P/libCarPlayMenu.so)\" = theirs ]"
+cp $T/env.over $ENV   # their installer also put its own start_screen.sh back
+over uninstall && check "only the lines in nbt-aad.env left: taken out too" "diff $ENV $T/env.want5 > /dev/null" || bad "exit $?"
+mkdir -p $T/stick/plugin; mv $T/sent/unit.sh $T/stick/; mv $T/sent/nbt-env.sh $T/stick/plugin/; cp $T/env.over $ENV   # by hand from the USB stick (guide, 12)
+(cd $T/stick && NHA_ROOT=$R NHA_SHMEM=$R/dev/shmem ksh unit.sh uninstall > $T/out 2>&1) && check "the same from the stick" "diff $ENV $T/env.want5 > /dev/null" || bad "exit $?"
+mv $T/stick/unit.sh $T/sent/
+over uninstall; check "then nothing is left" "grep -q 'Nothing of NEXTHUD-AA is installed' $T/out"
+rm -rf $P
+
 echo "7. what is there before does not stop it (dry runs: nothing changed)"
 cp $SS $T/ss.7; cp $ENV $T/env.7
 mkdir -p $P; echo x > $P/libCarPlayMenu.so

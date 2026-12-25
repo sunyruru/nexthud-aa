@@ -98,6 +98,7 @@ if [ "$ACTION" = install ]; then
     if [ -n "$NBT" ]; then for f in "$NBT"/nbt-aad "$NBT"/kombi-player "$NBT"/*NbtAad*; do send "$f" "$STAGE/${f##*/}"; done; fi
     ok "$(echo $FILES | wc -w | tr -d ' ') files sent and compared, and the installer."
 else
+    [ ! -f "$PKG/nbt-env.sh" ] || send "$PKG/nbt-env.sh" "$STAGE/nbt-env.sh"   # another HUD program may have replaced ours
     ok "Sent and compared."
 fi
 

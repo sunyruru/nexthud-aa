@@ -1,6 +1,6 @@
 // nexthud-aa: the sport screen (sport, "Gear display" off, no route): NEXTHUD's sportPanel with its figures inside the rings in the
 // chosen number font, small pale units, and M TrackView's colours, toned down, in both rings (docs/design/trackview.md). Included by
-// nexthud.h after nexthudgauge.h (patches/nexthud-z-beta-units.patch).
+// nexthud.h after nexthudgauge.h (patches/nexthud-08-v0.2.9-beta-units.patch).
 int mtvUnit(int nm, bool lb);  // nexthudtrack.h
 // the gauges' colours at f (0 .. 1000 of the ring; the engine speed: 7000)
 Rgb spColour(int f) {
