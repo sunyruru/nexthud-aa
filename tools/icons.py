@@ -2,7 +2,7 @@
 """The HUD's icons (the driver, 2026-12-24: a camera and the distance, not a limit sign: the car's own HUD has that one), 15 px high,
 as characters of the 20 px text: src/nexthudicons.h. All drawn here, none of BMW's; "출구" dot by dot: the font's is a blur at this size.
   python3 tools/icons.py NEXTHUD_SOURCE_DIR   (for Pretendard; -v: out/icons.png too)
-U+E001 a camera, E002 a section check, E003 a protected zone, E004 the motorway's exit, E005 the time driven (E015: its clock, in cyan),
+U+E001 a camera, E002 the average speed, E003 a section check's end, E004 the motorway's exit, E005 the time driven (E015: its clock, in cyan),
 E006 the distance driven (E016: its pin and ruler, in cyan).
 And the units (kUn, nexthud.h unitText): km, m, km/h .. in Pretendard drawn at their own size, not a larger letter shrunk: small letters
 6, 7 or 8 px high, each letter put where its uprights fall on the pixels; y counts from the figures' foot."""
@@ -59,6 +59,26 @@ def camera():
     c.poly(r([(4, 4), (13.4, 4), (13.4, 9.4), (4, 9.4)]), 0)
     c.poly(r([(1.6, 2.6), (13.8, 2.6), (13.8, 4.4), (1.6, 4.4)]), 0)
     c.dot(*r([(6.4, 6.9)])[0], 1.5)
+    return c
+
+
+def mean():  # a speedometer, the bar of an average under it
+    c = Icon(19)
+    c.line([(9.5 + 8 * math.cos(math.radians(a)), 9.8 + 8 * math.sin(math.radians(a))) for a in range(180, 361, 6)], 1.8)
+    c.line([(9.5, 9.6), (13, 4.8)], 1.8)
+    c.dot(9.5, 9.6, 1.6)
+    c.box(1, 13, 18, 15, .4)
+    return c
+
+
+def finish():  # the chequered flag
+    c = Icon(15)
+    c.box(0, 0, 2, 15, .3)
+    c.box(2, 0, 15, 11, 0)
+    for j in range(3):
+        for i in range(4):
+            if (i + j) & 1:
+                c.box(2 + i * 3, 1 + j * 3, 5 + i * 3, 4 + j * 3, 0, 0)
     return c
 
 
@@ -205,7 +225,7 @@ def fit(c, h=HD, maxw=99):
     r = Icon(w); im = im.resize((w * K, hh * K), Image.LANCZOS); r.im.paste(im, (0, (h - hh) * K)); return r
 
 
-G = {0xe001: camera(), 0xe004: leave(), 0xe005: driven(), 0xe006: way(), 0xe007: fit(thermo()), 0xe008: dots(12, 0, SNOW), 0xe009: fit(pump()), 0xe00a: dots(18, 1, OIL), 0xe00b: dots(13, 1, COOLANT), 0xe00c: fit(mount(), 12, 16)}
+G = {0xe001: camera(), 0xe002: mean(), 0xe003: finish(), 0xe004: leave(), 0xe005: driven(), 0xe006: way(), 0xe007: fit(thermo()), 0xe008: dots(12, 0, SNOW), 0xe009: fit(pump()), 0xe00a: dots(18, 1, OIL), 0xe00b: dots(13, 1, COOLANT), 0xe00c: fit(mount(), 12, 16)}
 data, rows = b'', []
 for cp, c in sorted(G.items()):
     rows.append('  { 0x%x, %d, %d, %d, 0, 9, %d },' % (cp, len(data), c.w, H, c.w + 2))
@@ -218,21 +238,21 @@ o += ['alignas(8) const Glyph kIconGlyphs[%d] = {' % len(rows)] + rows + ['};']
 o += ['alignas(8) const Font kIcon = { kIconGlyphs, %d, kIconData, 30 };' % len(rows), '}  // namespace nexthud']
 
 
-def unit(ch, px):  # the sharpest of a few places and widths
+def unit(ch, px, k0=1):  # the sharpest of a few places and widths; k0 under 1: narrower, its strokes thinner
     f = ImageFont.truetype(FONT, round(px * K))
     im = Image.new('L', (40 * K, 40 * K))
-    ImageDraw.Draw(im).text((8 * K, 30 * K), ch, font=f, fill=255, anchor='ls', stroke_width=2)
+    ImageDraw.Draw(im).text((8 * K, 30 * K), ch, font=f, fill=255, anchor='ls', stroke_width=2 if k0 == 1 else 0)
     b = im.getbbox()
     im = im.crop((b[0], 0, b[2], 40 * K))
     best = None
-    for k in range(-2, 3):
-        t = im.resize((int(im.width * (1 + k * .03)), 40 * K))
+    for k in range(-2, 3) if k0 == 1 else range(-4, 5):
+        t = im.resize((int(im.width * k0 * (1 + k * .03)), 40 * K))
         for x in range(0, K, 2):
             c = Image.new('L', ((t.width // K + 3) * K, 40 * K))
             c.paste(t, (x, 0))
             c = c.resize((c.width // K, 40), Image.BOX)
             v = c.tobytes()
-            score = sum(p * p for p in v) / 255 / sum(v) - abs(k) * .004
+            score = sum(p * p for p in v) / 255 / sum(v) - abs(k) * (.004 if k0 == 1 else .006)
             if not best or score > best[0]:
                 best = score, c
     c = best[1].point(lambda v: min(3, (v + 42) // 85))
@@ -247,8 +267,8 @@ data, sets = b'', []
 for n, chs in (6, 'kmcipftyd/hCG°'), (7, 'kmcipftyd/hCG°'), (8, 'kmcipftyd/hCG°'), (5, 'NmPSkWlbft-'):
     rows = []
     for ch in sorted(chs):
-        w, h, y, d = unit(ch, n * 1000 / xh)
-        rows.append('  { 0x%x, %d, %d, %d, 0, %d, %d },' % (ord(ch), len(data), w, h, y, w + 1))
+        w, h, y, d = unit(ch, n * 1000 / xh, .88 if n > 5 else 1)
+        rows.append('  { 0x%x, %d, %d, %d, 0, %d, %d },' % (ord(ch), len(data), w, h, y, w + (n == 5 or ch not in '/°')))
         data += d
     sets.append(rows)
 o.pop()

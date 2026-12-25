@@ -21,7 +21,7 @@ $CLANG "${CF[@]/-mfloat-abi=soft/-mfloat-abi=softfp}" -mfpu=vfpv3 -O2 -x c -c sr
 "${LD[@]}" -soname libnexthud-aa.so -o out/qnx/libnexthud-aa.so out/qnx/aa_qnx.o out/qnx/lanenet.o -Lout/qnx/stubs -l:libc.so.3 --allow-shlib-undefined
 echo "imports (from libc.so.3 on the unit; sockets by dlopen):"
 $NM -D --undefined-only out/qnx/libnexthud-aa.so | awk '{print "  " $NF}'
-ALLOWED='^(getenv|open|write|read|pipe|spawn|close|usleep|fcntl|dlopen|dlsym|signal|_exit|getpid|__get_errno_ptr|clock_gettime|memcpy|memset|ioctl|setenv|alarm)$'
+ALLOWED='^(getenv|open|write|read|lseek|pipe|spawn|close|usleep|fcntl|dlopen|dlsym|signal|_exit|getpid|__get_errno_ptr|clock_gettime|memcpy|memset|ioctl|setenv|alarm)$'
 BAD=$($NM -D --undefined-only out/qnx/libnexthud-aa.so | awk '{print $NF}' | grep -Ev "$ALLOWED" || true)
 [ -z "$BAD" ] || { echo "unexpected imports: $BAD"; exit 1; }
 # NEXTHUD's rule (an odd address handed to the system restarted the head unit): every global of ours on an 8-byte boundary

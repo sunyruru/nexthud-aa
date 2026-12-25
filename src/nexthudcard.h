@@ -154,8 +154,8 @@ void screenCard(const State &st, const Info &in, u32 now) {
   // over the line: the route's top items from the left, a warning at the right end
   if (g_w.on && g_w.text[0]) {
     const char *t = warnText(130);
-    right -= unitText(kSmall, 0, 0, t, kRed, 256, false);
-    unitText(kSmall, right, yt, t, g_w.red ? kRed : kAmber);
+    right -= warnDraw(0, 0, t, kRed, false);
+    warnDraw(right, yt, t, g_w.red ? kRed : kAmber);
     right -= 10;
   }
   snprintf(street, sizeof street, "%s", st.road);
@@ -169,7 +169,7 @@ void screenCard(const State &st, const Info &in, u32 now) {
   cardArrow(st, 72, mid, roadAcc(accent()));
   cardRelief(72, mid, st.type == 4 || st.type == 18 || st.type == 26);
   int x = xd - (g0 ? g0->x : 0);
-  x += text(kBig, x, y - g1->y, num, kWhite) + 2;
+  x += text(kBig, x, y - g1->y, num, kWhite) + 1;
   x += text(kUn[2], x, y + dh, unitName(st.units), unitCol(kWhite));
   if (isExit(st))
     text(kSmall, x + 8, y + dh - footOf(kSmall), "\uE004", kWhite);

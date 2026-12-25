@@ -155,14 +155,14 @@ void gTrack(u32 now, const State *t) {
     alignas(8) char s[8];
     snprintf(s, sizeof s, "%d.%02d", shown / 100, shown % 100);
     int w = textSmall(kMid, x, 58 - (top * gk >> 8), s, kWhite, gk, 65536 / gk);
-    text(kUn[1], x + w + 3, 58 + gh, "G", unitCol(kWhite));
+    text(kUn[1], x + w + 2, 58 + gh, "G", unitCol(kWhite));
   }
   if (t) {
     int a = hasDir(*t) ? 26 : 0;
     if (a)
       dirArrow(x + 18, foot, 20, *t, kCyan);
     int w = textSmall(kMid, x + a, foot - (footOf(kMid) * dk >> 8), t->distS, kWhite, dk, 65536 / dk);
-    text(kUn[2], x + a + w + 3, foot, unitName(t->units), unitCol(kWhite));
+    text(kUn[2], x + a + w + 2, foot, unitName(t->units), unitCol(kWhite));
     gRoad(x, t->road);
     return;
   }

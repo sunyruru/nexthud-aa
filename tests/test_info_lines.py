@@ -24,7 +24,8 @@ for p in ('490', '720'):
     assert sum('날짜' in n for n in names) == 2 and sum('시간' in n and '날짜' not in n for n in names) == 2, names  # each line: the date and time, the drive's
     assert '지역' not in names, names  # in the next one
     assert sum('주행 가능 거리' in n for n in names) == 2 and sum(n.startswith('온도') for n in names) == 2, names  # both lines, both screens
-assert [t for *_, t in rows('1356')] == ['800', '1153'], rows('1356')
+assert '1356' not in state and [t for *_, t in rows('418')].count('800') == 1 and '1153' not in go.values(), 'the speed warning is on the first page, the distance screen has no row'
+assert 'nexthud_near' not in hud, 'the distance screen: always automatic'
 assert '아랫줄' in text['213'], text['213']  # the sideways gear bar takes the lower line
 for f in re.findall(r'"(nexthud_r?line_\w+|nexthud_top_mode)"', cpm):
     assert f in hud or f.replace('nexthud_', '') in hud, f

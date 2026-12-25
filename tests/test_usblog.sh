@@ -59,6 +59,8 @@ done
 sleep 1; echo x > $T/dump/SyslinkTraces.txt; sleep 1
 [ -z "$(ls $L/sloginfo_* 2> /dev/null)" ] || fail "3b: started without a new crash dump"
 [ -f $L/dumps/old.core ] || fail "3b: the old dump not copied with the minute"
+touch -d '2001-02-03 04:05' $T/dump/old.core; sleep 2  # the clock set back: ls writes another date for the same file (issue 8)
+[ -z "$(ls $L/sloginfo_* 2> /dev/null)" ] || fail "3b: started for an old dump whose date looks different"
 echo atcrash > $S/nexthud-aa.log; echo core > $T/dump/audioconn.core
 wait_for "[ -s $L/sloginfo_1b.txt ]" || fail "3b: no system log after a crash dump"
 grep -q 'a line' $L/sloginfo_1a.txt && [ "$(cat $L/nexthud-aa.log)" = atcrash ] && [ "$(cat $L/dumps/audioconn.core)" = core ] || fail "3b: the logs at the crash"

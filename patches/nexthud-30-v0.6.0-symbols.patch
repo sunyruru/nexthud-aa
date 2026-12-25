@@ -9,6 +9,15 @@
    for (u32 r = 0; r < g->h; r++)
      for (u32 q = 0; q < g->w; q++) {
        u32 i = r * g->w + q;
+@@ -752,7 +750,7 @@
+   const Glyph *g1 = glyph(f, '1');  // its foot is flat: an 8's hangs a row lower
+   int w = put(x, y, fig, c, k) + 2;
+   w += draw ? text(fu, x + w, y + (((g1 ? g1->y + (int)g1->h : 0) * k + 128) >> 8), un, unitCol(c)) : textWidth(fu, un);
+-  return s[at + len] ? w + put(x + w, y, s + at + len, c, k) : w;
++  return s[at + len] ? w + unitText(f, x + w, y, s + at + len, c, k, draw) : w;
+ }  // nexthud-aa: the distance's figures, a part of kBig
+ int footOf(const Font &f) {  // the row under the font's digits, from its top
+   const Glyph *g = glyph(f, '8');
 @@ -928,7 +926,7 @@
  alignas(8) bool g_songVisible = true;  // v3.14: false: the song is hidden (shown only 5 s after it changes)
  alignas(8) u32 g_songUntil = 0, g_songKey = 0;
@@ -32,7 +41,7 @@
  }
  // nexthud-aa: every warning in one form: a camera's icon and the distance, as the car's own HUD has the
 -// limit sign: "[camera] 250m", "[camera 구간] 끝까지 8.4km" (in a section check, to its end), "[camera 보호] 250m"; the camera alone when
-+// limit sign: "[camera] 250m", "[camera] 구간 끝까지 8.4km" (in a section check, to its end), "[camera] 보호 250m"; the camera alone when
++// limit sign: "[camera] 250m", "[camera] 구간 [flag] 8.4km" (in a section check, to its end), "[camera] 보호 250m"; the camera alone when
  // no distance is known. shortT: the narrow form
  bool hasWord(const char *s, const char *w) {
    for (; *s; s++)
@@ -45,23 +54,43 @@
    alignas(8) char d[24];
    if (dist >= 10000)
      snprintf(d, sizeof d, "%dkm", dist / 1000);
-@@ -2462,12 +2460,12 @@
+@@ -2364,16 +2362,16 @@
+     d[0] = 0;
+   else
+     snprintf(d, sizeof d, "과속주의");
+-  snprintf(g_w.text, sizeof g_w.text, "%s%s%s%s", ic, d[0] ? " " : "", end && dist > 0 ? "끝까지 " : "", d);
+-  snprintf(g_w.shortT, sizeof g_w.shortT, "%s%s%s%s", ic, d[0] ? " " : "", end && dist > 0 ? "끝 " : "", d);
++  snprintf(g_w.text, sizeof g_w.text, "%s%s%s%s", ic, d[0] ? " " : "", end && dist > 0 ? "\uE003 " : "", d);
++  snprintf(g_w.shortT, sizeof g_w.shortT, "%s%s%s", end && dist > 0 ? "\uE001 \uE003" : ic, d[0] ? " " : "", d);
+   // nexthud-aa: in a section to its known end the average so far: both, or in turn, 3 s each, where the line is narrow. Red over the
+   // limit by it (with a camera ahead by the speed now too)
+   if (!end || dist <= 0 || g_own.secMs < 5000)
+     return;
+   int avg = hud::udiv((int)(g_own.secMm / 10 * 36 + g_own.secMs / 2), (int)g_own.secMs);  // mm in ms: x3.6
+-  snprintf(g_w.text, sizeof g_w.text, "%s 평균 %d  %s", ic, avg, d);
++  snprintf(g_w.text, sizeof g_w.text, "\uE001 \uE002 %dkm/h  \uE003 %s", avg, d);
+   if (g_now / 3000 & 1)
+-    snprintf(g_w.shortT, sizeof g_w.shortT, "%s 평균 %d", ic, avg);
++    snprintf(g_w.shortT, sizeof g_w.shortT, "\uE001 \uE002 %dkm/h", avg);
+   g_w.red = avg > g_own.secLim || g_w.over || (g_w.red && g_own.cam >= 0);
+ }
+ alignas(8) int g_warnDist = -1;  // the car's warning distance while it is fresh (warnDistStep)
+@@ -2462,13 +2460,7 @@
  const char *warnText(int cw) {
    if (!g_w.shortT[0] || textWidth(kSmall, g_w.text) <= cw)
      return g_w.text;
 -  alignas(8) static char t[24];  // nexthud-aa: narrower still: "[camera 구간] 8.4km"
-+  alignas(8) static char t[24];  // nexthud-aa: narrower still: "[camera] 구간 8.4km"
-   if (textWidth(kSmall, g_w.shortT) <= cw || !hasWord(g_w.shortT, "끝 "))
-     return g_w.shortT;
+-  if (textWidth(kSmall, g_w.shortT) <= cw || !hasWord(g_w.shortT, "끝 "))
+-    return g_w.shortT;
 -  snprintf(t, sizeof t, " %s", g_w.shortT + 8);  // past the icon (3 bytes), a space and "끝 "
-+  snprintf(t, sizeof t, "\uE001 구간 %s", g_w.shortT + 15);  // past the icon and "구간 " (11 bytes), "끝 "
-   if (textWidth(kSmall, t) > cw)
+-  if (textWidth(kSmall, t) > cw)
 -    t[3] = 0;  // the icon alone
-+    t[10] = 0;  // the icon and the word alone
-   return t;
+-  return t;
++  return g_w.shortT;
  }
  
-@@ -2515,7 +2513,8 @@
+ // ---- the road as seen from the seat ------------------------------------------------------------------------------------------------
+@@ -2515,7 +2507,8 @@
  // ones. So the path is one smooth shape: no seams where its pieces meet, no bands where it fades.
  alignas(8) static u8 g_layer[kHudW * kHudH];
  alignas(8) static bool g_layerOn = false;
@@ -71,7 +100,7 @@
  void blend256(int x, int y, Rgb c, u32 a) {
    if (x < 7 || y < 0 || x > 269 || y > 148 || !a || x < g_clipL || x >= g_clipR)  // v3.23: the HUD's sight only
      return;
-@@ -2528,6 +2527,8 @@
+@@ -2528,6 +2521,8 @@
  }
  void layerBegin() {
    memset(g_layer, 0, sizeof g_layer);
@@ -80,7 +109,7 @@
    g_layerOn = true;
  }
  // aNear / aFar: the strength (of 256) at the road's bottom row and at the horizon, straight in between
-@@ -2582,19 +2583,19 @@
+@@ -2582,19 +2577,19 @@
          else if (e[i] + lo[i] < 0)
            part[np++] = i;
        }
@@ -103,7 +132,7 @@
            }
        }
        for (u32 i = 0; i < k; i++)
-@@ -2604,8 +2605,12 @@
+@@ -2604,8 +2599,12 @@
        was = true;
        u32 v = cover * alpha16 >> 4;
        if (g_layerOn) {  // v3.4: into the layer, the most cover wins (overlapping pieces never add up into stripes)
@@ -118,7 +147,7 @@
          if (v > g_layer[py * W + px])
            g_layer[py * W + px] = (u8)v;
        } else
-@@ -3099,10 +3104,9 @@
+@@ -3099,10 +3098,9 @@
    for (u32 i = 0; i < sizeof way; i++)
      g_layer[i] = (u8)(g_layer[i] > 16 - way[i] ? 16 - way[i] : g_layer[i]);
    layerEnd(kGrey, 256, 256);
@@ -131,7 +160,7 @@
  }
  
  
-@@ -3434,8 +3438,12 @@
+@@ -3434,8 +3432,12 @@
    if (st.type == 10 || st.type == 12 || st.type == 24 || st.type == 25 || st.type == 27) {
      int r = h8 * 10 / 31, y = foot * 8 - r * 17 / 8;
      P8 t[3] = { { x - r * 7 / 8, y + r / 2 }, { x + r * 7 / 8, y + r / 2 }, { x, foot * 8 } };
@@ -144,7 +173,7 @@
      disc8(x, y, r * 3 / 8, r * 3 / 8, black, 16);
      return true;
    }
-@@ -3455,29 +3463,52 @@
+@@ -3455,29 +3457,52 @@
    return turnOf(st, turn, uturn) || st.type == 4 || st.type == 18 || st.type == 26;
  }
  inline bool isExit(const State &st) { return (st.type == 22 || st.type == 23) && st.angle > 0; }  // nexthud-aa: off the motorway, on the right
@@ -205,7 +234,7 @@
    if (a)
      edge8(p, e, w8, c, 16);
    if ((long long)(t[1].x - t[0].x) * (t[2].y - t[0].y) < (long long)(t[2].x - t[0].x) * (t[1].y - t[0].y)) {
-@@ -3486,6 +3517,8 @@
+@@ -3486,6 +3511,8 @@
      t[2] = k;
    }
    fillConvexA(t, 3, c, 16);
@@ -214,3 +243,12 @@
    if (g_dot && h > 18)
      dotCells(xr - h, y1 - h - 1, xr + 1, y1 + 1, c);  // nexthud-aa
  }
+@@ -4698,7 +4725,7 @@
+   int room = kRR - kRL - 59 - (textWidth(kBig, num) * kBk >> 8) - textWidth(kSmall, unitName(unitsShown));
+   bool exitOn = dirOn && isExit(st);
+   if (exitOn && g_w.on && g_w.text[0])  // no room for the warning with its distance beside it: the arrow (a section's two in turn: always)
+-    exitOn = !hasWord(g_w.text, "평균") && textWidth(kSmall, warnText(room)) <= room && (hasWord(warnText(room), "m") || !hasWord(warnText(room + 24), "m"));
++    exitOn = !hasWord(g_w.text, "\uE002") && textWidth(kSmall, warnText(room)) <= room && (hasWord(warnText(room), "m") || !hasWord(warnText(room + 24), "m"));
+   const int kDR = kRL + 16, kDL = exitOn ? kRL + 46 : dirOn ? kRL + 22 : kRL;
+   g_dR = kDR, g_dL = kRL + 22;
+   const Glyph *g8 = glyph(kBig, '8');

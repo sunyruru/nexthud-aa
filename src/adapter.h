@@ -33,6 +33,7 @@
 #pragma once
 #include "kombidec.h"
 #include "lanecard.h"
+#include "navpeek.h"
 #include "nhstate.h"
 #include "relay.h"
 #include "routewatch.h"
@@ -62,6 +63,7 @@ struct Os {
   int (*openRead)(const char *path);                  // a file to read through with readNow (its end: <= 0); -1 = none
   int (*connectTcp)(u32 ip, u16 port, u32 ms);        // a TCP connection within ms; -1 = failed
   int (*lanes)(bool ask, lb::Report *r);              // the screen's lanes: ask = look once. 1 = r is filled, 0 = not yet, -1 = cannot; r 0 = stop
+  np::ReadMem readMem;                                // bytes of another program's memory (navpeek.h); 0 = not looked at
 };
 
 const u32 kConns = 4;
@@ -85,6 +87,7 @@ const u32 kSlogNoneMs = 60000;   // ... or not there: tried again after this
 const u32 kSniffRetryMs = 10000;  // the capture could not be opened, or broke: tried again after this
 const u32 kSniffTickMs = 20;      // the loop's sleep while listening (the kernel buffers what arrives meanwhile)
 const u32 kAaStateMs = 1000;      // nbt-aad's connection state, read this often
+const u32 kNavLines = 60;         // the phone's guidance messages: so many lines in the log each start (navpeek.h)
 const u32 kLaneMs = 1000;         // the screen is looked at this often
 const u32 kLaneWaitMs = 5000;     // ... no answer this long, or
 const u32 kLaneSlowMs = 200;      // ... kLaneSlowN looks in a row slower than this: not again until the adapter's next start
@@ -166,6 +169,10 @@ struct Adapter {
   bool laneOn, laneAsked, laneOff, laneNoted;
   u32 laneMs, laneSlow;      // when the screen was last looked at; slow looks in a row
   lb::Row laneLast, laneRow; // the last look; what is shown (two looks alike)
+  int navPid;                // nbt-aad's pid as last looked at, and that it is not the version known
+  bool navOff;
+  u32 navLines;
+  np::Facts nav;
   alignas(8) char state[2048];
   alignas(8) char line[256];
 };
@@ -743,12 +750,51 @@ inline void switchLanes(Adapter &a, bool on) {  // the menu's switch; a reader g
   logText(a, on ? "adapter: lanes from the screen: switched on in the menu" : "adapter: lanes from the screen: switched off in the menu");
 }
 
+// How many turns the phone sends, and whether what is left of the route comes: a line in the log when that changes (navpeek.h).
+inline void peekNav(Adapter &a, const char *state, long n) {
+  int pid = 0;
+  for (long i = 9; i < n && (state[i] == ' ' || (state[i] >= '0' && state[i] <= '9')); i++) {
+    if (state[i] != ' ')
+      pid = pid * 10 + (state[i] - '0');
+    else if (pid)
+      break;
+  }
+  if (!a.os->readMem || pid <= 1 || (pid == a.navPid && a.navOff) || a.navLines >= kNavLines)
+    return;
+  np::Facts f;
+  int r = np::peek(a.os->readMem, pid, f);
+  if (r < 0 && !(pid == a.navPid && a.navOff))
+    logText(a, "adapter: the phone's messages not looked at: not nbt-aad 1.9.133, or its memory not readable");
+  a.navPid = pid;
+  a.navOff = r < 0;
+  bool same = true;
+  for (u32 i = 0; i < sizeof f; i++)
+    same = same && ((const u8 *)&f)[i] == ((const u8 *)&a.nav)[i];
+  if (r <= 0 || same)
+    return;
+  a.nav = f;
+  a.navLines++;
+  Line l = lstart(a, "adapter: the phone's messages: turns ");
+  lnum(l, f.steps);
+  lput(l, " kinds");
+  for (u32 i = 0; i < 3 && i < f.steps; i++)
+    lput(l, " "), lnum(l, f.kind[i]);
+  lput(l, ", roads "), lnum(l, f.stepRoads);
+  lput(l, ", places "), lnum(l, f.places);
+  lput(l, "; to the end "), lnum(l, f.left);
+  lput(l, f.leftM ? " metres" : " no metres");
+  lput(l, f.leftS ? " seconds" : " no seconds");
+  lput(l, f.eta ? " clock" : " no clock");
+  lput(l, f.old ? "; the older form too" : "");
+  lend(a, l);
+}
+
 // Android Auto connected, as nbt-aad tells its own iDrive app (no file: nbt-aad not running).
 inline void pollAaState(Adapter &a, u32 now) {
   if (!a.aaStatePath || !a.os->readSmall || (int)(now - a.aaNextRead) < 0)
     return;
   a.aaNextRead = now + kAaStateMs;
-  alignas(8) char b[16];
+  alignas(8) char b[32];
   long n = a.os->readSmall(a.aaStatePath, b, sizeof b);
   const char *c = "connected";
   bool on = n >= 9;
@@ -760,6 +806,8 @@ inline void pollAaState(Adapter &a, u32 now) {
   if (on && !a.aaOn)
     readPhone(a);
   a.aaOn = on;
+  if (on)
+    peekNav(a, b, n);
   bool lanesOn = a.laneOnPath && a.os->readSmall(a.laneOnPath, b, sizeof b) >= 0;
   if (lanesOn != a.laneOn)
     switchLanes(a, lanesOn);

@@ -32,8 +32,8 @@ static void at(double x, double y, double crs, double lat0, double lon0) {  // m
 static int avgText() {  // the average in the warning's text, -1 none
   g_now = now;
   warnPick(st, in);
-  const char *p = strstr(g_w.text, "평균 ");
-  return p ? atoi(p + 7) : -1;
+  const char *p = strstr(g_w.text, "\uE002 ");  // its icon
+  return p ? atoi(p + 4) : -1;
 }
 // a camera alone, driven to from 1200 m straight on: where its warning starts; and the drive's average with a slower second half
 static int cameras() {

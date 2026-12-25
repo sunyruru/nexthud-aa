@@ -11,6 +11,7 @@
 #include "adapter.h"
 #include <stdio.h>
 #include <string.h>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -315,6 +316,56 @@ int main() {
     CHECK(ad.aaOn);
     aa::pollAaState(ad, 1001);
     CHECK(!ad.aaOn && !aa::active(ad, 100000));
+  }
+  {  // the phone's messages in nbt-aad's memory (navpeek.h): counted, no name in the log; nothing from a program not known
+    struct M {
+      static std::vector<unsigned char> &at(unsigned a) { static std::map<unsigned, std::vector<unsigned char> > m; return m[a]; }
+      static std::string &log() { static std::string s; return s; }
+      static long read(int pid, unsigned a, void *b, unsigned n) {
+        std::vector<unsigned char> &v = at(a);
+        if (pid != 1234 || v.size() < n) return -1;
+        memcpy(b, &v[0], n);
+        return (long)n;
+      }
+      static long state(const char *, char *b, unsigned cap) {
+        const char t[] = "connected       1234 0 0";
+        unsigned n = 0;
+        for (; t[n] && n < cap; n++) b[n] = t[n];
+        return (long)n;
+      }
+      static void line(const char *s) { log() += s, log() += '\n'; }
+    };
+    const unsigned char nav[] = { 0x0A, 0x0F, 0x0A, 0x02, 0x08, 0x08, 0x12, 0x09, 0x0A, 0x07, 'S', 'e', 'c', 'r', 'e', 't', '1',  // a turn (8) with a road
+                                  0x0A, 0x04, 0x0A, 0x02, 0x08, 0x07, 0x12, 0x02, 0x0A, 0x00 };                                  // a turn (7); a place
+    const unsigned char pos[] = { 0x0A, 0x06, 0x0A, 0x02, 0x08, 0x64, 0x10, 0x05, 0x12, 0x09, 0x0A, 0x03, 0x08, 0xE8, 0x07, 0x18, 0x90, 0x03, 0x20 };
+    np::Facts f = {};
+    np::readState(f, nav, sizeof nav);
+    CHECK(f.steps == 2 && f.kind[0] == 8 && f.kind[1] == 7 && f.stepRoads == 1 && f.places == 1);
+    f = np::Facts();
+    np::readPosition(f, pos, sizeof pos - 1);  // its last length says one byte more than there is: that destination is not read
+    CHECK(f.left == 0);
+    f = np::Facts();
+    std::vector<unsigned char> whole(pos, pos + sizeof pos - 1);
+    whole[9] = 8;
+    np::readPosition(f, &whole[0], (unsigned)whole.size());
+    CHECK(f.left == 1 && f.leftM && f.leftS && !f.eta);
+    for (unsigned cut = 0; cut < sizeof nav; cut++) {  // any piece of a message: no reading past it
+      std::vector<unsigned char> part(nav, nav + cut);
+      part.push_back(0xFF);
+      np::Facts g = {};
+      np::readState(g, &part[0], (unsigned)part.size());
+      np::readPosition(g, &part[0], (unsigned)part.size());
+      CHECK(g.steps <= 2);
+    }
+    static aa::Adapter ad;
+    static aa::Os os = {};
+    os.readSmall = M::state, os.readMem = M::read, os.logLine = M::line;
+    aa::init(ad, &os, "unused");
+    ad.aaStatePath = "state";
+    M::at(np::kCode).assign(np::kCodeN, 1);
+    aa::pollAaState(ad, 1);
+    aa::pollAaState(ad, 1001);
+    CHECK(ad.navOff && M::log().find("not looked at") != std::string::npos && M::log().find("not looked at") == M::log().rfind("not looked at"));
   }
   {  // the phone's music from nbt-aad's record into NEXTHUD's song=, artist=, play=
     nh::Media m = {};

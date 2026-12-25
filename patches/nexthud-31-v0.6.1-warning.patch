@@ -1,0 +1,238 @@
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -127,7 +127,6 @@
+       <raAction id="1093"/>
+       <raAction id="1143"/>
+       <hmiAction id="1154" target="1153"/>
+-      <hmiAction id="1354" target="1356"/>
+       <raAction id="1145"/>
+       <raAction id="1146"/>
+       <raAction id="1147"/>
+@@ -761,7 +760,7 @@
+           <button action="701" id="901" model="832" text=""/>
+           <button action="952" id="1116" model="954" text=""/>
+           <button action="1000" id="1014" model="1020" text=""/>
+-          <button action="1354" id="1355" model="1352" text=""/>
++          <button action="801" id="903" model="834" text=""/>
+           <checkbox action="419" id="422" model="420" text="" textModel="421"/>
+           <button action="1240" id="1247" model="1245" text=""/>
+         </components>
+@@ -924,12 +923,6 @@
+           <checkbox action="1370" id="1386" model="1374" text="" textModel="1392"/>
+         </components>
+       </hmiState>
+-      <hmiState id="1356" text="Warnings" textModel="1353">
+-        <components>
+-          <button action="801" id="903" model="834" text=""/>
+-          <button action="1154" id="1167" model="1156" text=""/>
+-        </components>
+-      </hmiState>
+     </hmiStates>
+   </pluginApp>
+ </pluginApps>
+--- a/plugin/boot.sh
++++ b/plugin/boot.sh
+@@ -371,7 +371,8 @@ if [ -z "$SKIPLOG" ] && { [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; }; then
+         }
+         # nexthud-aa: a program of the head unit crashed (a new core or watchdog report): 21 s later the unit restarted (2026-12-25), so
+         # its system log and ours go to the stick at once. The lines that may hold the Wi-Fi password are left out
+-        crashes() { ls -l /var/dump/ /var/dumps/ /fs/sda1/dump/ 2>/dev/null | grep -e '\.core' -e wd_err; }
++        # by size and name: ls writes another date for the same file once the clock was set back
++        crashes() { ls -l /var/dump/ /var/dumps/ /fs/sda1/dump/ 2>/dev/null | grep -e '\.core' -e wd_err | while read -r p n u g s m d t f; do echo "|$s $f|"; done; }
+         crashed() {  # is there one that was not there before?
+           now=$(crashes); new=; oifs=$IFS; IFS='
+ '
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -748,7 +748,7 @@ int unitText(const Font &f, int x, int y, const char *s, Rgb c, int k = 256, boo
+   snprintf(un, (u32)len + 1, "%s", s + at);
+   const Font &fu = kUn[k == 256];
+   const Glyph *g1 = glyph(f, '1');  // its foot is flat: an 8's hangs a row lower
+-  int w = put(x, y, fig, c, k) + 2;
++  int w = put(x, y, fig, c, k) + 1;
+   w += draw ? text(fu, x + w, y + (((g1 ? g1->y + (int)g1->h : 0) * k + 128) >> 8), un, unitCol(c)) : textWidth(fu, un);
+   return s[at + len] ? w + unitText(f, x + w, y, s + at + len, c, k, draw) : w;
+ }  // nexthud-aa: the distance's figures, a part of kBig
+@@ -928,7 +928,8 @@ alignas(8) u32 g_songUntil = 0, g_songKey = 0;
+ alignas(8) static Rgb g_itCol[kItN + 3];
+ alignas(8) const Rgb kDrive = { 240, 240, 240 };  // nexthud-aa: the time and the distance driven, the song, the road's name under a warning (were dimmer: hard to read in the car)
+ // nexthud-aa: an item of several cells: "\x02", then words and figures by spaces, two spaces a gap; 3 pale blue, 4 amber, 5 as usual;
+-// what stands between two 6 goes first when the line is too narrow, between two 7 next. A value that never came: its cell not there.
++// what stands between two 6 goes first when the line is too narrow, between two 7 next. A value that never came: its cell not there;
++// nor an altitude or an oil temperature of 0: the car says that while it does not know it
+ // The place, the altitude (by 10 m) and the range (amber on the reserve); the temperatures outside (from 3 degrees down a snowflake),
+ // of the oil (blue under 70: warming up) and of the coolant
+ bool cellItem(char *d, int cap, int it, const char *place) {
+@@ -943,14 +944,14 @@ bool cellItem(char *d, int cap, int it, const char *place) {
+       }
+     if (place)
+       n += snprintf(d + n, (u32)(cap - n), "\x07%s  \x07", place);
+-    if (v[0] != none)
++    if (v[0] != none && v[0])
+       n += snprintf(d + n, (u32)(cap - n), "\x06\uE00C %dm  \x06", (v[0] + (v[0] < 0 ? -5 : 5)) / 10 * 10);
+     if (v[1] != none)
+       n += snprintf(d + n, (u32)(cap - n), "%s\uE009 %dkm\x05", v[2] == 1 ? "\x04" : "", v[1]);
+   } else {
+     if (v[3] != none)
+       n += snprintf(d + n, (u32)(cap - n), "\x06%s %d°C  \x05\x06", v[3] <= 30 ? "\x03\uE008" : "\uE007", (v[3] + (v[3] < 0 ? -5 : 5)) / 10);
+-    if (v[4] != none)
++    if (v[4] != none && v[4])
+       n += snprintf(d + n, (u32)(cap - n), "%s\uE00A %d°C  \x05", v[4] < 70 ? "\x03" : "", v[4]);
+     if (v[5] != none)
+       n += snprintf(d + n, (u32)(cap - n), "\uE00B %d°C", v[5]);
+@@ -2349,7 +2350,7 @@ bool hasWord(const char *s, const char *w) {
+       return true;
+   return false;
+ }
+-void warnForms(int lim, int kind, int dist, bool end = false) {  // kind 0 a camera, 1 a section, 2 a protected zone; dist -1 not known
++void warnForms(int lim, int kind, int dist, bool end = false) {  // the metres by 10; kind 0 a camera, 1 a section, 2 a protected zone; dist -1 not known
+   const char *ic = kind == 1 ? "\uE001 구간" : kind == 2 ? "\uE001 보호" : "\uE001";
+   alignas(8) char d[24];
+   if (dist >= 10000)
+@@ -2357,7 +2358,7 @@ void warnForms(int lim, int kind, int dist, bool end = false) {  // kind 0 a cam
+   else if (dist >= 1000)
+     snprintf(d, sizeof d, "%d.%dkm", dist / 1000, dist / 100 % 10);
+   else if (dist > 0)
+-    snprintf(d, sizeof d, "%dm", end ? dist / 10 * 10 : dist);
++    snprintf(d, sizeof d, "%dm", dist < 10 ? 10 : dist / 10 * 10);
+   else if (kind == 1 || lim > 0)  // the car's own HUD has the limit
+     d[0] = 0;
+   else
+@@ -2445,20 +2446,68 @@ void warnDistStep(const State &st, u32 now) {
+ // lasts: "과속주의 450m", "30km/h 구간 100m", red over the limit, else amber; the first form that fits. false: no warning
+ bool warnOn() { return g_w.on; }
+ const char *warnText(int cw);
++// nexthud-aa: the warning's text with its figures in places of their own, so nothing moves while they change: each digit in the widest
++// one's cell, each value in the widest place it can need (a section's two in turn: the same place for both); returns its width
++int warnDraw(int x, int y, const char *s, Rgb c, bool draw = true) {
++  alignas(8) char t[64];
++  int cell = 0, w = 0;
++  for (alignas(8) char d[2] = { '0', 0 }; d[0] <= '9'; d[0]++) {
++    int dw = textWidth(kSmall, d);
++    cell = dw > cell ? dw : cell;
++  }
++  const int km = 2 * cell + textWidth(kSmall, ".") + 1 + textWidth(kUn[1], "km"), m = 3 * cell + 1 + textWidth(kUn[1], "m"), far = km > m ? km : m;
++  const bool mean = hasWord(s, "\uE002"), inTurn = mean != hasWord(s, "\uE003") && g_own.section && g_own.secMs >= 5000;
++  while (*s) {
++    int n = 0;
++    while (*s && *s != ' ' && n < (int)sizeof t - 1)
++      t[n++] = *s++;
++    t[n] = 0;
++    const bool speed = n > 4 && startsWith(t + n - 4, "km/h");
++    if (t[0] >= '0' && t[0] <= '9' && (speed || t[n - 1] == 'm')) {
++      int kmh = (g_own.secLim >= 100 || (speed && n > 6) ? 3 : 2) * cell + 1 + textWidth(kUn[1], "km/h");
++      int place = inTurn ? (kmh > far ? kmh : far) : speed ? kmh : far;
++      for (int i = 0, px = x + w; draw && t[i]; i++) {
++        alignas(8) char d[2] = { t[i], 0 };
++        int dw = textWidth(kSmall, d);
++        if (t[i] == '.') {
++          px += text(kSmall, px, y, d, c);
++          continue;
++        }
++        if (!(t[i + 1] == '.' || (t[i + 1] >= '0' && t[i + 1] <= '9'))) {  // the last one, with the unit
++          unitText(kSmall, px + (cell - dw) / 2, y, t + i, c);
++          break;
++        }
++        text(kSmall, px + (cell - dw) / 2, y, d, c);
++        px += cell;
++      }
++      w += place;
++    } else {
++      int tw = draw ? text(kSmall, x + w, y, t, c) : textWidth(kSmall, t);
++      if (inTurn && (hasWord(t, "\uE002") || hasWord(t, "\uE003"))) {
++        int a = textWidth(kSmall, "\uE002"), b = textWidth(kSmall, "\uE003");
++        tw = a > b ? a : b;
++      }
++      w += tw;
++    }
++    for (; *s == ' '; s++)
++      w += textWidth(kSmall, " ");
++  }
++  return w;
++}
+ bool warnLine(int x, int w, int y) {
+   if (!g_w.on || !g_w.text[0])
+     return false;
+   const char *t = warnText(w);
+-  int tw = unitText(kSmall, 0, 0, t, kRed, 256, false);  // nexthud-aa: its unit small; too long for it: as before, scrolling
++  int tw = warnDraw(0, 0, t, kRed, false);  // nexthud-aa: its unit small; too long for it: as before, scrolling
+   if (tw <= w)
+-    unitText(kSmall, x + (w - tw) / 2, y, t, g_w.red ? kRed : kAmber);
++    warnDraw(x + (w - tw) / 2, y, t, g_w.red ? kRed : kAmber);
+   else
+     textCentre(kSmall, x + w / 2, y, t, g_w.red ? kRed : kAmber, w);
+   return true;
+ }
+ // the warning's text for a line cw px wide: the long form when it fits, else the short one
+ const char *warnText(int cw) {
+-  if (!g_w.shortT[0] || textWidth(kSmall, g_w.text) <= cw)
++  if (!g_w.shortT[0] || warnDraw(0, 0, g_w.text, kRed, false) <= cw)
+     return g_w.text;
+   return g_w.shortT;
+ }
+@@ -3779,10 +3828,12 @@ void screenCards(const State &st, const Info &in, u32 now) {
+     Rgb c2 = g_w.on && g_w.text[0] ? (g_w.red ? kRed : kAmber) : warm;
+     if (t2[0]) {
+       if (junction)
+-        if (unitText(kSmall, 0, 0, t2, c2, 256, false) <= kMcL - 26)
+-          unitText(kSmall, 20, 25, t2, c2);
++        if (warnDraw(0, 0, t2, c2, false) <= kMcL - 26)
++          warnDraw(20, 25, t2, c2);
+         else
+           textFit(kSmall, 20, 25, t2, c2, kMcL - 26);  // v3.60: x 20 (the turn signal's bar at the edge, now inside the HUD's sight)
++      else if (int tw = g_w.on && g_w.text[0] ? warnDraw(0, 0, t2, c2, false) : 999; tw <= 240)  // nexthud-aa
++        warnDraw(W / 2 - tw / 2, 25, t2, c2);
+       else
+         textCentre(kSmall, W / 2, 25, t2, c2, 240);
+     }
+@@ -3982,9 +4033,9 @@ void screenCards(const State &st, const Info &in, u32 now) {
+     dx = 256 - nw;
+   } else {
+     int w = textWidth(kBig, num) * kBk >> 8, uw = textWidth(kUn[2], unitName(st.units)) + 1;
+-    dx = 256 - w - uw - 2;  // right (the speed and the gear left need the room); v3.35: ends at x 256 (its unit was cut off)
++    dx = 256 - w - uw - 1;  // right (the speed and the gear left need the room); v3.35: ends at x 256 (its unit was cut off)
+     textSmall(kBig, dx, 134 - ((footOf(kBig) * kBk + 128) >> 8), num, kWhite, kBk, kBs);  // v3.35: 7 rows up (its foot was cut off)
+-    text(kUn[2], dx + w + 3, 134, unitName(st.units), unitCol(kWhite));
++    text(kUn[2], dx + w + 2, 134, unitName(st.units), unitCol(kWhite));
+   }
+   // v3.35 (the driver: "the guidance and the turn signal overlap"): in the cards theme the turn signal's arrows sit in the bottom band,
+   // between the gear and the distance, clear of the maneuver's words and the map card (the screen's own side arrows are left out)
+@@ -4725,7 +4776,7 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+   int room = kRR - kRL - 59 - (textWidth(kBig, num) * kBk >> 8) - textWidth(kSmall, unitName(unitsShown));
+   bool exitOn = dirOn && isExit(st);
+   if (exitOn && g_w.on && g_w.text[0])  // no room for the warning with its distance beside it: the arrow (a section's two in turn: always)
+-    exitOn = !hasWord(g_w.text, "\uE002") && textWidth(kSmall, warnText(room)) <= room && (hasWord(warnText(room), "m") || !hasWord(warnText(room + 24), "m"));
++    exitOn = !hasWord(g_w.text, "\uE002") && warnDraw(0, 0, warnText(room), kRed, false) <= room && (hasWord(warnText(room), "m") || !hasWord(warnText(room + 24), "m"));
+   const int kDR = kRL + 16, kDL = exitOn ? kRL + 46 : dirOn ? kRL + 22 : kRL;
+   g_dR = kDR, g_dL = kRL + 22;
+   const Glyph *g8 = glyph(kBig, '8');
+@@ -4747,7 +4798,7 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+       uw = dotText(kDL + w + 1, foot - 14, unitName(unitsShown), 2, unitCol(kWhite), unitCol(kWhite));
+     } else {
+     w = textSmall(kBig, kDL, yN, num, kWhite, kBk, kBs);
+-    uw = text(kUn[2], kDL + w + 3, foot, unitName(unitsShown), unitCol(kWhite));
++    uw = text(kUn[2], kDL + w + 2, foot, unitName(unitsShown), unitCol(kWhite));
+     }
+   }
+   if (nextOn && two)
+@@ -4775,9 +4826,9 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+   g_arrowCol = g_w.on && g_w.red && ((now / 300) & 1) ? kRed : g_cyber ? kCyan : accent();
+   if (g_w.on && g_w.text[0]) {
+     const char *wt = warnText(cw);  // v1.1 beta: the short form where the long one does not fit
+-    int lw = unitText(kSmall, 0, 0, wt, kRed, 256, false);
++    int lw = warnDraw(0, 0, wt, kRed, false);
+     if (lw <= cw)
+-      unitText(kSmall, kRR - lw, yR, wt, g_w.red ? kRed : kAmber);
++      warnDraw(kRR - lw, yR, wt, g_w.red ? kRed : kAmber);
+     else
+       textFit(kSmall, kRR - cw, yR, wt, g_w.red ? kRed : kAmber, cw);
+     g_nameY = arrT ? 0 : yR + 21, g_nameR = g_gauge == 1 ? kRR - 26 : kRR;  // nexthud-aa: the road's name stays (roadName)
+@@ -6395,7 +6446,7 @@ void run() {
+       in.mtvBottom = cfgNum("nexthud_mtv_gauge", 0, 2) == 1;  // v1.3 beta
+       fontSet(cfgNum("nexthud_font", 0, 8));  // nexthud-aa: the chosen font (nexthudfonts.h)
+       g_mtvBottom = in.mtvBottom != 0;
+-      in.nearMode = (u8)cfgNum("nexthud_near", 0, 2);  // v1.1 beta  // v2.9: the gear row on 0 off, 1 top, 2 bottom; v3.3: 3 a column left
++      in.nearMode = 0;  // nexthud-aa: always automatic, no menu row: "off" only did what "in R only" does  // v2.9: the gear row on 0 off, 1 top, 2 bottom; v3.3: 3 a column left
+       in.theme = (u8)cfgNum("nexthud_theme", 0, 9);  // v3.36: 7 the close-up (the basic theme with the car brought close)
+       if (in.theme == 9)
+         in.side = in.rear = false;  // nexthud-aa: the dot theme's own scene

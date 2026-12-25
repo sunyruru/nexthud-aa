@@ -379,7 +379,7 @@ def sc_adapter_stall(make, rnd):
 # ---- 넓게 흔들기: 폰은 계속 안내 중(남은 시간 45초 아래, nbt-aad 가 보여 주는 조건)이고, 설정과 차 상태와 신호를 마구 바꾼다.
 # 어느 순간이든 "지금 화면이 어때야 하나"를 알고 있으므로, 바뀐 뒤 충분히 지났는데 다르면 버그로 적는다.
 TUNE = dict(nexthud_theme=(0, 1, 9, 8, 7), nexthud_neon_style=(0, 1, 2, 3, 4), nexthud_route_style=(5, 1, 6, 7, 9), nexthud_gear_line=(2, 3, 0), nexthud_font=(0, 4, 5, 2, 3, 6, 7, 8),
-            nexthud_road_color=(0, 1, 2, 3, 4, 5, 6), nexthud_near=(0, 1), nexthud_mtv_gauge=(0, 1), nexthud_greet=(0, 1, 5, 7), nexthud_speed_src=(0, 1, 2))
+            nexthud_road_color=(0, 1, 2, 3, 4, 5, 6), nexthud_mtv_gauge=(0, 1), nexthud_greet=(0, 1, 5, 7), nexthud_speed_src=(0, 1, 2))
 # nexthud_song_once 는 0.5.2 까지, nexthud_no_song_once 는 0.5.3 부터: 없는 쪽은 아무 일도 하지 않는다
 FLIP = ('nexthud_no_intro', 'nexthud_no_song', 'nexthud_song_once', 'nexthud_no_song_once', 'nexthud_no_turn_rear', 'nexthud_no_learn')
 LINE = ('nexthud_line_date', 'nexthud_line_time', 'nexthud_line_song', 'nexthud_line_range', 'nexthud_rline_street', 'nexthud_rline_rem', 'nexthud_rline_song')

@@ -46,13 +46,15 @@
 | E 홀로그램 | 차 뒤로 M 컬러(하늘, 보라, 빨강) 빛의 물결이 흐르고, 화살표는 유리판 모양 |
 | 클로즈업 | 기본 테마와 같은 색과 빛. 어두운 채로 다가와서 불이 켜짐([front-car.md](front-car.md)) |
 | 유턴, 회전교차로 | 속을 꽉 채움. 원본은 속이 비치는 유리([arrow-seams.md](arrow-seams.md)) |
-| "보호", "구간" | 카메라 아이콘 밖에 거리와 같은 크기로([units-and-info.md](units-and-info.md)) |
+| "보호", "구간" | 카메라 아이콘 밖에 거리와 같은 크기로. 구간단속의 평균속도는 속도계, 끝까지 거리는 체크 깃발 아이콘([units-and-info.md](units-and-info.md)) |
 | 정보 글자 | 온도, 지역, 고도, 주행 가능 거리, 주행시간·거리, 노래, 경고 때의 도로 이름이 모두 흰색([units-and-info.md](units-and-info.md)) |
 | 카드형 화살표 | 은은한 그라데이션과 완만한 음영([cards.md](cards.md)) |
 | 작은 기호 | 화살표와 핀의 삐죽한 점을 없애고 눈송이, 오일, 냉각수, 자동차 아이콘을 다시 그림. 시계도 흰색이고 자동차와 떨어져 있음([arrow-seams.md](arrow-seams.md)) |
 | 깜빡이 때의 뒷모습 | 오른쪽 반은 왼쪽 반을 뒤집은 것. 원본은 오른쪽 선이 끊기고 램프가 달랐음 |
 
 패치는 [`nexthud-26-v0.6.0-review.patch`와 `nexthud-30-v0.6.0-symbols.patch`](../../patches/README.md).
+
+0.6.1에 들어가는 것: 단위를 약 20% 좁게, 경고 글의 자리를 고정하고 카메라 거리를 10 m씩([section-average.md](section-average.md)), "거리 경고" 메뉴를 없앰, 0인 고도와 오일 온도를 그리지 않음.
 
 ## M TrackView, 주행 모드, 숫자 폰트
 

@@ -43,6 +43,7 @@ int getpid(void);
 int setenv(const char *, const char *, int);
 unsigned alarm(unsigned);
 int ioctl(int, int, ...);
+long lseek(int, long, int);
 struct aa_timespec {
   long sec, nsec;
 };
@@ -514,6 +515,25 @@ long readSmall(const char *path, char *b, u32 cap) {
   return r;
 }
 
+long readMem(int pid, u32 at, void *b, u32 n) {  // read only; the program goes on meanwhile
+  alignas(8) char p[32] = "/proc/";
+  alignas(8) char d[12];
+  u32 k = 6, m = 0;
+  for (u32 v = (u32)pid; v && m < sizeof d; v /= 10)
+    d[m++] = (char)('0' + v % 10);
+  while (m)
+    p[k++] = d[--m];
+  p[k++] = '/', p[k++] = 'a', p[k++] = 's', p[k] = 0;
+  if (at > 0x7fffffffu)
+    return -1;
+  int fd = open(p, kORdonly);
+  if (fd < 0)
+    return -1;
+  long r = lseek(fd, (long)at, 0) == (long)at ? read(fd, b, n) : -1;
+  close(fd);
+  return r;
+}
+
 // ---- the lanes off the iDrive screen (lanecard.h). The reader is this library in a /bin/cat of its own: a byte on its stdin = look
 // once, the answer (lb::Report) on its stdout; stdin closed = the adapter is gone, or wants no more.
 alignas(8) int g_laneTo = -1, g_laneFrom = -1;
@@ -727,7 +747,7 @@ u16 envPort(const char *name, u16 dflt) {
 }
 
 alignas(8) const aa::Os kOs = { listenLocal, acceptConn, recvNow, sendAll, closeFd, nowMs, sleepMs, writeFile, logLine,
-                                 slogStart, readNow, sniffOpen, sniffRead, readSmall, openRead, connectTcp, lanes };
+                                 slogStart, readNow, sniffOpen, sniffRead, readSmall, openRead, connectTcp, lanes, readMem };
 alignas(8) aa::Adapter g_a;
 
 }  // namespace
