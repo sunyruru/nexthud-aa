@@ -45,14 +45,21 @@ static std::vector<std::string> digit(char c) {
   return std::vector<std::string>(d, d + 7);
 }
 // lanes: "S* S" (S on, L R left right, U V U-turn left right, two letters both; * = to take); "" = a card without the row
-static Img screen(int W, const std::string &lanes, bool swap, bool card = true) {
+static const int kGreen[6] = { 17, 73, 50, 13, 47, 33 };  // the card, its foot
+static Img screen(int W, const std::string &lanes, bool swap, bool card = true, const int *c = kGreen, bool night = false, int song = -1) {
   Img m = { W, W * 3 / 8, Bytes(W * (W * 3 / 8) * 4, 255) };
   auto s = [&](int v) { return v * W / 1440; };
-  box(m, 0, 0, m.w, m.h, 226, 232, 228);
-  for (int i = 0; i < 60; i++) { int x = rnd(m.w), y = rnd(m.h), g = rnd(2); box(m, x, y, x + rnd(120), y + rnd(50), g ? 198 : 245, g ? 224 : 240, g ? 184 : 220); }
+  if (night) box(m, 0, 0, m.w, m.h, 32, 36, 44); else box(m, 0, 0, m.w, m.h, 226, 232, 228);
+  for (int i = 0; i < 60 && night; i++) { int x = rnd(m.w), y = rnd(m.h), g = rnd(2); box(m, x, y, x + rnd(120), y + rnd(50), g ? 24 : 60, g ? 52 : 66, g ? 38 : 78); }  // parks, roads
+  for (int i = 0; i < 60 && !night; i++) { int x = rnd(m.w), y = rnd(m.h), g = rnd(2); box(m, x, y, x + rnd(120), y + rnd(50), g ? 198 : 245, g ? 224 : 240, g ? 184 : 220); }
+  if (song >= 0) {  // the song's card, as green as its cover: the cover, the title, the buttons
+    box(m, s(song), s(8), s(song + 440), s(530), 24, 80, 52);
+    box(m, s(song + 100), s(30), s(song + 340), s(270), 230, 140, 50);
+    box(m, s(song + 160), s(290), s(song + 280), s(312), 250, 250, 250);
+  }
   if (!card) return m;
-  box(m, s(90), s(9), s(377), s(lanes.empty() ? 160 : 194), 17, 73, 50);
-  box(m, s(90), s(lanes.empty() ? 125 : 150), s(377), s(lanes.empty() ? 160 : 194), 13, 47, 33);
+  box(m, s(90), s(9), s(377), s(lanes.empty() ? 160 : 194), c[0], c[1], c[2]);
+  box(m, s(90), s(lanes.empty() ? 125 : 150), s(377), s(lanes.empty() ? 160 : 194), c[3], c[4], c[5]);
   int main = lanes.empty() ? 60 : 114;
   put(m, g_arrows[2].row, false, s(107), s(main), s(38), 250, 250, 250);  // the turn's own arrow and distance
   put(m, digit('9'), false, s(158), s(main - 6), s(24), 250, 250, 250);
@@ -80,7 +87,7 @@ static std::string read(const Img &m) {
   Bytes part;
   int w = m.w / 2, h = m.h / 4;
   for (int y = 0; y < h; y++) part.insert(part.end(), m.v.begin() + y * m.w * 4, m.v.begin() + (y * m.w + w) * 4);
-  lb::Pic p = { &part[0], (unsigned)w, (unsigned)h, (unsigned)m.w, (unsigned)m.h };
+  lb::Pic p = { &part[0], (unsigned)w, (unsigned)h, (unsigned)m.w, (unsigned)m.h, 0 };
   lb::Box b;
   lb::Row r;
   r.n = 0;
@@ -96,9 +103,11 @@ static std::string read(const Img &m) {
   return o;
 }
 static std::string foot(const Img &m) {  // findNext on the whole card
-  lb::Pic p = { &m.v[0], (unsigned)m.w, (unsigned)m.h / 4, (unsigned)m.w, (unsigned)m.h }, all = { p.px, p.w, (unsigned)m.h * 3 / 8, p.sw, p.sh };
+  lb::Pic p = { &m.v[0], (unsigned)m.w, (unsigned)m.h / 4, (unsigned)m.w, (unsigned)m.h, 0 }, all = p;
   lb::Box b = { 0, 0, 0, 0 }, n;
-  if (lb::findRow(p, b) == lb::kNoCard || !lb::findNext(all, b, n)) return "none";
+  unsigned saw = lb::findRow(p, b);
+  all.h = (unsigned)m.h * 3 / 8, all.tone = p.tone;
+  if (saw == lb::kNoCard || !lb::findNext(all, b, n)) return "none";
   return std::to_string(n.y0) + "-" + std::to_string(n.y1);
 }
 static void want(const Img &m, const char *w, const char *what) {
@@ -136,6 +145,19 @@ int main(int argc, char **argv) {
       std::string a = foot(speck), b = foot(screen(W, "", swap != 0)), c = foot(screen(W, "", swap != 0, false));  // the next turn's line
       std::string x = std::to_string(150 * W / 1440) + "-" + std::to_string(194 * W / 1440), y = std::to_string(125 * W / 1440) + "-" + std::to_string(160 * W / 1440);
       if (a != x || b != y || c != "none") printf("test_lanecard: FAILED: the next turn's line at %d: %s, %s, %s\n", W, a.c_str(), b.c_str(), c.c_str()), g_fail++;
+      static const int kOther[3][6] = { { 17, 73, 50, 13, 47, 33 }, { 10, 44, 28, 7, 28, 18 }, { 12, 118, 74, 9, 78, 50 } };  // as measured, darker, lighter
+      for (int k = 0; k < 6; k++) {
+        const int *c = kOther[k % 3];
+        std::string t = "green " + std::to_string(k % 3) + (k > 2 ? " by night" : " by day");
+        want(screen(W, "S* S SR", swap != 0, true, c, k > 2), "S* S SR", t.c_str());
+        want(screen(W, "L S* R", swap != 0, true, c, k > 2, 985), "L S* R", (t + ", a green song on the right").c_str());
+        want(screen(W, "", swap != 0, false, c, k > 2, 90), "no row", (t + ", a green song on the left").c_str());
+        std::string map = read(screen(W, "S* S", swap != 0, false, c, k > 2));  // a dark park may pass for a card, never for lanes
+        if (map != "no card" && (k < 3 || map != "no row")) printf("test_lanecard: FAILED: %s, a map alone at %d: %s\n", t.c_str(), W, map.c_str()), g_fail++;
+        std::string o = foot(screen(W, "", swap != 0, true, c, k > 2));
+        if (o != y && (k < 3 || o != "none")) printf("test_lanecard: FAILED: the next turn's line, %s, at %d: %s\n", t.c_str(), W, o.c_str()), g_fail++;
+        n += 5;
+      }
       want(screen(W, "S S", swap != 0), "no row", "nothing to take");
       want(screen(W, "S* ? S", swap != 0), "unsure", "a lane it does not know");
       want(screen(W, "S* S ?", swap != 0), "unsure", "the last lane not known");

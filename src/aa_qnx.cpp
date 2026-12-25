@@ -681,7 +681,7 @@ void keepPic(const lb::Pic &p, const lb::Box &r, const char *what, u32 now) {
 // No card: a picture of 16 x 16 screen points a dot, to see why (another screen, other colours, another place). No letter can be read in it.
 void keepBlur(const lb::Pic &p, u32 now) {
   alignas(8) static u8 px[(kMaxW / 32) * (kMaxH * 3 / 128 + 1) * 4];
-  lb::Pic s = { px, p.w >> 4, p.h >> 4, 0, 0 };
+  lb::Pic s = { px, p.w >> 4, p.h >> 4, 0, 0, 0 };
   for (u32 i = 0; i < s.w * s.h * 4; i++) {
     u32 sum = 0, c = i & 3, y = lb::udiv(i >> 2, s.w), x = (i >> 2) - y * s.w;
     for (u32 k = 0; k < 256; k++)
@@ -710,13 +710,14 @@ void readLanes() {
     if (!ready)
       logErr(g_scrText, 0, "adapter: lanes from the screen: ");
     ready = true;
-    lb::Pic pic = { g_lanePic, (u32)g_scr.w >> 1, (u32)g_scr.h >> 2, (u32)g_scr.w, (u32)g_scr.h };  // where the card's top row is
-    lb::Pic card = { g_lanePic, pic.w, (u32)g_scr.h * 3 >> 3, pic.sw, pic.sh };                      // the whole card
+    lb::Pic pic = { g_lanePic, (u32)g_scr.w >> 1, (u32)g_scr.h >> 2, (u32)g_scr.w, (u32)g_scr.h, 0 };  // where the card's top row is
+    lb::Pic card = { g_lanePic, pic.w, (u32)g_scr.h * 3 >> 3, pic.sw, pic.sh, 0 };                      // the whole card
     for (u32 y = 0; y < card.h; y++)
       memcpy(g_lanePic + y * pic.w * 4, (const u8 *)g_scr.ptr + y * (u32)g_scr.stride, pic.w * 4);
     alignas(8) lb::Box row = { 0, 0, 0, 0 }, next;
     r.row.n = 0;
     r.saw = lb::findRow(pic, row);
+    card.tone = pic.tone;
     if (r.saw == lb::kUnsure)
       r.saw = lb::readRow(pic, row, r.row);
     if (ask[0] == '!')
