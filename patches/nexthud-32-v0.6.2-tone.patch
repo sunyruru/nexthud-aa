@@ -1,0 +1,31 @@
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -710,8 +710,8 @@ int textSmall(const Font &f, int x, int y, const char *s, Rgb c, int k, int step
+   }
+   return pen * k >> 8;
+ }
+-alignas(8) const Rgb kUnit = { 170, 176, 188 };  // nexthud-aa: the units, as the gear's letter
+-const int kUnitTone = 154;  // nexthud-aa: 0 .. 256
++alignas(8) const Rgb kUnit = { 170, 176, 188 };  // nexthud-aa: the gear's letter
++const int kUnitTone = 230;  // nexthud-aa: 0 .. 256
+ int unitAt(const char *s, char *num, int n) {  // where the unit starts (after the last digit); num: what comes before it
+   int at = 0;
+   for (int i = 0; s[i]; i++)
+@@ -4981,7 +4981,7 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+       }
+     }
+     if (g_theme != 1 && !g_dot)  // nexthud-aa: with lanes above their marks; else down to the road's bottom row
+-      leadCar(dm <= 300 ? turn : 0, dm, now, laneInfo ? kFloatRoadTop + 4 : g_roadBottom < 117 ? g_roadBottom : 117, (laneInfo ? 2 : 4) - (g_nameY ? 1 : 0));  // lower under the name
++      roadColour(st, true), leadCar(dm <= 300 ? turn : 0, dm, now, laneInfo ? kFloatRoadTop + 4 : g_roadBottom < 117 ? g_roadBottom : 117, (laneInfo ? 2 : 4) - (g_nameY ? 1 : 0));  // lower under the name
+     else if (turn && dm <= 300)
+       standChevrons(turn, zTurn, dm, now);
+     else
+@@ -6361,7 +6361,7 @@ void playSideEntry(u32 &seq) {
+ 
+ void run() {
+   g_log = logLine;
+-  logLine("nexthud: NEXTHUD loop start (G30-NEXTHUD v1.4 beta)");
++  logLine("nexthud: nexthud-aa loop start");
+   if (!clockInit()) {
+     logLine("nexthud: no clock_gettime: not started");
+     return;

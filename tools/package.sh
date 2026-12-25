@@ -59,7 +59,8 @@ cp $N/CarPlayMenu.manifest $N/libcpprobe.so $N/libcpreboot.so $N/restart.sh $N/u
 cp $N/libCarPlayMenu-hud.so $P/libCarPlayMenu.so
 echo 1 > $P/hud_only
 cp out/qnx/libnexthud-aa.so plugin/nbt-env.sh $P/
-echo "nexthud-aa $(git -c safe.directory='*' describe --tags --always 2>/dev/null | sed 's/^v//')$(git -c safe.directory='*' diff --quiet HEAD 2>/dev/null || echo '+changes'), NEXTHUD $(git -C "$NEXTHUD" rev-parse --short "$NEXTHUD_REV") ($(cat $N/version))$(ls patches/nexthud-*.patch > /dev/null 2>&1 && echo " + $(cd patches && echo nexthud-*.patch)")" > $P/nexthud-aa.version
+echo "nexthud-aa $(git -c safe.directory='*' describe --tags --always 2>/dev/null | sed 's/^v//')$(git -c safe.directory='*' diff --quiet HEAD 2>/dev/null || echo '+changes'), NEXTHUD $(git -C "$NEXTHUD" rev-parse --short "$NEXTHUD_REV")" > $P/nexthud-aa.version
+cut -d, -f1 $P/nexthud-aa.version > $P/version  # what NEXTHUD's scripts write in their logs: our version, not the original's
 cp NOTICE $P/NOTICE-nexthud-aa
 cp LICENSE $P/LICENSE
 # the head unit's factory root login as NEXTHUD's own installer has it (carplay-advanced.sh SSH_PASSWORD; it logs in with it the
@@ -228,7 +229,7 @@ for t in $T; do [ "$(cat $B/$t.rc)" = 0 ] || { cat $B/$t.log; echo "$t FAILED"; 
 
 {
   echo "nexthud-aa package ($(git -c safe.directory="*" describe --tags --always 2>/dev/null)$(git -c safe.directory="*" diff --quiet HEAD 2>/dev/null || echo ', uncommitted changes'))"
-  echo "NEXTHUD $FULL_REV ($(cat $P/version))"
+  echo "NEXTHUD $FULL_REV ($(cat $N/version)) + $(cd patches && echo nexthud-*.patch)"
   echo "built with $(clang --version | head -1)"
   echo
   (cd $P && ls -l | tail -n +2)

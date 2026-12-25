@@ -19,8 +19,13 @@ alignas(8) const RoadCol kRoadCol[6] = {
 };
 inline bool roadColOn() { return (g_theme == 0 || g_theme == 7) && !g_dot && g_roadCol && g_routeArrow != 2; }  // not the cards: their pictures have their own colours
 inline Rgb roadAcc(Rgb c) { return roadColOn() ? kRoadCol[g_roadCol - 1].acc : c; }
-void roadColour(const State &st) {  // the rows from the horizon to the road's bottom, before the gauges and the next guidance are drawn
-  if (!roadColOn())
+// the rows from the horizon to the road's bottom, before the gauges and the next guidance are drawn; early: before the car driving ahead,
+// whose stripes keep their own colours: this picture's later call then does nothing
+void roadColour(const State &st, bool early = false) {
+  alignas(8) static bool done = false;
+  bool was = done;
+  done = early;
+  if ((was && !early) || !roadColOn())
     return;
   const RoadCol &rc = kRoadCol[g_roadCol - 1];
   alignas(8) static u16 inv[256];  // 65535 / v

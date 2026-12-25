@@ -61,7 +61,7 @@ void sportPanelAA(u32 now) {
     bool lb = g_unit[0] == 2;
     snprintf(t, sizeof t, "%d", mtvUnit(tq, lb));
     spText(kNum, lx, ly + 5, t, kWhite, 224, 34);
-    spText(kNum, lx, ly + 18, lb ? "lb-ft" : "Nm", kUnit, 128, 26);
+    spText(kNum, lx, ly + 18, lb ? "lb-ft" : "Nm", unitCol(kWhite), 128, 26);
   }
   int rr = rr2(g_rpmShown);
   spRing(rx, ly, r, rr * 480 / 7000, g_rpmPeak >= 7000 ? 29 : g_rpmPeak * 30 / 7000, shift, lv);
@@ -82,7 +82,7 @@ void sportPanelAA(u32 now) {
   }
   snprintf(t, sizeof t, "%d", g_rpmShown);
   spText(kMid, W / 2, 116, g_rpm >= 0 ? t : "-", shift ? gMix(Rgb{ 0, 0, 0 }, red, lv) : kWhite, 218, 92);
-  spText(kNum, W / 2, 131, "rpm", kUnit, 136, 60);
+  spText(kNum, W / 2, 131, "rpm", unitCol(kWhite), 136, 60);
   int half = 46, lit = rr * half / 7000;
   for (int x = -half; x <= half; x++) {
     int d = x < 0 ? -x : x;

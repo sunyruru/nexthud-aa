@@ -165,7 +165,7 @@ void leadCar(int turn, int dm, u32 now, int bottom, int n) {
       f = f < 128 ? f : 255 - f;  // the light runs up to the car
       u32 a = (u32)((250 - (190 * v >> 8)) * (200 + f * 56 / 127) >> 8);
       for (int x = 7; x < 270; x++)
-        if (g_layer[y * W + x] && g_hud[(y * W + x) * 4] < 100)  // the lanes' arrows stay on top
+        if (const u8 *p = g_layer[y * W + x] ? g_hud + (y * W + x) * 4 : nullptr; p && p[0] < 100 && p[1] < 100 && p[2] < 100)  // the lanes' arrows, in any road colour, stay on top
           blend256(x, y, over ? red : cols[s], a * g_layer[y * W + x] >> 4);
     }
   }

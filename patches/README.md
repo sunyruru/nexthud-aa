@@ -37,6 +37,7 @@
 | `nexthud-29-v0.5.3-defaults.patch` | 0.5.3. 설정의 처음 값과 순서([units-and-info.md](../docs/design/units-and-info.md) "처음 값"): 기어 표시 세로, 화면 정보의 줄, "노래는 바뀔 때만 5초" 켬(`nexthud_no_song_once`). 고르는 메뉴는 처음 값이 맨 위. 노래가 나오는 5초 동안 그 줄에 노래만(이슈 14), 노래를 윗줄에 두고 기어가 가로여도 새 노래가 나옴(이슈 12) | 새 처음 값이 이슈 14의 조건이라 함께 고침 |
 | `nexthud-30-v0.6.0-symbols.patch` | 0.6.0(0.6.1로 배포). 정보 글자를 흰색으로([units-and-info.md](../docs/design/units-and-info.md)). 겹친 조각을 진짜 한 도형으로 합침(`g_layerPts`), 작은 화살표와 도착 핀을 한 덩어리로, 시계 아이콘의 하늘색 덧칠을 없앰, 유턴과 회전교차로의 속을 채움, "보호"와 "구간"을 카메라 아이콘 밖에 크게, 구간의 평균속도와 끝까지 거리를 아이콘으로([arrow-seams.md](../docs/design/arrow-seams.md)). `src/nexthudcard.h`가 이 패치의 `ringBand`를 쓰므로 함께 있어야 함 |
 | `nexthud-31-v0.6.1-warning.patch` | 0.6.1. 과속 경고와 구간단속 글의 자리를 고정(`warnDraw`), 카메라 거리를 10 m씩([section-average.md](../docs/design/section-average.md)). "거리 경고" 메뉴를 없애고 늘 자동, "과속 경고"를 첫 화면으로(이슈 13). 0인 고도와 오일 온도를 그리지 않음(이슈 16). 옛 덤프를 새것으로 보던 것(이슈 8). 단위와 숫자 사이를 1 px 좁힘 |
+| `nexthud-32-v0.6.2-tone.patch` | 0.6.2(작업 중). 단위의 톤 60% → 90%([units-and-info.md](../docs/design/units-and-info.md)). 앞차를 그리기 전에 길 색을 바꿔 세 줄무늬가 M 색으로 남음([road-color.md](../docs/design/road-color.md)). 시작할 때 적는 기록에서 원본 버전 글자를 뺌. |
 
 `later/` (적용하지 않음):
 

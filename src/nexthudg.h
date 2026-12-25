@@ -123,7 +123,7 @@ void gSport(u32 now) {  // on the sport screen; the last minute's most beside it
   for (int i = 0; ok && i < 2; i++) {
     const int c = i ? cx + r + 32 : cx - r - 32, lk = 200, *m = g_gTop + i * 2;
     const char *n = i ? "앞뒤" : "좌우";
-    textSmall(kSmall, c - (textWidth(kSmall, n) * lk >> 9), 40 - (footOf(kSmall) * lk >> 8), n, kUnit, lk, 65536 / lk);
+    textSmall(kSmall, c - (textWidth(kSmall, n) * lk >> 9), 40 - (footOf(kSmall) * lk >> 8), n, unitCol(kWhite), lk, 65536 / lk);
     gFigure(c + (textWidth(kNum, "0.0") >> 1), 62, m[0] > m[1] ? m[0] : m[1], kWhite, 256, true);
   }
 }
@@ -169,7 +169,7 @@ void gTrack(u32 now, const State *t) {
   for (int i = 0; ok && i < 2; i++) {
     int f = i ? 132 : foot;
     diskBlend((x + 4) * 8, (f - 7) * 8, 17, 0, kWhite, 256);
-    textSmall(kSmall, x + 13, f - (footOf(kSmall) * lk >> 8), i ? "앞뒤" : "좌우", kUnit, lk, 65536 / lk);
+    textSmall(kSmall, x + 13, f - (footOf(kSmall) * lk >> 8), i ? "앞뒤" : "좌우", unitCol(kWhite), lk, 65536 / lk);
     const int *m = g_gTop + i * 2;
     gFigure(x + 54, f, m[0] > m[1] ? m[0] : m[1], kWhite, 240, false);
   }

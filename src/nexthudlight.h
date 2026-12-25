@@ -28,7 +28,7 @@ struct FlMode {
   Rgb c1, c2;        // the city's lamps, left and right
   u8 what;           // the lights: 1 the tunnel's, 2 the city's, 3 both in turn
   u16 slow;          // the city's, of 256
-  u16 rest;          // ms between two of them, up to 60 km/h (half from 120)
+  u16 rest;          // ms between two of them, up to 60 km/h (half from 120, twice standing still)
 };
 alignas(8) const FlMode kFlMode[3] = {
   { { 176, 190, 212 }, { 176, 190, 212 }, { 240, 247, 255 }, { 240, 247, 255 }, kCyan, kCyan, { 255, 236, 205 }, { 110, 205, 255 }, 3, 256, 3000 },
@@ -253,10 +253,10 @@ void flCar(int sig, int gps10, u32 now) {  // gps10: the GPS speed, km/h x10, -1
     t.wake = (int)up, what = 0, tNext = g_flT + (u32)kFlWake + 1000;
     g_fastUntil = g_smoothUntil = now + 200;
   }
-  int v = g_carSpeed >= 0 ? g_carSpeed : gps10 < 0 ? -1 : gps10 / 10, rest = v <= 60 ? m.rest : v >= 120 ? m.rest / 2 : m.rest - m.rest * (v - 60) / 120;
+  int v = g_carSpeed >= 0 ? g_carSpeed : gps10 < 0 ? -1 : gps10 / 10, rest = !v ? m.rest * 2 : v <= 60 ? m.rest : v >= 120 ? m.rest / 2 : m.rest - m.rest * (v - 60) / 120;
   if (sig || g_turnNow || g_lampWarn || warnOn())
     what = 0, tNext = now + (u32)rest;
-  if (!what && v && (int)(now - tNext) >= 0) {  // standing still none begins
+  if (!what && (int)(now - tNext) >= 0) {  // standing still too, half as often (the driver)
     alignas(8) static int last = 2;
     what = last = m.what == 3 ? 3 - last : m.what;
     tFx = now;
