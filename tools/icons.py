@@ -3,7 +3,7 @@
 as characters of the 20 px text: src/nexthudicons.h. All drawn here, none of BMW's; "출구" dot by dot: the font's is a blur at this size.
   python3 tools/icons.py NEXTHUD_SOURCE_DIR   (for Pretendard; -v: out/icons.png too)
 U+E001 a camera, E002 the average speed, E003 a section check's end, E004 the motorway's exit, E005 the time driven (E015: its clock, in cyan),
-E006 the distance driven (E016: its pin and ruler, in cyan).
+E006 the distance driven (E016: its pin and ruler, in cyan), E00D the destination (how far), E00E a clock (when there).
 And the units (kUn, nexthud.h unitText): km, m, km/h .. in Pretendard drawn at their own size, not a larger letter shrunk: small letters
 6, 7 or 8 px high, each letter put where its uprights fall on the pixels; y counts from the figures' foot."""
 import math, os, sys
@@ -218,6 +218,22 @@ def mount():
     return c
 
 
+def place():  # 12 px high, as the temperatures' icons
+    c = Icon(10)
+    c.dot(4.5, 4.4, 4.4)
+    c.poly([(.9, 6.8), (8.1, 6.8), (4.5, 12)])
+    c.dot(4.5, 4.4, 1.7, 0)
+    return c
+
+
+def clock():
+    c = Icon(13)
+    c.ring(6, 6, 6, 1.4)
+    c.box(5, 2.6, 6.4, 7, 0)
+    c.line([(5.8, 6.4), (8.2, 7.8)], 1.2)
+    return c
+
+
 HD = 12
 def fit(c, h=HD, maxw=99):
     b = c.im.getbbox(); im = c.im.crop(b); k = min(h * K / im.height, maxw * K / im.width)
@@ -225,7 +241,7 @@ def fit(c, h=HD, maxw=99):
     r = Icon(w); im = im.resize((w * K, hh * K), Image.LANCZOS); r.im.paste(im, (0, (h - hh) * K)); return r
 
 
-G = {0xe001: camera(), 0xe002: mean(), 0xe003: finish(), 0xe004: leave(), 0xe005: driven(), 0xe006: way(), 0xe007: fit(thermo()), 0xe008: dots(12, 0, SNOW), 0xe009: fit(pump()), 0xe00a: dots(18, 1, OIL), 0xe00b: dots(13, 1, COOLANT), 0xe00c: fit(mount(), 12, 16)}
+G = {0xe001: camera(), 0xe002: mean(), 0xe003: finish(), 0xe004: leave(), 0xe005: driven(), 0xe006: way(), 0xe007: fit(thermo()), 0xe008: dots(12, 0, SNOW), 0xe009: fit(pump()), 0xe00a: dots(18, 1, OIL), 0xe00b: dots(13, 1, COOLANT), 0xe00c: fit(mount(), 12, 16), 0xe00d: place(), 0xe00e: clock()}
 data, rows = b'', []
 for cp, c in sorted(G.items()):
     rows.append('  { 0x%x, %d, %d, %d, 0, 9, %d },' % (cp, len(data), c.w, H, c.w + 2))

@@ -42,9 +42,9 @@
        snprintf(d, cap, "\x01%s", in.placeName), c = kWhite;  // as the date
 +    } else if (it == kItDrive && cfg != in.line && st.rem > 0) {  // nexthud-aa: on a route what is left of it and when it ends, then the drive where there is room
 +      u32 dm = (u32)(st.rem + 50) / 100, t = (epochSec() + (u32)st.remT) % 86400 + cfgNum("kombi_clock_utc", 9, 14) * 3600;
-+      int k = dm < 10 ? snprintf(d, cap, "\x02\uE003 %um", (u32)(st.rem + 5) / 10 * 10) : dm < 1000 ? snprintf(d, cap, "\x02\uE003 %u.%ukm", dm / 10, dm % 10) : snprintf(d, cap, "\x02\uE003 %ukm", (dm + 5) / 10);
++      int k = dm < 10 ? snprintf(d, cap, "\x02\uE00D %um", (u32)(st.rem + 5) / 10 * 10) : dm < 1000 ? snprintf(d, cap, "\x02\uE00D %u.%ukm", dm / 10, dm % 10) : snprintf(d, cap, "\x02\uE00D %ukm", (dm + 5) / 10);
 +      if (st.remT > 0)
-+        k += snprintf(d + k, cap - (u32)k, " %02u:%02u", t / 3600 % 24, t / 60 % 60);
++        k += snprintf(d + k, cap - (u32)k, "\x07  \uE00E %02u:%02u\x07", t / 3600 % 24, t / 60 % 60);
 +      snprintf(d + k, cap - (u32)k, "\x06  \uE005 %u:%02u  %u.%ukm", in.driveMin / 60, in.driveMin % 60, in.distM / 1000, in.distM / 100 % 10);
      } else if (it == kItDrive)
        snprintf(d, cap, "\uE005 %u:%02u  %u.%ukm", in.driveMin / 60, in.driveMin % 60, in.distM / 1000, in.distM / 100 % 10), c = kDrive;  // nexthud-aa: an icon
