@@ -1,5 +1,5 @@
 # carsim: 차에 가까운 통합 시뮬레이션의 실행기 (WSL, root). run.sh 가 부른다.
-#   carsim.py [-v v0.3.0] [-j 6] [이름 ...]    scenarios.py 의 시나리오를 따로따로 동시에 돌린다 (이름이 없으면 모두)
+#   carsim.py [-v v0.5.0] [-j 6] [이름 ...]    scenarios.py 의 시나리오를 따로따로 동시에 돌린다 (이름이 없으면 모두)
 # 시나리오 하나 = 차 한 대: 자기만의 /dev, /var/opt, 네트워크를 가진 방(unshare)에서 실제 프로그램 네 개를 차와 같은 경로와 포트로 돌린다.
 #   폰 신호 -> phone(nbt-aad) -> 127.0.0.1:30602 adapter -> /dev/shmem/nexthud.state -> hud(NEXTHUD) -> 그림
 #   메뉴 -> menu(CarPlayMenu) -> /var/opt/hmi/data/rw/carplaymenu/nexthud_*, /dev/shmem/nexthud_cfg_now, 차 값 -> /dev/shmem/nexthud.car
@@ -221,7 +221,7 @@ def inner(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('-v', default='v0.3.0'), ap.add_argument('-j', type=int, default=24), ap.add_argument('--inner', action='store_true')
+    ap.add_argument('-v', default='v0.5.0'), ap.add_argument('-j', type=int, default=24), ap.add_argument('--inner', action='store_true')
     ap.add_argument('--seed'), ap.add_argument('--seeds'), ap.add_argument('--dump', type=int, default=0), ap.add_argument('name', nargs='*')
     a = ap.parse_args()
     if a.inner:

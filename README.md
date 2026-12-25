@@ -279,7 +279,7 @@ NEXTHUD is on (`/dev/shmem/nexthud.alive`) nothing goes on to the KOMBI, as NEXT
 adapter passes everything on to 160.48.199.96:30502 and nbt-aad's arrows, media and clock are back. The BMW navigation is only
 listened to (`/dev/bpf`).
 
-Versions: `v0.1.0` (tag) took the guidance and never passed it on; 0.1.1 to 0.1.32 only listened, and nbt-aad took the HUD back in
+Versions: 0.1.0 took the guidance and never passed it on; 0.1.1 to 0.1.32 only listened, and nbt-aad took the HUD back in
 the first car run; 0.2 relays it.
 
 Status: 0.1.30 ran in a car (install, menu, decoding, the first pictures). The relay of 0.2 works on a computer against nbt-aad's own

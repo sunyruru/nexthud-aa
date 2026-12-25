@@ -1,6 +1,6 @@
 #!/bin/bash
 # carsim: 한 버전의 네 프로그램을 PC용으로 만든다 (32비트, char 는 부호 없음: 차의 ARM 과 같게).
-#   build.sh v0.3.0 | work     -> /tmp/qa.carsim/<버전>/bin/{phone,adapter,hud,menu}
+#   build.sh v0.5.0 | work     -> /tmp/qa.carsim/<버전>/bin/{phone,adapter,hud,menu}
 set -e
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 V=${1:?버전}
