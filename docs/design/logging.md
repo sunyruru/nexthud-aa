@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `nexthud.log` (HUD) | 메모리 `/dev/shmem` | 늘 씀 | 5 MB를 넘으면 처음부터 다시(0.3.1까지 1 MB) |
 | `nexthud-aa.log` (어댑터) | 메모리 | 늘 씀 | 256 KB를 넘으면 처음부터 다시 |
-| `nexthud-aa-lanes.bin` (차로 줄 그림) | 메모리 | USB 기록과 베타 차로 읽기가 모두 켜졌을 때만 | 한 장 10 KB쯤, 100장까지. 1분에 한 장보다 자주 쓰지 않음([lane-guidance.md](lane-guidance.md)) |
+| `nexthud-aa-lanes.bin` (안내 카드의 조각 그림) | 메모리 | USB 기록과 베타 차로 읽기가 모두 켜졌을 때만 | 한 장 10~15 KB, 100장까지. 안내가 바뀔 때만(0.6.3부터, [lane-guidance.md](lane-guidance.md)) |
 | `carplaymenu.log` (메뉴) | 메모리 | 늘 씀 | 5 MB를 넘으면 처음부터 다시(0.3.1까지 제한 없음). 재시작하면 지워짐. 한 시간에 0.2 MB쯤으로 추정([restart-risk.md](restart-risk.md)) |
 | `nbt-aad.log` (안드로이드 오토) | 메모리 | 늘 씀 | 5 MB에서 멈춤 |
 | `update.log` | 디스크(설정 폴더) | 업데이트할 때 주로 씀 | 200 KB를 넘으면 옛 파일 하나만 남기고 다시 |
@@ -84,3 +84,18 @@
 - **옛 덤프를 새것으로 본 것([이슈 8](https://github.com/sunyruru/nexthud-aa/issues/8), 0.6.1에서 고침):** `ls -l`의 줄을 통째로 견주었는데, 헤드유닛의 시계가 뒤로 가면 같은 파일의 날짜가 다르게 찍힌다. 이제 크기와 이름만 견준다. 이름과 크기가 똑같은 새 덤프가 덮어쓰면 놓친다.
 - 덤프 없이 재시작하면 이 방법으로 잡지 못한다. 그때는 전처럼 최대 1분을 잃는다.
 - 덤프를 천천히 쓰면 크기가 바뀔 때마다 새 덤프로 볼 수 있다. 그래도 다섯 번에서 멈춘다.
+
+## 연구과제마다 무엇이 남나 (2026-12-26 점검, 0.6.3에서 보강)
+
+코드와 실제로 받은 USB 기록(2026-12-25, 0.6.1, 주차 중 길안내)을 견줬다([이슈 17](https://github.com/sunyruru/nexthud-aa/issues/17)). 기록에 없는 자료는 아무리 달려도 모이지 않는다.
+
+| 과제 | 0.6.2까지 | 0.6.3부터 |
+|---|---|---|
+| 화면에서 차로 읽기([lane-guidance.md](lane-guidance.md)) | 차로 줄을 찾았을 때만 그림. 카드를 못 찾으면(`no card`) 글 한 줄뿐이라 까닭을 알 수 없었다 | 안내가 바뀔 때마다 한 장. 카드를 못 찾으면 흐린 그림 |
+| 다음 안내([이슈 11](https://github.com/sunyruru/nexthud-aa/issues/11)) | 휴대폰이 보낸 회전의 개수 | 카드의 다음 회전 줄(화살표와 거리) 그림도 |
+| 다음 교차로의 차로 | 없음 | 없음. 안드로이드 오토 화면에 나오는지도 모른다 |
+| 측후방 경고([car-info.md](car-info.md)) | `most.txt`. 받은 기록에는 없었다(아래) | nbt-aad의 "Save logs to USB"를 함께 켜면 거기서 뽑는다 |
+| 길안내가 돌아오지 않음([이슈 3](https://github.com/sunyruru/nexthud-aa/issues/3)) | 어댑터가 본 `route start`, `route end` | `guide.txt`: nbt-aad의 `SHOW`, `APPROACH`, `CLEAR` 줄, 도로 이름은 뺌 |
+| 저절로 재시작([이슈 7](https://github.com/sunyruru/nexthud-aa/issues/7)) | 덤프, 시스템 기록, 설정값(0.5.0부터) | 같음. 다시 생기지 않아 아직 받은 것이 없다 |
+
+`most.txt`와 `guide.txt`의 원천은 nbt-aad의 기록이다. 먼저 `/dev/shmem/nbt-aad.log`를 보고, 없으면 **USB 맨 위의 `nbt-aad.log`**(nbt-aad의 "Save logs to USB"가 만든 것)를 본다. 메모리의 기록은 nbt-aad의 출력이 `/dev/null`일 때만 생기는데(`src/main.cpp`의 `stdoutIsNull`), 받은 기록의 차(NbtApps 설치)에는 없었다. 켜는 방법이 달라서라고 짐작한다. 두 파일 모두 앞에서부터 2000줄까지라, USB에 오래된 `nbt-aad.log`가 있으면 새것이 밀릴 수 있다. 시작하기 전에 지운다.

@@ -2,7 +2,7 @@
 //
 // Host test: lanecard.h on made-up iDrive screens: TMAP's green card as photographed in the car (2026-12-24), with TMAP's own arrows as measured on
 // its phone screen (tests/data/tmap-arrows.txt; the net never learnt from them). Writes out/lanecard-W.raw for test_lanereader.
-// test_lanecard FILE.raw WIDTH: what a picture (4 bytes a pixel) gives.
+// test_lanecard FILE.raw WIDTH: what a picture (4 bytes a pixel) gives, and the lines of the turn after this one.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -95,6 +95,12 @@ static std::string read(const Img &m) {
   }
   return o;
 }
+static std::string foot(const Img &m) {  // findNext on the whole card
+  lb::Pic p = { &m.v[0], (unsigned)m.w, (unsigned)m.h / 4, (unsigned)m.w, (unsigned)m.h }, all = { p.px, p.w, (unsigned)m.h * 3 / 8, p.sw, p.sh };
+  lb::Box b = { 0, 0, 0, 0 }, n;
+  if (lb::findRow(p, b) == lb::kNoCard || !lb::findNext(all, b, n)) return "none";
+  return std::to_string(n.y0) + "-" + std::to_string(n.y1);
+}
 static void want(const Img &m, const char *w, const char *what) {
   std::string g = read(m);
   if (g != w) printf("test_lanecard: FAILED: %s at %d: \"%s\", not \"%s\"\n", what, m.w, g.c_str(), w), g_fail++;
@@ -106,7 +112,7 @@ int main(int argc, char **argv) {
     Img m = { W, W * 3 / 8, Bytes(W * (W * 3 / 8) * 4) };
     FILE *f = fopen(argv[1], "rb");
     if (!f || fread(&m.v[0], 1, m.v.size(), f) != m.v.size()) return 1;
-    printf("%s\n", read(m).c_str());
+    printf("%s, %s\n", read(m).c_str(), foot(m).c_str());
     return 0;
   }
   FILE *f = fopen("tests/data/tmap-arrows.txt", "r");
@@ -124,6 +130,12 @@ int main(int argc, char **argv) {
       for (const char *r : kRows) want(screen(W, r, swap != 0), r, r), n++;
       want(screen(W, "", swap != 0), "no row", "a card without lanes");
       want(screen(W, "S* S", swap != 0, false), "no card", "no card");
+      Img speck = screen(W, "S* S", swap != 0);  // light on the card's edge above that line: the road name stays out
+      box(speck, 90 * W / 1440, 100 * W / 1440, 98 * W / 1440, 102 * W / 1440, 250, 250, 250);
+      box(speck, 90 * W / 1440, 118 * W / 1440, 98 * W / 1440, 122 * W / 1440, 13, 47, 33);  // and dark specks, as around the letters in the car's photo
+      std::string a = foot(speck), b = foot(screen(W, "", swap != 0)), c = foot(screen(W, "", swap != 0, false));  // the next turn's line
+      std::string x = std::to_string(150 * W / 1440) + "-" + std::to_string(194 * W / 1440), y = std::to_string(125 * W / 1440) + "-" + std::to_string(160 * W / 1440);
+      if (a != x || b != y || c != "none") printf("test_lanecard: FAILED: the next turn's line at %d: %s, %s, %s\n", W, a.c_str(), b.c_str(), c.c_str()), g_fail++;
       want(screen(W, "S S", swap != 0), "no row", "nothing to take");
       want(screen(W, "S* ? S", swap != 0), "unsure", "a lane it does not know");
       want(screen(W, "S* S ?", swap != 0), "unsure", "the last lane not known");
@@ -137,6 +149,10 @@ int main(int argc, char **argv) {
     if (!o || fwrite(&m.v[0], 1, m.v.size(), o) != m.v.size()) return 1;
     fclose(o);
   }
+  Img none = screen(1280, "", false, false);
+  FILE *o = fopen("out/lanecard-none.raw", "wb");
+  if (!o || fwrite(&none.v[0], 1, none.v.size(), o) != none.v.size()) return 1;
+  fclose(o);
   printf("lanecard: %d screens, %d failed\n", n, g_fail);
   return g_fail != 0;
 }

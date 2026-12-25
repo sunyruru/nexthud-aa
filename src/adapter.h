@@ -62,7 +62,7 @@ struct Os {
   long (*readSmall)(const char *path, char *buf, u32 cap);  // a small file's start; < 0 = none
   int (*openRead)(const char *path);                  // a file to read through with readNow (its end: <= 0); -1 = none
   int (*connectTcp)(u32 ip, u16 port, u32 ms);        // a TCP connection within ms; -1 = failed
-  int (*lanes)(bool ask, lb::Report *r);              // the screen's lanes: ask = look once. 1 = r is filled, 0 = not yet, -1 = cannot; r 0 = stop
+  int (*lanes)(int ask, lb::Report *r);               // the screen's lanes: ask 1 = look once, 2 = and the guidance is a new one. 1 = r is filled, 0 = not yet, -1 = cannot; r 0 = stop
   np::ReadMem readMem;                                // bytes of another program's memory (navpeek.h); 0 = not looked at
 };
 
@@ -88,6 +88,7 @@ const u32 kSniffRetryMs = 10000;  // the capture could not be opened, or broke: 
 const u32 kSniffTickMs = 20;      // the loop's sleep while listening (the kernel buffers what arrives meanwhile)
 const u32 kAaStateMs = 1000;      // nbt-aad's connection state, read this often
 const u32 kNavLines = 60;         // the phone's guidance messages: so many lines in the log each start (navpeek.h)
+const int kNewTurnM = 30;         // the way to the turn grew by this: another turn, for the USB log's pictures
 const u32 kLaneMs = 1000;         // the screen is looked at this often
 const u32 kLaneWaitMs = 5000;     // ... no answer this long, or
 const u32 kLaneSlowMs = 200;      // ... kLaneSlowN looks in a row slower than this: not again until the adapter's next start
@@ -167,6 +168,7 @@ struct Adapter {
   alignas(8) char logBuf[4096];
   const char *laneOnPath;    // the menu's switch: the file is there = on (off unless chosen: a beta feature; 0 = off)
   bool laneOn, laneAsked, laneOff, laneNoted;
+  int turnDir, turnM;        // the guidance at the last look: its direction, metres to it
   u32 laneMs, laneSlow;      // when the screen was last looked at; slow looks in a row
   lb::Row laneLast, laneRow; // the last look; what is shown (two looks alike)
   int navPid;                // nbt-aad's pid as last looked at, and that it is not the version known
@@ -728,7 +730,7 @@ inline void readPhone(Adapter &a) {
 
 inline void endLanes(Adapter &a) {
   a.laneAsked = false;
-  a.os->lanes(false, 0);
+  a.os->lanes(0, 0);
   a.guide.changes += a.laneRow.n ? 1 : 0;
   a.laneRow.n = a.laneLast.n = 0;
 }
@@ -894,7 +896,7 @@ inline void pollLanes(Adapter &a, u32 now) {
     return;
   if (a.laneAsked) {
     alignas(8) lb::Report r;
-    int got = a.os->lanes(false, &r);
+    int got = a.os->lanes(0, &r);
     if (got < 0)
       return stopLanes(a, "the screen cannot be read");
     if (!got) {
@@ -919,10 +921,14 @@ inline void pollLanes(Adapter &a, u32 now) {
   }
   if (!a.aaOn || !a.guide.route || a.hide || a.guide.dir <= 0 || a.guide.nl || a.bmw.active) {
     a.laneLast.n = 0;
+    a.turnDir = 0;
     showLanes(a, 0);
   } else if (!a.laneMs || now - a.laneMs >= kLaneMs) {
     a.laneMs = now ? now : 1;
-    a.laneAsked = a.os->lanes(true, 0) >= 0;
+    int units = nh::unitsOf(a.guide.unit), m = nh::metresOf(a.guide.dist, units < 0 ? 2 : units);
+    bool turn = a.guide.dir != a.turnDir || m > a.turnM + kNewTurnM;
+    a.turnDir = a.guide.dir, a.turnM = m;
+    a.laneAsked = a.os->lanes(turn ? 2 : 1, 0) >= 0;
     if (!a.laneAsked)
       stopLanes(a, "the reader did not start");
   }

@@ -99,6 +99,31 @@ inline u32 findRow(const Pic &p, Box &r) {
   return any && y < p.h && r.y1 - r.y0 >= p.sh >> 5 && r.y1 - r.y0 <= p.sh >> 3 ? kUnsure : kNoRow;
 }
 
+// The card's darker foot below the row r: the turn after this one, its arrow and distance (no road name there). A line is told by most of its
+// points, not by one: the screen is a video, with specks around the letters.
+inline bool findNext(const Pic &p, const Box &r, Box &n) {
+  u32 sum = 0, some = 0, wide = r.x1 - r.x0, end = r.y1;
+  for (u32 x = r.x0; x < r.x1; x++)
+    if (p.ground(x, r.y0))
+      sum += p.at(x, r.y0)[1], some++;
+  u32 dark = udiv(sum * 4, some * 5 + 1);
+  bool foot = false;
+  n.x0 = r.x0, n.x1 = r.x1;
+  for (u32 y = r.y1; y < p.h && y < end + 4; y++) {
+    u32 card = 0, low = 0;
+    for (u32 x = r.x0; x < r.x1; x++)
+      if (p.ground(x, y))
+        card++, low += p.at(x, y)[1] < dark;
+    if ((foot ? low : card) * 2 < wide)
+      continue;
+    if (!foot && low * 2 >= wide)
+      foot = true, n.y0 = y;
+    end = y + 1;
+  }
+  n.y1 = end;
+  return foot && end - n.y0 >= p.sh >> 5;
+}
+
 // A glyph's box onto the net's grid: 24 points for its longer side, in the middle (tools/lanenet.py fit)
 inline void fit(const Pic &p, const Box &b, u8 *g) {
   int w = (int)(b.x1 - b.x0), h = (int)(b.y1 - b.y0), s = w > h ? w : h;

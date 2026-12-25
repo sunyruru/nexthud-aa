@@ -538,7 +538,7 @@ long readMem(int pid, u32 at, void *b, u32 n) {  // read only; the program goes 
 // once, the answer (lb::Report) on its stdout; stdin closed = the adapter is gone, or wants no more.
 alignas(8) int g_laneTo = -1, g_laneFrom = -1;
 
-int lanes(bool ask, lb::Report *r) {
+int lanes(int ask, lb::Report *r) {
   if (!ask && !r) {
     if (g_laneTo >= 0)
       close(g_laneTo), close(g_laneFrom);
@@ -574,7 +574,7 @@ int lanes(bool ask, lb::Report *r) {
     fcntl(out[0], kFSetfl, fcntl(out[0], kFGetfl, 0) | kNonblock);
     g_laneTo = in[1], g_laneFrom = out[0];
   }
-  return write(g_laneTo, "?", 1) == 1 ? 0 : -1;
+  return write(g_laneTo, ask == 2 ? "!" : "?", 1) == 1 ? 0 : -1;  // ! = the guidance is a new one
 }
 
 // The screen as nbt-aad --screenshot reads it (src/screenshot.cpp; the numbers are its include/screen_video.h, proven on the car)
@@ -599,7 +599,7 @@ struct Screen {
   int stride, w, h;
 };
 alignas(8) Screen g_scr;
-alignas(8) u8 g_lanePic[(kMaxW / 2) * (kMaxH / 4) * 4];
+alignas(8) u8 g_lanePic[(kMaxW / 2) * (kMaxH * 3 / 8) * 4];
 alignas(8) char g_scrText[48];  // "screen 1440 x 540"
 
 const char *openScreen(Screen &s) {  // 0 = ready, else what failed
@@ -641,11 +641,11 @@ const char *openScreen(Screen &s) {  // 0 = ready, else what failed
   return 0;
 }
 
-// For the USB log only (its switch on): the lane row alone, small, in memory, where boot.sh takes it to the stick; tools/lanepics.py shows them.
-// No map, no road name, no place. One a minute at most while a row is not understood, one in ten minutes else.
-alignas(8) u32 g_shotMs = 0, g_shotN = 0;
-void keepRow(const lb::Pic &p, const lb::Box &r, bool known, u32 now) {
-  if (g_shotN == 100 || (g_shotN && now - g_shotMs < (known ? 600000u : 60000u)))
+// For the USB log only (its switch on): a small piece of the screen, in memory, where boot.sh takes it to the stick; tools/lanepics.py shows them.
+// No map, no road name, no place. Each kind once for a guidance (readLanes), 100 in all.
+alignas(8) u32 g_shotN = 0;
+void keepPic(const lb::Pic &p, const lb::Box &r, const char *what, u32 now) {
+  if (g_shotN == 100)
     return;
   int on = open("/var/opt/hmi/data/rw/carplaymenu/nexthud_usblog", kORdonly);
   if (on < 0)
@@ -654,10 +654,12 @@ void keepRow(const lb::Pic &p, const lb::Box &r, bool known, u32 now) {
   int fd = open("/dev/shmem/nexthud-aa-lanes.bin", kOWronly | kOCreat | kOAppend, 0666);
   if (fd < 0)
     return;
-  g_shotMs = now, g_shotN++;
+  g_shotN++;
   alignas(8) char b[80];
   nh::Out o = { b, sizeof b, 0, false };
-  nh::put(o, known ? "LANES known " : "LANES unknown ");
+  nh::put(o, "LANES ");
+  nh::put(o, what);
+  nh::put(o, " ");
   nh::putInt(o, (int)(now / 1000));
   nh::put(o, " ");
   nh::putInt(o, (int)(r.x1 - r.x0));
@@ -676,11 +678,25 @@ void keepRow(const lb::Pic &p, const lb::Box &r, bool known, u32 now) {
   close(fd);
 }
 
+// No card: a picture of 16 x 16 screen points a dot, to see why (another screen, other colours, another place). No letter can be read in it.
+void keepBlur(const lb::Pic &p, u32 now) {
+  alignas(8) static u8 px[(kMaxW / 32) * (kMaxH * 3 / 128 + 1) * 4];
+  lb::Pic s = { px, p.w >> 4, p.h >> 4, 0, 0 };
+  for (u32 i = 0; i < s.w * s.h * 4; i++) {
+    u32 sum = 0, c = i & 3, y = lb::udiv(i >> 2, s.w), x = (i >> 2) - y * s.w;
+    for (u32 k = 0; k < 256; k++)
+      sum += p.at(x * 16 + (k & 15), y * 16 + (k >> 4))[c];
+    px[i] = (u8)(sum >> 8);
+  }
+  lb::Box all = { 0, 0, s.w, s.h };
+  keepPic(s, all, "blur", now);
+}
+
 void readLanes() {
   alignas(8) u8 ask[8];
   alignas(8) lb::Report r;
   bool ready = false;
-  u32 saw = 99, sawMs = 0;
+  u32 saw = 99, sawMs = 0, kept = 0;
   while (read(0, ask, 1) == 1) {
     alarm(10);  // stuck in libscreen: SIGALRM ends this process, and the adapter shows no lanes
     u32 t = nowMs();
@@ -695,15 +711,29 @@ void readLanes() {
       logErr(g_scrText, 0, "adapter: lanes from the screen: ");
     ready = true;
     lb::Pic pic = { g_lanePic, (u32)g_scr.w >> 1, (u32)g_scr.h >> 2, (u32)g_scr.w, (u32)g_scr.h };  // where the card's top row is
-    for (u32 y = 0; y < pic.h; y++)
+    lb::Pic card = { g_lanePic, pic.w, (u32)g_scr.h * 3 >> 3, pic.sw, pic.sh };                      // the whole card
+    for (u32 y = 0; y < card.h; y++)
       memcpy(g_lanePic + y * pic.w * 4, (const u8 *)g_scr.ptr + y * (u32)g_scr.stride, pic.w * 4);
-    alignas(8) lb::Box row;
+    alignas(8) lb::Box row = { 0, 0, 0, 0 }, next;
     r.row.n = 0;
     r.saw = lb::findRow(pic, row);
     if (r.saw == lb::kUnsure)
       r.saw = lb::readRow(pic, row, r.row);
-    if (r.saw >= lb::kUnsure)
-      keepRow(pic, row, r.saw == lb::kRead, t);
+    if (ask[0] == '!')
+      kept = 0;  // a new guidance: its pictures from the next look on, a second later, when the screen shows it too
+    else {
+      if (!(kept & 1u << r.saw)) {
+        if (r.saw == lb::kNoCard)
+          keepBlur(card, t);
+        else if (r.saw >= lb::kUnsure)
+          keepPic(pic, row, r.saw == lb::kRead ? "known" : "unknown", t);
+        kept |= 1u << r.saw;
+      }
+      if (!(kept & 16) && row.y0 && lb::findNext(card, row, next)) {
+        keepPic(card, next, "next", t);
+        kept |= 16;
+      }
+    }
     if (r.saw != saw && (saw == 99 || t - sawMs >= 30000)) {  // what it meets, for the log
       alignas(8) static const char *const kSaw[4] = { "no card", "a card without lanes", "lanes it does not know", "lanes read" };
       logErr(kSaw[r.saw], 0, "adapter: lanes from the screen: ");

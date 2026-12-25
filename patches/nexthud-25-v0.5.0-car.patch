@@ -94,14 +94,19 @@
        <hmiState id="1356" text="Warnings" textModel="1353">
 --- a/plugin/boot.sh
 +++ b/plugin/boot.sh
-@@ -399,6 +399,10 @@ if [ -z "$SKIPLOG" ] && { [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; }; then
+@@ -399,6 +399,15 @@ if [ -z "$SKIPLOG" ] && { [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; }; then
              echo "== /dev/shmem"; ls -l /dev/shmem 2>/dev/null | lim 200
              echo "== backups"; ls -l /var/opt/carplay-advanced-backups /fs/sda1/opt/carplay-advanced-backups 2>/dev/null | lim 60
            } > "$S/state.txt.new" 2>&1
 +          # nexthud-aa: what the car's assistants say on the MOST ring (FBlock C0: is the lane change warning among them?), out of
 +          # nbt-aad's log (nbt-env.sh asks it for them); nothing else of that log
-+          grep -e '\[MOSTLOG\] [lm]' -e '^\[MOSTLOG\].* C0/' /dev/shmem/nbt-aad.log 2>/dev/null | lim 2000 > "$S/most.txt.new"
++          # none in memory on some cars (issue 17): then nbt-aad's own "Save logs to USB", at the top of the stick
++          NAL=/dev/shmem/nbt-aad.log; [ -f $NAL ] || NAL="$U/../nbt-aad.log"
++          grep -e '\[MOSTLOG\] [lm]' -e '^\[MOSTLOG\].* C0/' "$NAL" 2>/dev/null | lim 2000 > "$S/most.txt.new"
 +          [ -s "$S/most.txt.new" ] || rm -f "$S/most.txt.new"
++          # when it shows, holds back and clears a turn (issue 3); no road names
++          grep -e '^\[KombiNav\] SHOW' -e '^\[KombiNav\] APPROACH' -e '^\[KombiNav\] CLEAR' "$NAL" 2>/dev/null | sed 's/ | road .*//' | lim 2000 > "$S/guide.txt.new"
++          [ -s "$S/guide.txt.new" ] || rm -f "$S/guide.txt.new"
            # v3.69 (the 2026-12-19 gear test: the stick pulled while rghook.log.1, 3 MB, was still being copied: every .new lost, the
            # logs a minute old): the small logs first, put in place at once; then rghook.log, and rghook.log.1 only when it changed
            for f in /dev/shmem/carplaymenu.log /dev/shmem/nexthud.log /dev/shmem/carplaymenu-routeguidance /dev/shmem/nexthud.state \

@@ -10,7 +10,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -84,7 +83,7 @@ extern "C" void *q_dlsym(void *, const char *n) {
 
 static int answer(lb::Report &r, int tenths) {  // as the adapter asks: again and again, never waiting
   for (int i = 0; i < tenths; i++) {
-    int g = lanes(false, &r);
+    int g = lanes(0, &r);
     if (g) return g;
     usleep(100000);
   }
@@ -98,25 +97,26 @@ __attribute__((constructor)) static void test() {
   signal(SIGPIPE, (void (*)(int))1);
 #define T(c) do { if (!(c)) { printf("test_lanereader: FAILED: %s\n", #c); fails++; } } while (0)
   if (bad("fail") || bad("size")) {
-    T(lanes(true, 0) == 0 && answer(r, 30) == -1);
-    lanes(false, 0);
+    T(lanes(1, 0) == 0 && answer(r, 30) == -1);
+    lanes(0, 0);
     T(waitpid(g_child, &st, 0) == g_child);
   } else if (bad("hang")) {
-    T(lanes(true, 0) == 0 && answer(r, 50) == 0);  // the adapter stops waiting here
-    lanes(false, 0);
+    T(lanes(1, 0) == 0 && answer(r, 50) == 0);  // the adapter stops waiting here
+    lanes(0, 0);
     T(waitpid(g_child, &st, 0) == g_child && WIFSIGNALED(st) && WTERMSIG(st) == SIGALRM);  // and nothing is left behind
   } else {
     for (int i = 0; i < 3; i++) {
-      T(lanes(true, 0) == 0 && answer(r, 30) == 1);
+      T(lanes(1, 0) == 0 && answer(r, 30) == 1);
       T((int)r.row.n == atoi(want));
     }
     printf("lane reader: %d lanes, %d ms\n", (int)r.row.n, (int)r.ms);
     T(!strcmp(getenv("NEXTHUD_AA"), "1"));
-    struct stat sb;
-    if (atoi(getenv("SCREEN_W")) == 1280) T(stat("out/lanereader.bin", &sb) == 0 && sb.st_size > 5000 && sb.st_size < 20000);  // three looks, one kept
-    else unlink("out/lanereader.bin"); 
+    if (atoi(getenv("SCREEN_W")) == 1280) {  // a new guidance: its pictures once more, from the look after it on
+      T(lanes(2, 0) == 0 && answer(r, 30) == 1);
+      for (int i = 0; i < 2; i++) T(lanes(1, 0) == 0 && answer(r, 30) == 1);
+    } else unlink("out/lanereader.bin");
     int first = g_child;
-    lanes(false, 0);  // stopped: it goes by itself
+    lanes(0, 0);  // stopped: it goes by itself
     T(waitpid(first, &st, 0) == first && WIFEXITED(st));
   }
   if (!fails) printf("test_lanereader %s OK\n", getenv("SCREEN_BAD") ? getenv("SCREEN_BAD") : "read");
