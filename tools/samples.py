@@ -38,7 +38,7 @@ SHEETS = {  # file: (columns, [(label, what is not as in the script's V: NEXTHUD
         ('M TrackView 두 줄', {'rpm': 2100, 'tq': 230, 'x': WARM, 'at': KANGNAM, 'cfg': {**RANGE, 'theme': 8, 'line_temp': 2, 'line_song': 0, 'line_artist': 0}})]),
     'guide-g': (3, [
         ('스포츠: 가속', {**SPORT, 'g': G + ['60 430'], 'cfg': {'sport_g': 1}}), ('스포츠: 코너', {**SPORT, 'g': G + ['470 40'], 'cfg': {'sport_g': 1}}), ('스포츠: 감속', {**SPORT, 'g': G + ['-80 -610'], 'cfg': {'sport_g': 1}}),
-        ('M TrackView: 가속 시작', {**SPORT, 'rpm': 4500, 'g': G + ['100 250'], 'cfg': {'theme': 8, 'mtv_gauge': 2}}), ('M TrackView: 코너와 감속', {**SPORT, 'rpm': 4500, 'g': G + ['-330 -250'], 'cfg': {'theme': 8, 'mtv_gauge': 2}}),
+        ('M TrackView: 가속 시작', {**SPORT, 'rpm': 4500, 'g': G + ['100 250'], 'cfg': {'theme': 8, 'mtv_gauge': 2}}), ('M TrackView: 회전 190 m 앞', {**ROUTE, 'dist': 190, 'rpm': 2100, 'g': G + ['-330 -250'], 'cfg': {'theme': 8, 'mtv_gauge': 2}}),
         ('M TrackView: 과속 경고', {'warn': 1, 'rpm': 2600, 'g': G + ['0 0'], 'cfg': {'theme': 8, 'mtv_gauge': 2}})]),
     'guide-fonts': (3, [(n + s, {**v, 'cfg': {**v.get('cfg', {}), 'font': f}}) for n, f in FONTS for s, v in (
         (': 스포츠', {**SPORT, 'cfg': {'gear_line': 0}}), (': 길안내와 기어', {**ROUTE, 'dist': 350, 'rpm': 2200}), (': 과속 경고와 영어 노래', {'warn': 1, 'song': 'Love Dive', 'artist': 'IVE'}))]),

@@ -92,23 +92,50 @@ void gSport(u32 now) {  // on the sport screen; the most to the left and the rig
   if (ok)
     gFigure(cx - r - 9, cy + 6, g_gTop[0], kUnit, 200, true), gFigure(cx + r + 9, cy + 6, g_gTop[1], kUnit, 200, false);
 }
-void gTrack(u32 now) {  // M TrackView, the band at the top: in the torque's and the lines' place
+// M TrackView, the band at the top: in the torque's and the lines' place. Three rows beside the ring, from its top (59) to its foot
+// (132): the G now, then the last minute's most, or from 300 m on the turn (t): its arrow and distance, and the road
+void gRoad(int x, const char *road) {  // kSmall 296/256 as large; too long: scrolling, as textFit
+  const int k = 296, room = 258 - x, w = textWidth(kSmall, road) * k >> 8;
+  const Glyph *z = glyph(kSmall, 0xB85C);  // "로": the numbers' font has another foot
+  int y = 130 - ((z ? z->y + (int)z->h : 20) * k >> 8), l = g_clipL, r = g_clipR;
+  int off = w > room ? scrollOff(strHash(2166136261u, road), w) : 0;
+  g_clipL = x, g_clipR = x + room;
+  textSmall(kSmall, x - off, y, road, kWhite, k, 65536 / k);
+  if (off && x - off + w + 40 < x + room)
+    textSmall(kSmall, x - off + w + 40, y, road, kWhite, k, 65536 / k);
+  g_clipL = l, g_clipR = r;
+  if (w > room)
+    endsFade(x, y, room, (int)kSmall.height * k >> 8, off != 0);
+}
+void gTrack(u32 now, const State *t) {
   alignas(8) static u32 at = 0;
   alignas(8) static int shown = 0;
   bool ok = gStep(now);
-  gDial(92, 96, 37, ok);
-  if (!ok)
+  gDial(82, 96, 37, ok);
+  const int x = 130, gk = 170, dk = 230, lk = 226, top = glyph(kMid, '8')->y, figs = footOf(kMid) - top;
+  const int gh = figs * gk >> 8, foot = 59 + gh + (74 - gh - 20 - (figs * dk >> 8)) / 2 + (figs * dk >> 8);  // the middle row's: the same space above and below it
+  if (ok) {
+    if (!at || now - at >= 200)
+      at = now, shown = gRoot((u32)(g_gX * g_gX + g_gY * g_gY)) / 16;
+    alignas(8) char s[8];
+    snprintf(s, sizeof s, "%d.%02d", shown / 100, shown % 100);
+    int w = textSmall(kMid, x, 58 - (top * gk >> 8), s, kWhite, gk, 65536 / gk);
+    text(kUn[1], x + w + 3, 58 + gh, "G", unitCol(kWhite));
+  }
+  if (t) {
+    int a = hasDir(*t) ? 26 : 0;
+    if (a)
+      dirArrow(x + 18, foot, 20, *t, kCyan);
+    int w = textSmall(kMid, x + a, foot - (footOf(kMid) * dk >> 8), t->distS, kWhite, dk, 65536 / dk);
+    text(kUn[2], x + a + w + 3, foot, unitName(t->units), unitCol(kWhite));
+    gRoad(x, t->road);
     return;
-  if (!at || now - at >= 200)
-    at = now, shown = gRoot((u32)(g_gX * g_gX + g_gY * g_gY)) / 16;
-  alignas(8) char s[8];
-  snprintf(s, sizeof s, "%d.%02d", shown / 100, shown % 100);
-  int w = text(kMid, 146, 64, s, kWhite);
-  text(kUn[2], 146 + w + 3, 64 + footOf(kMid), "G", unitCol(kWhite));
-  for (int i = 0; i < 2; i++) {
-    diskBlend(151 * 8, (109 + i * 18) * 8, 17, 0, kWhite, 256);
-    textSmall(kSmall, 160, 96 + i * 18, i ? "앞뒤" : "좌우", kUnit, 176, 372);
+  }
+  for (int i = 0; ok && i < 2; i++) {
+    int f = i ? 132 : foot;
+    diskBlend((x + 4) * 8, (f - 7) * 8, 17, 0, kWhite, 256);
+    textSmall(kSmall, x + 13, f - (footOf(kSmall) * lk >> 8), i ? "앞뒤" : "좌우", kUnit, lk, 65536 / lk);
     const int *m = g_gTop + i * 2;
-    gFigure(192, 113 + i * 18, m[0] > m[1] ? m[0] : m[1], kWhite, 180, false);
+    gFigure(x + 54, f, m[0] > m[1] ? m[0] : m[1], kWhite, 240, false);
   }
 }

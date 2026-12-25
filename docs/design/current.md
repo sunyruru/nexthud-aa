@@ -17,7 +17,7 @@
 | 사이버펑크 | A 네온(처음 값, 새로 그린 파란 차와 분홍 바닥), B 야간 도시, C 번개, D 불꽃, E 홀로그램. 플로팅에서는 차가 아니라 **하위 테마마다의 화살표** | 0.2.11, 차 그림은 0.5.0 | [cyberpunk.md](cyberpunk.md) |
 | 거리의싸움꾼 | 도트 그림. 길안내는 도트 길. 한글은 도트로 하지 않음 | 0.2.11 | [dot-theme.md](dot-theme.md) |
 | 화면 정보 | 새 항목 둘: 지역 · 고도 · 주행 가능 거리, 온도(바깥, 오일, 냉각수) | 0.5.0 | [car-info.md](car-info.md) |
-| G 미터 (Beta) | M TrackView의 토크 줄 자리, 또는 스포츠 화면의 차 자리 | 0.5.0 | [car-info.md](car-info.md) |
+| G 미터 (Beta) | M TrackView의 토크 줄 자리, 또는 스포츠 화면의 차 자리. **다음 버전부터 M TrackView에서는 회전 300 m 앞부터 원 옆에 회전 안내** | 0.5.0 | [car-info.md](car-info.md) |
 | M TrackView | RPM, 토크 줄. 회전 300 m 앞부터 정보 줄에 방향, 거리, 도로 이름 | 0.2.8, 0.2.9 | [trackview.md](trackview.md) |
 | 경고 | 헤드램프는 제한속도를 넘었을 때만 빨갛게 깜빡임(녹색은 없앰). 카메라 아이콘과 거리. 보호구역은 "보호", 구간단속은 "구간"과 끝까지 남은 거리. **다음 버전부터 구간의 평균속도, 70 이상 카메라는 1 km 앞부터** | 0.5.0 | [patches](../../patches/README.md), [section-average.md](section-average.md) |
 | 출구, 주행시간, 주행거리 | 글자 대신 아이콘 | 0.5.0 | [patches](../../patches/README.md) |
