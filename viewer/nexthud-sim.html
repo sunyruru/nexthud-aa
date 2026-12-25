@@ -223,7 +223,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <label class="chk"><input type="checkbox" id="warnFlip" checked>문구 번갈아 바뀜 (과속주의 ↔ 60 km/h구간, 5초)</label>
 <label class="chk"><input type="checkbox" id="warnRewrite" checked>순정 내비가 4초마다 다시 씀</label>
 <div class="row"><label for="warnD">경고까지</label><input type="range" id="warnD" min="0" max="600" step="10" value="0"><output id="warnDO"></output></div>
-<div class="row"><label for="place">차의 위치</label><select id="place"><option value="0">카메라 없는 곳</option><option value="1">60 카메라 앞</option><option value="2">어린이보호 30 앞</option><option value="3">구간단속 100 시작 앞</option></select><span></span></div>
+<div class="row"><label for="place">차의 위치</label><select id="place"><option value="0">카메라 없는 곳</option><option value="1">60 카메라 앞</option><option value="2">어린이보호 30 앞</option><option value="3">구간단속 100 시작 1 km 앞</option></select><span></span></div>
 <p class="note">위치를 고르면 카메라 450 m 앞에서 지금 속도로 다가갑니다(경찰청 목록의 실제 자리).</p>
 </section>
 
@@ -430,7 +430,7 @@ function feed(now) {
     const k = Math.min(1, (now - turnTo.t) / 3000); show('course', Math.round(turnTo.from + turnTo.by * k + 720) % 360); if (k === 1) turnTo = null;
   }
   const cam = CAMS[+$('place').value];
-  if (cam) { if (pos.lon !== cam[1] || pos.lat > cam[0] + 200) { pos = { lat: cam[0] - 405, lon: cam[1] }; show('course', 0); } else pos.lat += m / 1.111; }
+  if (cam) { const sec = $('place').value === '3'; if (pos.lon !== cam[1] || pos.lat > cam[0] + (sec ? 5400 : 200)) { pos = { lat: cam[0] - (sec ? 1000 : 405), lon: cam[1] }; show('course', 0); } else pos.lat += m / 1.111; }
   else pos = NOCAM;
   feed.t = now;
   sim.setFile('/dev/shmem/nexthud.state', stateText(now));
@@ -559,6 +559,7 @@ const TESTS = [
   ['앞차에 바짝 정차', '앞 60 cm 안이면 거리 화면으로 바뀌는지', { spd: 0, rpm: 750 }, s => { const v = Math.max(35, 150 - Math.round(s * 15)); pdcSet('pdcF', [253, v + 30, v, v, v + 30, 253]); }],
   ['순정 과속 경고', '길안내 중 경고 글자, 막대의 빨간 깜빡임', { ...go, dist: 900, warn: true, warnD: 400, spd: 75 }],
   ['과속 카메라 (경찰청 목록)', '450 m 앞부터 경고, 넘으면 빨강', { place: 1, spd: 75 }],
+  ['구간단속 평균속도', '100 카메라 1 km 앞부터 경고. 지나고 5초 뒤 평균과 끝까지 거리가 번갈아, 평균이 100을 넘으면 빨강 (2배속이 편함)', { route: true, dist: 2000, nl: 0, place: 3, spd: 100, rpm: 1900 }, s => { show('spd', s < 60 ? 100 : s % 80 < 40 ? 125 : 80); outs(); }],
   ['긴 도로명과 노래', '글자가 잘리거나 겹치지 않는지', { route: true, dist: 1500, dist2: 1200, long: 1 }],
   ['차 값이 안 올 때', 'RPM과 속도가 없어도 화면이 멀쩡한지', { route: true, dist: 300, noRpm: true, noSpd: true }],
   ['안드로이드 오토 끊김', '8초 뒤 끊기고 20초 뒤 다시 붙음. 멈춘 화살표가 남지 않는지', { ...go, dist: 1800, spd: 40 }, s => show('live', s % 28 < 8)],

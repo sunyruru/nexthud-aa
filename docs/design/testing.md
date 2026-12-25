@@ -7,7 +7,7 @@
 | `tools/host.sh test`, `it` | nbt-aad의 실제 전송 코드 → 해석 → 상태 파일 |
 | `tests/test_relay.cpp` (`host.sh test`에 포함) | HUD 자리 양보: 넘기기, 막기, 돌려주기, 계기판이 답하지 않는 경우 |
 | `tests/test_lanecard.cpp`, `test_lanereader.cpp` (`host.sh test`에 포함. 베타 스위치는 `test_relay.cpp`) | 화면에서 TMAP 차로 읽기: 녹색 카드의 차로 줄 찾기, 모르는 모양 거르기, USB용 저장 한 번, 읽기 프로그램의 실패와 멈춤 |
-| `tests/test_sections.cpp` (`package.sh`에 포함) | 구간단속 300곳을 처음부터 끝까지 달려, 제 끝까지 유지되고 끝나면 꺼지는지 |
+| `tests/test_sections.cpp` (`package.sh`에 포함) | 구간단속 300곳을 처음부터 끝까지 달려, 제 끝까지 유지되고 끝나면 꺼지는지. 평균속도와 색, 카메라 경고가 시작되는 거리(1 km, 500 m) |
 | `tests/test_env.sh` | `nbt-aad.env`에 두 줄 넣고 빼기, 사용자 줄 보존, 읽기 전용 디스크 |
 | `tests/test_boot.sh` | `boot.sh`가 어댑터를 켜고, 재시동과 강제 종료 뒤 다시 켜지고, NEXTHUD 원본 시험도 통과 |
 | `tests/test_install.sh` | 설치, 상태(코딩 판단 포함), 실패 시 되돌리기, 제거 |

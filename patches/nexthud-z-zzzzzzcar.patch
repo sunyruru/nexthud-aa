@@ -715,7 +715,102 @@
    if (g_dot)
      dotScene(now), g_carSignal = true;  // nexthud-aa
    else if (g_theme == 6)  // v3.11: the drive theme: the bumper (whatever the car picture setting), the lines under it as the carpet's
-@@ -5952,6 +6050,7 @@ void pdcArc(bool front, int zone, int v, u32 now) {
+@@ -1950,9 +2048,10 @@ void aheadOf(int lat, int lon, int c, int lat2, int lon2, int &fwd, int &side) {
+ }
+ // the police's camera ahead of the car: within 500 m along the course, at most 30 m + a quarter of the way to one side (a road that
+ // bends; not the opposite carriageway's turn-off or a parallel road far off); the nearest. -1 none. A binary search on the latitude
++// nexthud-aa: one of 70 km/h and more from 1 km on; beyond 500 m only within 40 m to one side (a side road's: 3 in 100)
+ int camAhead(int lat, int lon, int c, int &dist, int only = -2) {  // nexthud-aa: only: just this one (-1 none)
+   u32 lo = 0, hi = kCamN;
+-  int from = lat - 540;  // 600 m
++  int from = lat - 1000;  // 1.1 km
+   while (lo < hi) {
+     u32 m = (lo + hi) >> 1;
+     if (kCamLat[m] < from)
+@@ -1961,17 +2060,17 @@ int camAhead(int lat, int lon, int c, int &dist, int only = -2) {  // nexthud-aa
+       hi = m;
+   }
+   int best = -1, bd = 0;
+-  for (u32 i = lo; i < kCamN && kCamLat[i] <= lat + 540; i++) {
++  for (u32 i = lo; i < kCamN && kCamLat[i] <= lat + 1000; i++) {
+     if (only != -2 && (int)i != only)
+       continue;
+     int d = kCamLon[i] - lon;
+-    if (d < -700 || d > 700)
++    if (d < -1250 || d > 1250)
+       continue;
+     int f, sd;
+     aheadOf(lat, lon, c, kCamLat[i], kCamLon[i], f, sd);
+     if (sd < 0)
+       sd = -sd;
+-    if (f > 0 && f <= 500 && sd <= 30 + f / 4 && (best < 0 || f < bd)) {
++    if (f > 0 && (f <= 500 ? sd <= 30 + f / 4 : f <= 1000 && kCamLim[i] >= 70 && sd <= 40) && (best < 0 || f < bd)) {
+       best = (int)i;
+       bd = f;
+     }
+@@ -2101,6 +2200,7 @@ struct Own {
+   int secEnd, secMin;  // v1.1 beta: the section's end camera (-1 none found) and the least distance to it so far (m)
+   int secLen, secLeft;  // nexthud-aa: its length (0 not known) and what is left of it (-1 not known), m
+   u32 secMm, tStep;     // what was driven of it
++  u32 secMs;            // ... in this time
+ };
+ alignas(8) Own g_own;
+ // v1.1 beta (a user: "the section warning stays when I don't pass both cameras"): a section is paired with its end camera when it
+@@ -2139,7 +2239,7 @@ void sectionStep(Own &o, const State &st, u32 now) {
+   o.tStep = now;
+   int v = g_carSpeed >= 0 ? g_carSpeed : st.speed > 0 ? st.speed / 10 : 0;  // km/h; 278 mm a second for each
+   if (dt < 2000)
+-    o.secMm += (u32)v * dt * 278 / 1000;
++    o.secMm += (u32)v * dt * 278 / 1000, o.secMs += dt;
+   int left = o.secLen - (int)(o.secMm / 1000);
+   if (o.secLen && left < -1000)
+     o.section = false;
+@@ -2189,7 +2289,7 @@ void ownUpdate(const State &st, const Info &in, u32 now) {
+       tCrs = now;
+     }
+     int d = 0, c = camAhead(st.lat, st.lon, st.course, d, tTurn && now - tTurn < 1100 ? o.cam : -2);
+-    if (o.cam >= 0 && c != o.cam) {  // the camera we had is behind now: a section starts or ends there
++    if (o.cam >= 0 && c != o.cam && o.dist <= 500) {  // the camera we had is behind now: a section starts or ends there
+       if (o.section && (o.cam == o.secEnd || (o.secEnd < 0 && (kCamFl[o.cam] & 2) && o.secMm > (o.secLen ? (u32)o.secLen * 500 : 1000000u))))
+         o.section = false;  // nexthud-aa: its own end only (one not known: any, but the other carriageway's beside the start)
+       if (kCamFl[o.cam] & 1) {
+@@ -2199,7 +2299,7 @@ void ownUpdate(const State &st, const Info &in, u32 now) {
+           o.section = true;
+           o.secLim = kCamLim[o.cam];
+           o.tSec = o.tStep = now;
+-          o.secMm = 0;
++          o.secMm = o.secMs = 0;
+           o.secLeft = -1;
+           o.secMin = 1 << 30;
+         }
+@@ -2261,6 +2361,15 @@ void warnForms(int lim, int kind, int dist, bool end = false) {  // kind 0 a cam
+     snprintf(d, sizeof d, "과속주의");
+   snprintf(g_w.text, sizeof g_w.text, "%s%s%s%s", ic, d[0] ? " " : "", end && dist > 0 ? "끝까지 " : "", d);
+   snprintf(g_w.shortT, sizeof g_w.shortT, "%s%s%s%s", ic, d[0] ? " " : "", end && dist > 0 ? "끝 " : "", d);
++  // nexthud-aa: in a section to its known end the average so far: both, or in turn, 3 s each, where the line is narrow. Red over the
++  // limit by it (with a camera ahead by the speed now too)
++  if (!end || dist <= 0 || g_own.secMs < 5000)
++    return;
++  int avg = hud::udiv((int)(g_own.secMm / 10 * 36 + g_own.secMs / 2), (int)g_own.secMs);  // mm in ms: x3.6
++  snprintf(g_w.text, sizeof g_w.text, "%s 평균 %d  %s", ic, avg, d);
++  if (g_now / 3000 & 1)
++    snprintf(g_w.shortT, sizeof g_w.shortT, "%s 평균 %d", ic, avg);
++  g_w.red = avg > g_own.secLim || g_w.over || (g_w.red && g_own.cam >= 0);
+ }
+ alignas(8) int g_warnDist = -1;  // the car's warning distance while it is fresh (warnDistStep)
+ void warnPick(const State &st, const Info &in) {
+@@ -4547,8 +4656,8 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+   bool nextOn = g_nextMode != 2 && !nearEnd && st.nextType && st.nextS[0];
+   int room = kRR - kRL - 59 - (textWidth(kBig, num) * kBk >> 8) - textWidth(kSmall, unitName(unitsShown));
+   bool exitOn = dirOn && isExit(st);
+-  if (exitOn && g_w.on && g_w.text[0])  // no room for the warning with its distance beside it: the arrow
+-    exitOn = textWidth(kSmall, warnText(room)) <= room && (hasWord(warnText(room), "m") || !hasWord(warnText(room + 24), "m"));
++  if (exitOn && g_w.on && g_w.text[0])  // no room for the warning with its distance beside it: the arrow (a section's two in turn: always)
++    exitOn = !hasWord(g_w.text, "평균") && textWidth(kSmall, warnText(room)) <= room && (hasWord(warnText(room), "m") || !hasWord(warnText(room + 24), "m"));
+   const int kDR = kRL + 16, kDL = exitOn ? kRL + 46 : dirOn ? kRL + 22 : kRL;
+   g_dR = kDR, g_dL = kRL + 22;
+   const Glyph *g8 = glyph(kBig, '8');
+@@ -5952,6 +6061,7 @@ void pdcArc(bool front, int zone, int v, u32 now) {
  #include "nexthudmtv.h"  // v1.1 beta: the M TrackView theme
  #include "nexthudgauge.h"
  #include "nexthudsport.h"  // nexthud-aa: the sport screen
@@ -723,7 +818,7 @@
  void screenReverse(u32 now) {
    alignas(8) const Rgb white = { 255, 255, 255 }, grey = { 150, 156, 166 }, floor = { 40, 110, 200 };
    // v3.57: a cool floor light under the car, and a faint scan running out from the rear bumper every 1.6 s
-@@ -6141,7 +6240,7 @@ void run() {
+@@ -6141,7 +6251,7 @@ void run() {
      info.line[it] = kItDef[it];
    info.mode[0] = 0;
    info.mode[1] = 1;
@@ -732,7 +827,7 @@
      info.rline[i] = kRtDef[i];
    info.rmode[0] = 0;
    info.rmode[1] = 1;
-@@ -6210,7 +6309,7 @@ void run() {
+@@ -6210,7 +6320,7 @@ void run() {
        g_nextMode = (int)cfgNum("nexthud_next", 0, 2);
        g_gaugeSet = in.gearLine == 3 ? 1 : in.gearLine ? 2 : 0;
        in.gearLine = in.gearLine ? 4 : 0;  // the gear is drawn with the gauges (4: no row or column of NEXTHUD's)
@@ -741,7 +836,7 @@
        fontSet(cfgNum("nexthud_font", 0, 8));  // nexthud-aa: the chosen font (nexthudfonts.h)
        g_mtvBottom = in.mtvBottom != 0;
        in.nearMode = (u8)cfgNum("nexthud_near", 0, 2);  // v1.1 beta  // v2.9: the gear row on 0 off, 1 top, 2 bottom; v3.3: 3 a column left
-@@ -6238,7 +6337,7 @@ void run() {
+@@ -6238,7 +6348,7 @@ void run() {
          if (!greetUntil)
            greetUntil = 1;
        }
@@ -750,7 +845,7 @@
          in.rline[i] = (u8)cfgNum(kRtFile[i], kRtDef[i], 2);
          changed = changed || in.rline[i] != info.rline[i];
        }
-@@ -6258,10 +6357,10 @@ void run() {
+@@ -6258,10 +6368,10 @@ void run() {
                  in.mtv != info.mtv || in.routeHide != info.routeHide || in.nearMode != info.nearMode;
        if (changed) {
          alignas(8) char b[400];
@@ -765,7 +860,7 @@
                   in.rmode[0], in.rmode[1], in.speedSrc, in.learn, in.gearLine, in.theme);
          logLine(b);
        }
-@@ -6281,6 +6380,8 @@ void run() {
+@@ -6281,6 +6391,8 @@ void run() {
        cyberSet(g_theme, cfgNum("nexthud_neon_style", 4, 4));  // nexthud-aa
        g_roadCol = cfgNum("nexthud_road_color", 0, 6);
        g_mtv = in.mtv && !g_onCluster;
@@ -774,7 +869,7 @@
        g_routeArrow = in.routeArrow != 255 ? in.routeArrow : in.theme == 1 || in.theme == 6 ? 1 : in.theme == 4 ? 2 : 0;  // v3.37
        g_closeOn = in.close;  // v3.34: the close-up by the car picture
        g_gearColOn = in.gearLine == 3;
-@@ -6858,7 +6959,7 @@ void run() {
+@@ -6858,7 +6970,7 @@ void run() {
        bool rev = !testing && (g_gear == 'R' || (nearOn && g_gear != 'P'));  // v1.6: parked (P) with something near: not kept on
        if (rev != revOn) {
          // the plain screen's front car (not the side or the rear view, not the AR bumper, no route, no warning) turns round first
@@ -783,7 +878,7 @@
          alignas(8) static u8 was[kHudW * kHudH * 4];
          if (rev) {
            clear();  // what the screen shows now, for the fade
-@@ -6869,7 +6970,7 @@ void run() {
+@@ -6869,7 +6981,7 @@ void run() {
            memcpy(was, g_hud, sizeof was);
            if (g_rotRear)
              frontCar = false;  // already turned round
@@ -792,7 +887,7 @@
              playCloseBack(seq);  // v3.25: the close-up backs away first (v3.34: the rear one too)
              memcpy(was, g_hud, sizeof was);  // v3.34: the fade into the rear starts from the car backed away
            }
-@@ -6899,7 +7000,7 @@ void run() {
+@@ -6899,7 +7011,7 @@ void run() {
          tTurnLast = now ? now : 1;
        }
        turnWas = turn;
@@ -801,7 +896,7 @@
        // v3.69 (the driver's video: front, rear, front within 3 s): the rear after 4 s on (was 2.8 s: a signal of about 3 s turned
        // just as it ended and came straight back); once there it stays at least 1.5 s
        static u32 tRearAt = 0;
-@@ -6930,6 +7031,8 @@ void run() {
+@@ -6930,6 +7042,8 @@ void run() {
      g_carDx = 0;  // v1.3 beta: only the idle screen moves the car (screenIdle)
      g_heavy = false;
      g_gauge = g_gaugeSet == 1 && info.side && !(st.have && st.known) ? 2 : g_gaugeSet;

@@ -35,6 +35,7 @@
 | 사이버펑크 하위 테마(A 네온 기본, B 야간 도시, C 번개, D 불꽃, E 홀로그램), 네온 차의 램프와 바닥 조명, 메뉴와 설정 값, 색마다 낮에 보이는 정도, 그리는 부담 | [cyberpunk.md](cyberpunk.md) |
 | 유턴·회전교차로 화살표가 조각나 보이던 원인과 고친 방법 | [arrow-seams.md](arrow-seams.md) |
 | 커브를 돌 때 카메라 경고 숫자가 빠르게 바뀌는 원인과 고친 방법 | [camera-turn.md](camera-turn.md) |
+| 구간단속 평균속도의 계산과 색, 1 km 앞 카메라 알림의 조건 (다음 버전) | [section-average.md](section-average.md) |
 | 기본 테마의 길 색 메뉴(Sky와 여섯 가지 색), 색 값과 바꾸는 방법 | [road-color.md](road-color.md) |
 | '거리의싸움꾼' 도트 테마: 화면, 10초마다 부서지는 순서, 만든 방법 | [dot-theme.md](dot-theme.md) |
 | 다국어: 지금 되는 것과 안 되는 것, 언어팩(`lang/`)으로 나누는 제안, 언어 고르기 | [languages.md](languages.md) |
