@@ -42,36 +42,99 @@
    bool left = st.type == 24;  // the destination on the left: the pin left, the car from the right facing left
    Rgb col = g_theme == 1 ? kNeonPink : accent();
    Rgb ring = g_theme == 1 ? kNeonCyan : col;
+@@ -4752,6 +4755,33 @@ void drawRemBar(int remM, const char *num, const char *unit, int y) {
+ }
+ #include "nexthudroad.h"  // nexthud-aa: the basic theme's road in another colour
+ #include "nexthudcard.h"  // nexthud-aa: the cards' guidance
++// nexthud-aa: after the route ended at its destination: the car and the pin under a word of thanks, picked by chance from those of the
++// hour, or of a long drive (docs/design/arrival.md)
++alignas(8) const char *g_arrWord = "";
++const char *arriveWord(u32 rnd, u32 hour, u32 driveMin) {
++  alignas(8) static const char *const kWords[13] = {
++    "운전 고생하셨어요!", "오늘도 안전 운전, 멋져요!", "편안한 시간 보내세요", "두고 내리는 물건은 없나요?",  // any time
++    "상쾌한 아침이에요!", "오늘 하루도 힘내세요!",                                                         // 5 .. 10 h
++    "오늘 하루도 고생 많으셨어요", "편안한 저녁 보내세요",                                                  // 18 .. 22 h
++    "야간 운전 고생 많으셨어요", "늦은 시간까지 고생하셨어요", "어두운 길 안전하게 오셨네요",                // 22 .. 5 h
++    "먼 길 고생하셨어요!", "기지개 한번 쭉 켜세요!"                                                         // two hours and more
++  };
++  rnd &= 0xffff;
++  if (driveMin >= 120)
++    return kWords[11 + rnd % 2];
++  if (hour >= 22 || hour < 5)
++    return kWords[8 + rnd % 3];
++  if (hour >= 18)
++    return kWords[6 + rnd % 2];
++  if (hour < 10)
++    return kWords[4 + rnd % 2];
++  return kWords[rnd % 4];
++}
++void arriveEnd(u32 now) {
++  textCentre(kSmall, W / 2, 6, "목적지에 도착했습니다", kWhite, 256);
++  textCentre(kSmall, W / 2, 30, g_arrWord, accent(), 256);
++  arriveSide(g_arrSt, 0, now, 108);
++}
+ void screenRoute(const State &st, const Info &in, u32 now) {
+   g_flSlept = true;  // nexthud-aa: after it the front car wakes
+   if (g_routeArrow == 2) {  // v3.37: by the route style (the theme's by default)
+@@ -6661,18 +6691,23 @@ void run() {
+     {  // v3.43 (the driver: "arrived, but no arrival screen: it ended"): a route that ends within 60 m of its end: "도착" 3 s
+       alignas(8) static bool hadRoute = false;
+       alignas(8) static int lastRem = -1;
+-      bool rt = st.have && st.known;
++      alignas(8) static bool told = false;  // nexthud-aa: once a route: a red light at its end hides it for a while
++      bool rt = (st.have && st.known) || (g_mtv && g_mtvWay);  // nexthud-aa: M TrackView's too
+       if (!rt)
+         g_remTot = 0;  // v1.1 beta: the remaining bar's whole starts again with the next route
+       if (rt) {
+         lastRem = remShownM(st);
+         if (lastRem >= 0 && lastRem <= 100)
+           g_arrSt = st;
+-      } else if (hadRoute && lastRem >= 0 && lastRem <= 60 && got) {
+-        g_arrivedUntil = now + 3000;
++        else
++          told = false;
++      } else if (hadRoute && lastRem >= 0 && lastRem <= 60 && got && !told) {
++        told = true;
++        g_arrWord = arriveWord(now ^ (now >> 13), (epochSec() / 3600 + cfgNum("kombi_clock_utc", 9, 14)) % 24, info.driveMin);
++        g_arrivedUntil = now + 6000;  // nexthud-aa: was 3 s: two lines to read
+         if (!g_arrivedUntil)
+           g_arrivedUntil = 1;
+-        logLine("nexthud: the route ended at its destination: the arrival 3 s");
++        logLine("nexthud: the route ended at its destination: the arrival 6 s");
+         lastRem = -1;
+       }
+       if (rt)
+@@ -7207,8 +7242,8 @@ void run() {
+     }
+     else if (shown)
+       screenWarning(g_w.text, g_w.lim, g_w.red, now, info.speedSrc && g_own.on ? g_own.lim : 0, st.speed);
+-    else if (g_arrivedUntil && (int)(g_arrivedUntil - now) > 0)
+-      arriveSide(g_arrSt, 0, now);  // v3.43: the route ended at the destination: "도착" for 3 s
++    else if (g_arrivedUntil && (int)(g_arrivedUntil - now) > 0 && !warnOn())  // nexthud-aa: a warning comes first
++      arriveEnd(now);  // v3.43: the route ended at the destination
+     else if (dayOn(now))
+       dayScreen(now);  // nexthud-aa
+     else {
 --- a/src/nexthudmtv.h
 +++ b/src/nexthudmtv.h
-@@ -155,6 +155,26 @@ bool mtvTurn(const State &st, int x, int w, int y) {
+@@ -155,6 +155,16 @@ bool mtvTurn(const State &st, int x, int w, int y) {
      textFit(kSmall, x + a + dw + 12, y, st.road, kWhite, rw);
    return true;
  }
-+// nexthud-aa: at the destination, and 3 s after the route ended there (screenRoute's do not run here): the car and the pin on row G, the
-+// distance's middle at (x, y); false: not there, or a warning needs the lines
++// nexthud-aa: at the destination the car and the pin on row G, the distance's middle at (x, y); false: not there, or a warning needs the lines
 +bool mtvArrive(const State &st, u32 now, int x, int y, int G) {
-+  alignas(8) static State last;
-+  alignas(8) static u32 t = 0;
-+  bool on = mtvTurnNear(st) && arriving(st);
-+  if (on)
-+    last = st, t = now ? now : 1;
-+  else if (g_mtvWay || now - t >= 3000)
-+    t = 0;
-+  if (!t || warnOn())
++  if (!mtvTurnNear(st) || !arriving(st) || warnOn())
 +    return false;
-+  if (on) {
-+    alignas(8) char d[48];
-+    snprintf(d, sizeof d, "%s%s 도착", st.distS, unitName(st.units));
-+    unitText(kSmall, x - unitText(kSmall, 0, 0, d, kWhite, 256, false) / 2, y, d, kWhite);
-+  }
-+  arriveSide(last, on ? shownM(st) : 0, now, G);
++  alignas(8) char d[48];
++  snprintf(d, sizeof d, "%s%s 도착", st.distS, unitName(st.units));
++  unitText(kSmall, x - unitText(kSmall, 0, 0, d, kWhite, 256, false) / 2, y, d, kWhite);
++  arriveSide(st, shownM(st), now, G);
 +  return true;
 +}
  void mtvIdle(const State &st, const Info &in, u32 now) {
    extern int g_rpm;
    int target = g_rpm > 0 ? (g_rpm > 9999 ? 9999 : g_rpm) : 0;
-@@ -176,6 +196,10 @@ void mtvIdle(const State &st, const Info &in, u32 now) {
+@@ -176,6 +186,10 @@ void mtvIdle(const State &st, const Info &in, u32 now) {
      mtvBand(g_mtvRpm, kMtvLow, 256);
      mtvFigures(g_mtvRpm, kMtvLow, shift, g_mtvOverLv);
      g_mtvOver = ovWas;
@@ -82,7 +145,7 @@
      mtvTorque(55, now);
      u32 n;
      bool warn = warnLine(44, 178, 0);
-@@ -199,17 +223,17 @@ void mtvIdle(const State &st, const Info &in, u32 now) {
+@@ -199,17 +213,17 @@ void mtvIdle(const State &st, const Info &in, u32 now) {
    mtvBand(g_mtvRpm, kMtvTop, 256);
    mtvFigures(g_mtvRpm, kMtvTop, shift, g_mtvOverLv);
    g_mtvOver = ovWas;

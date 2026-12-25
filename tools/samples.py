@@ -30,8 +30,10 @@ SHEETS = {  # file: (columns, [(label, what is not as in the script's V: NEXTHUD
     '../design/img/cards': (3, [(n, {**ROUTE, 'cfg': {'route_style': 7}, **v}) for n, v in (  # docs/design/cards.md
         ('우회전 180 m', {}), ('80 m, 차로', {'dist': 80, 'lanes': LANES}), ('긴 이름, 오른쪽 깜빡이', {'dist': 1200, 'road': '분당수서간도시고속화도로', 'sig': 2}),
         ('유턴', {'type': 4, 'angle': -180, 'dist': 250}), ('단속 카메라', {'warn': 1}), ('게이지 끄기', {'cfg': {'route_style': 7, 'gear_line': 0}}))]),
+    '../design/img/arrival-words': (3, [(f'{h}시', {**AT, 'end': 1, 'hour': h, 'cfg': c}) for h, c in (  # docs/design/arrival.md: after the end
+        (7, {}), (14, {}), (19, {}), (23, {}), (23, {'theme': 1}), (14, {'theme': 8}))]),
     '../design/img/arrival': (3, [  # docs/design/arrival.md
-        ('전: 마지막 회전이 남음', {**ROUTE, 'dist': 40, 'road': '테스트로'}), ('목적지 60 m 안', AT), ('안내가 끝난 뒤 3초', {**AT, 'end': 1})]
+        ('전: 마지막 회전이 남음', {**ROUTE, 'dist': 40, 'road': '테스트로'}), ('목적지 60 m 안', AT), ('안내가 끝난 뒤 6초', {**AT, 'end': 1})]
         + [(n, {**AT, 'cfg': c}) for n, c in (('카드형', {'route_style': 7}), ('사이버펑크', {'theme': 1}), ('거리의싸움꾼', {'theme': 9}), ('M TrackView', {'theme': 8}), ('M TrackView, 게이지 아래', {'theme': 8, 'mtv_gauge': 1}), ('M TrackView, G 미터', {'theme': 8, 'mtv_gauge': 2}))]),
     'guide-trackview': (3, [
         ('게이지 위', {'rpm': 2100, 'tq': 230, 'cfg': {'theme': 8}}), ('게이지 위, 4500 rpm', {'mode': 3, 'gear': 8, 'rpm': 4500, 'tq': 342, 'cfg': {'theme': 8}}), ('6500 rpm부터 깜빡임', {'mode': 3, 'gear': 8, 'rpm': 6700, 'tq': 245, 'cfg': {'theme': 8}}),
@@ -64,7 +66,7 @@ const far = m => m >= 1000 ? [(m / 1000).toFixed(1), 0] : [String(m), 2];
 JSON.parse(shots).forEach((o, i) => {
   const V = { route: 0, warn: 0, mode: 4, gear: 7, rpm: 1500, tq: 90, dist: 180, rem: 0, type: 2, angle: 90, road: '강남대로', song: '밤편지', artist: '아이유', sig: 0, lanes: 'nl=0\n', cfg: {}, ...o };
   let px = null;
-  const s = new Sim(W, { frame: p => { px = Buffer.from(p); } });
+  const s = new Sim(W, { frame: p => { px = Buffer.from(p); }, ...(V.hour === undefined ? {} : { wall: n => Date.UTC(2026, 5, 1, (V.hour + 15) % 24) + n }) });  // hour: Korea's
   s.setFile(C + 'no_intro', '1\n');
   for (const k in V.cfg) s.setFile(C + k, V.cfg[k] + '\n');
   const [ds, du] = far(V.dist), [rs, ru] = V.rem ? far(V.rem) : ['', 0], rev = V.gear === 2, none = '253 253 253 253 253 253 1';

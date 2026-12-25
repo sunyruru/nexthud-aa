@@ -211,7 +211,7 @@ grep -q 'isksh()' $P/boot.sh || grep -q 'isksh ()' $P/boot.sh || { echo "boot.sh
 ksh -n $P/restart.sh
 # the tests, at the same time (each on its own temp folder); test_harsh needs root
 one() { n=$1; shift; "$@" > $B/$n.log 2>&1; echo $? > $B/$n.rc; }
-T='test_boot test_usblog test_env test_update test_install test_theme_menu test_info_page test_info_lines test_defaults test_sections test_lang'
+T='test_boot test_usblog test_env test_update test_install test_theme_menu test_info_page test_info_lines test_defaults test_sections test_arrive test_lang'
 one test_boot bash tests/test_boot.sh $P/boot.sh $B/nexthud &
 one test_usblog bash tests/test_usblog.sh $P/boot.sh $P/CarPlayMenu.xml &
 one test_env bash tests/test_env.sh &
@@ -221,6 +221,7 @@ one test_info_lines python3 tests/test_info_lines.py $B/nexthud/src/cpm.cpp $B/n
 one test_defaults python3 tests/test_defaults.py $B/nexthud/src/cpm.cpp $B/nexthud/src/nexthud.h $P/CarPlayMenu.xml &
 one test_lang python3 tests/test_lang.py $P/CarPlayMenu_ALL_Texts.zip &
 one test_sections bash -c "g++ -w -O1 -I $B/nexthud tests/test_sections.cpp -o $B/test_sections && $B/test_sections" &
+one test_arrive bash -c "g++ -w -O1 -I $B/nexthud tests/test_arrive.cpp -o $B/test_arrive && $B/test_arrive" &
 one test_update bash tests/test_update.sh $P &
 one test_install bash tests/test_install.sh $P &
 if [ "$(id -u)" = 0 ]; then T="$T test_harsh"; one test_harsh bash tests/test_harsh.sh $P & fi
