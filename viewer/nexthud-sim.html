@@ -144,7 +144,6 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <div class="row"><label for="mtvg">하위 테마: 게이지</label><select id="mtvg"><option value="0">게이지 위</option><option value="1">게이지 아래</option><option value="2">G 미터 (Beta)</option></select><span></span></div>
 <div class="row"><label for="rstyle">길안내 방식</label><select id="rstyle"><option value="0">테마 따라</option><option value="5">기본</option><option value="6">플로팅</option><option value="7">카드형</option><option value="1">순정 화살표(HUD 비움)</option><option value="9">표시 안 함</option></select><span></span></div>
 <div class="row"><label for="gearline">기어 표시</label><select id="gearline"><option value="2">가로 (아랫줄 정보 안 나옴)</option><option value="3">세로로 보기</option><option value="0">끄기</option></select><span></span></div>
-<div class="row"><label for="nextg">다음 안내</label><select id="nextg"><option value="0">두 줄</option><option value="1">한 줄</option><option value="2">끄기</option></select><span></span></div>
 <div class="row"><label for="font">숫자 폰트</label><select id="font"><option value="0">Pretendard</option><option value="8">Saira 얇게</option><option value="3">Saira</option><option value="4">Goldman</option><option value="5">R One</option><option value="6">Michroma</option><option value="7">Michroma 굵게</option><option value="2">Chakra Petch</option></select><span></span></div>
 <div class="row"><label for="greet">인사말</label><select id="greet"><option value="0">무작위</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select><span></span></div>
 <div class="row"><label for="speedsrc">과속 경고</label><select id="speedsrc"><option value="0">순정 경고만</option><option value="1">경찰청 카메라 목록</option><option value="2" selected>둘 다 (기본)</option></select><span></span></div>
@@ -178,7 +177,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <div class="row"><label for="road2">도로명</label><input type="text" id="road2" value="테헤란로"><span></span></div>
 <div class="row"><label for="nl2">차로 수</label><input type="range" id="nl2" min="0" max="8" value="3"><output id="nl2O"></output></div>
 <div class="lanes" id="lanes2"></div>
-<p class="note">방향과 거리는 1번 아래(두 줄) 또는 옆(한 줄)에 나옵니다. <b>2번의 차로는 1번을 지나야 HUD에 나옵니다.</b> 차에서는 2번 값이 아직 오지 않습니다. 차와 똑같이 보려면 끄세요.</p>
+<p class="note">방향과 거리는 1번 아래에 나옵니다. <b>2번의 차로는 1번을 지나야 HUD에 나옵니다.</b> 차에서는 2번 값이 아직 오지 않습니다. 차와 똑같이 보려면 끄세요.</p>
 </section>
 
 <section class="card" data-sit>
@@ -353,7 +352,7 @@ function carText(now) {
     carX() + `\npdcf ${f.join(' ')} ${count('pdc', f.join() + rr.join())}\npdcr ${rr.join(' ')} ${ui.counts.pdc}\npdcs ${g === 2 ? 1 : 2} 1\n` +
     `rawf -\nrawr -\nraws -\nrawm -\nrawf2 -\nrawr2 -\nrawsh {"shiftIndicator":0}\nrawds -\nrpm ${rpm} ${count('rpm', rpm)}\ntorque ${tq} ${count('tq', tq)}\nunits ${$('units').value}\ncspeed ${spd} ${count('spd', spd)}\nrawe - | -\nrawm35 -\nend\n`;
 }
-const cfgNums = [['nexthud_theme', 'theme'], ['nexthud_gear_line', 'gearline'], ['nexthud_next', 'nextg'], ['nexthud_font', 'font'], ['nexthud_mtv_gauge', 'mtvg'], ['nexthud_neon_style', 'cyber'], ['nexthud_road_color', 'roadcol'], ['nexthud_greet', 'greet'], ['nexthud_speed_src', 'speedsrc'], ['nexthud_near', 'near'], ['nexthud_top_mode', 'm_top'],
+const cfgNums = [['nexthud_theme', 'theme'], ['nexthud_gear_line', 'gearline'], ['nexthud_font', 'font'], ['nexthud_mtv_gauge', 'mtvg'], ['nexthud_neon_style', 'cyber'], ['nexthud_road_color', 'roadcol'], ['nexthud_greet', 'greet'], ['nexthud_speed_src', 'speedsrc'], ['nexthud_near', 'near'], ['nexthud_top_mode', 'm_top'],
   ...ITEMS.flatMap(i => [i[0], i[4]].filter(Boolean).flatMap(k => [...(i[2] === null ? [] : [['nexthud_line_' + k, 'ln_' + i[0]]]), ['nexthud_rline_' + k, 'rl_' + i[0]]]))];
 const cfgFlags = [['nexthud_no_turn_rear', 'noTurnRear'], ['nexthud_sport_g', 'sportG'], ['nexthud_no_intro', 'noIntro'], ['nexthud_song_once', 'songOnce'], ['nexthud_off', 'hudOff'], ['nexthud_no_learn', 'noLearn'], ['sim_cluster', 'onCluster']];
 const themeRoute = t => ({ 1: 6, 4: 7, 8: 9 })[t] || 5;  // the car's menu sets the route style with the theme (cpm.cpp themeRoute)
@@ -550,7 +549,7 @@ const TESTS = [
   ['길안내 끝내기', '6초 뒤 끝남. 화살표나 막대가 남지 않는지', { ...go, dist: 300, spd: 30 }, s => show('route', s % 12 < 6)],
   ['RPM 훑기', '숫자가 엇갈리는 모습, 5천 노랑, 6천 빨강 깜빡임', { route: true, dist: 600, spd: 60 }, s => { show('rpm', wave(s, 800, 6900, 12)); $('rpmO').textContent = $('rpm').value; }],
   ['트랙뷰 가속', '숫자가 커지고 6500부터 빨강 깜빡임. 흰 커서는 1분 최대 토크, 글은 최대 토크와 최대 마력 (테마가 트랙뷰로 바뀜)', { theme: 8, rstyle: 9, mode: 3 }, s => { const r = wave(s, 900, 6900, 14); show('rpm', r); show('tq', s % 14 > 9.8 ? 20 : Math.round(r < 1500 ? r * .22 : r < 4800 ? 340 : 340 - (r - 4800) * .05)); outs(); }],
-  ['G 미터', '가속, 코너, 감속. 점의 색과 꼬리, 1분 최대 점 (테마가 트랙뷰로 바뀜)', { theme: 8, rstyle: 9, mtvg: 2, mode: 3, rpm: 4200 }, s => { const p = s % 12, a = p < 4 ? [0, 5] : p < 6 ? [6, 1] : p < 8 ? [-6, 0] : p < 11 ? [1, -7] : [0, 0]; show('gx', a[0]); show('gy', a[1]); outs(); }],
+  ['G 미터', '가속, 코너, 감속. 점의 색, 10초 남는 흰 선, 1분 최대 점 (테마가 트랙뷰로 바뀜)', { theme: 8, rstyle: 9, mtvg: 2, mode: 3, rpm: 4200 }, s => { const p = s % 12, a = p < 4 ? [0, 5] : p < 6 ? [6, 1] : p < 8 ? [-6, 0] : p < 11 ? [1, -7] : [0, 0]; show('gx', a[0]); show('gy', a[1]); outs(); }],
   ['정보 두 줄', '지역·고도·주행 가능 거리와 온도. 줄이 넘치면 고도와 바깥 온도부터 빠짐', { ln_date: 0, ln_drive: 0, ln_place: 0, ln_song: 0, ln_range: 1, ln_temp: 2, place: 1, spd: 40 }],
   ['테마 바꾸기', '12초마다 다음 테마. 5초 안내 뒤 시작 그림 (테마가 바뀐 채로 남음)', { route: false }, s => { const t = [0, 7, 1, 9, 8][Math.floor(s / 12) % 5]; if (+$('theme').value !== t) setTheme(t); }],
   ['주행 모드 바꾸기', '컴포트 → 스포츠 → SPORT+ → 에코, 4초마다', {}, s => show('mode', [4, 3, 2, 9][Math.floor(s / 4) % 4])],

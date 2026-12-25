@@ -31,6 +31,7 @@
 | `nexthud-z-zzzzlight.patch` | 0.5.0. **기본 테마의 차**: 원본의 선 그대로 톤을 낮추고, 형광등 아래로 들어와 어둠에서 켜지고, 터널과 도시 불빛이 지나감. 주행 모드마다 색과 리듬이 다름(`src/nexthudlight.h`, `src/nexthudlightpic.h`는 `tools/frontlight.py`가 만듦. [front-car.md](../docs/design/front-car.md)) |
 | `nexthud-z-zzzzzcrash.patch` | 0.5.0. USB 기록(`plugin/boot.sh`)에 NEXTHUD-AA 버전, 설정값, nbt-aad의 소리 설정을 더함(`facts`). 헤드유닛의 프로그램이 죽어 새 덤프가 생기면 1분을 기다리지 않고 바로 저장하고 `sloginfo`도 남김(`crashed`, `slog`. Wi-Fi 비밀번호 줄은 뺌). `ylog` 뒤에 적용 | 헤드유닛이 재시작한 까닭을 찾기 위해([이슈 7](https://github.com/sunyruru/nexthud-aa/issues/7), [logging.md](../docs/design/logging.md)) |
 | `nexthud-z-zzzzzzcar.patch` | 0.5.0. **0.5.1:** 구간단속 평균속도와 제한 70 이상 카메라의 1 km 앞 알림([section-average.md](../docs/design/section-average.md)), M TrackView의 G 미터 옆에 회전 안내. 차 값 다섯 개(고도, 연료, 바깥 온도, 엔진 온도, 가속도)를 더 받아 화면 정보 두 항목과 G 미터(Beta, `src/nexthudg.h`)를 만들고 메뉴에 넣음. RPM, 토크, 가속도는 간격을 두고, 토크와 가속도는 화면에 있을 때만 받음. USB 기록에 운전 보조 장치의 MOST 메시지(`most.txt`). 마지막에 적용 | 새 정보, 그리고 헤드유닛이 처리할 값을 줄이기 위해([car-info.md](../docs/design/car-info.md)) |
+| `nexthud-z-zzzzzzz52.patch` | 0.5.2. 거리 막대를 그리지 않는 동안에도 안내의 진행을 셈함(`gaugeWay`), 설정이 바뀔 때 막대의 상태를 기록에 남김, "다음 안내" 메뉴를 없애고 늘 두 줄([gauges.md](../docs/design/gauges.md)). 맨 마지막에 적용 |
 
 `later/` (적용하지 않음):
 

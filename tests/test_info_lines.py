@@ -27,4 +27,5 @@ assert [t for *_, t in rows('1356')] == ['800', '1153'], rows('1356')
 assert '아랫줄' in text['213'], text['213']  # the sideways gear bar takes the lower line
 for f in re.findall(r'"(nexthud_r?line_\w+|nexthud_top_mode)"', cpm):
     assert f in hud or f.replace('nexthud_', '') in hud, f
+assert not any(b.get('action') == '1223' for b in root.iter('button')) and 'cfgNum("nexthud_next"' not in hud, 'the next guidance has no row: always two lines'
 print('test_info_lines: OK')

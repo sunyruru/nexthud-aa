@@ -1,0 +1,53 @@
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -761,7 +761,6 @@
+           <button action="701" id="901" model="832" text=""/>
+           <button action="952" id="1116" model="954" text=""/>
+           <button action="1000" id="1014" model="1020" text=""/>
+-          <button action="1223" id="1239" model="1232" text=""/>
+           <button action="1354" id="1355" model="1352" text=""/>
+           <checkbox action="419" id="422" model="420" text="" textModel="421"/>
+           <button action="1240" id="1247" model="1245" text=""/>
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -3467,7 +3467,7 @@ void fitRoad() {
+     squeeze(laneL(), laneR(), 42, g_roadBottom);
+ }
+ alignas(8) int g_nextFoot = 0;  // the second line's foot in this frame, 0 none
+-alignas(8) int g_nextMode = 0;  // nexthud-aa: the menu's nexthud_next: 0 two lines, 1 one line, 2 off (NEXTHUD's own)
++alignas(8) int g_nextMode = 0;  // nexthud-aa: the next guidance: 0 two lines, 1 one line, 2 off (NEXTHUD's own); always 0, no menu row: Android Auto sends none
+ const int kNk = 158, kNs = 415;  // 0.62
+ int nextGuide(const State &st, int xr, int x, int y1) {  // the guidance after this one, small and grey: the arrow to xr, the distance from x
+   alignas(8) const Rgb dim = { 185, 194, 202 };
+@@ -6319,7 +6319,6 @@ void run() {
+       g_onCluster = onCluster;
+       if (onCluster)
+         in.gearLine = 0;
+-      g_nextMode = (int)cfgNum("nexthud_next", 0, 2);
+       g_gaugeSet = in.gearLine == 3 ? 1 : in.gearLine ? 2 : 0;
+       in.gearLine = in.gearLine ? 4 : 0;  // the gear is drawn with the gauges (4: no row or column of NEXTHUD's)
+       in.mtvBottom = cfgNum("nexthud_mtv_gauge", 0, 2) == 1;  // v1.3 beta
+@@ -6371,10 +6370,10 @@ void run() {
+       if (changed) {
+         alignas(8) char b[400];
+         snprintf(b, sizeof b, "nexthud: menu: %s; lines (date time song artist place drive distance range temp) %u %u %u %u %u %u %u %u %u, modes %u %u, car %u; "
+-                 "route (street left + these) %u %u %u %u %u %u %u %u %u %u %u, modes %u %u; speed warning %u, keep %d; gear %u, theme %u",
++                 "route (street left + these) %u %u %u %u %u %u %u %u %u %u %u, modes %u %u; speed warning %u, keep %d; gauges %d (way %d of 4095, %d rpm), theme %u",
+                  o ? "off" : "on", in.line[0], in.line[1], in.line[2], in.line[3], in.line[4], in.line[5], in.line[6], in.line[7], in.line[8], in.mode[0], in.mode[1],
+                  car, in.rline[0], in.rline[1], in.rline[2], in.rline[3], in.rline[4], in.rline[5], in.rline[6], in.rline[7], in.rline[8], in.rline[9], in.rline[10],
+-                 in.rmode[0], in.rmode[1], in.speedSrc, in.learn, in.gearLine, in.theme);
++                 in.rmode[0], in.rmode[1], in.speedSrc, in.learn, g_gaugeSet, g_gDist / 4, g_gRpm, in.theme);
+         logLine(b);
+       }
+       if (off && !o) {  // v1.5 (the driver: "off and on in the menu: no HUD until a restart"): on again: opened at once
+@@ -6510,6 +6509,10 @@ void run() {
+         }
+       }
+     }
++    if (g_mtvWay)
++      gaugeWay(st);  // nexthud-aa: also while no gauge shows it (off, M TrackView, the KOMBI's arrows): shown again it stands where it should
++    else
++      g_gLeg.way = -1;  // no route: the next one is new
+     {  // v3.14: the song only 5 s after it changes (a pause and the same song again: not shown again)
+       u32 key = st.song[0] ? strHash(strHash(0, st.song), st.artist) : 0;
+       if (key && key != g_songKey)

@@ -106,6 +106,7 @@ void drawGear(int x, int y, bool right) {  // the gear alone, as M TrackView's: 
   if (t[1])
     text(kNum, x + textWidth(kNum, t) - textWidth(kNum, t + 1), y, t + 1, kWhite);
 }
+int gaugeWay(const State &st) { return legFill(g_gLeg, st.type * 1024 + st.angle * 4 + st.side, shownM(st)); }
 void drawGauges(const State &st, bool route, bool blinkEdge, u32 now) {
   extern int g_rpm;
   int target = g_rpm > 0 ? (g_rpm > 7000 ? 7000 : g_rpm) : 0, was = g_gRpm;
@@ -121,7 +122,7 @@ void drawGauges(const State &st, bool route, bool blinkEdge, u32 now) {
   bool l = blinkEdge && (g_turnNow == 1 || g_turnNow == 3), rt = blinkEdge && (g_turnNow == 2 || g_turnNow == 3);
   // the distance: each guidance from 1/5 to full (nexthudgfill.h); teeth at every fifth
   if (route) {
-    int want = legFill(g_gLeg, st.type * 1024 + st.angle * 4 + st.side, shownM(st)) * 4, dw = g_gDist;
+    int want = gaugeWay(st) * 4, dw = g_gDist;
     g_gDist += (want - g_gDist) / 6;
     if (want - g_gDist < 6 && g_gDist - want < 6)
       g_gDist = want;
@@ -131,8 +132,6 @@ void drawGauges(const State &st, bool route, bool blinkEdge, u32 now) {
     if (!side && !card && (g_turnNow == 2 || g_turnNow == 3))  // no gauge at the right edge: the left one's shape as a lamp
       gBar(2, -1, GLook{ false, 0, 256, true, true });
   }
-  else
-    g_gLeg.way = -1;  // no route: the next one is new
   bool shift = g_gRpm >= 6000;  // the shift's blink quick, the speed's slow
   if (shift)
     g_fastUntil = now + 40;
