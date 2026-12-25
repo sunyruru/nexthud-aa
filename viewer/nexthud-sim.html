@@ -320,8 +320,8 @@ function stateText(now) {
   let s = `t=${Math.floor(ui.t || 1)}\nbmw=0\nhave=${r ? 1 : 0}\nknown=${r ? 1 : 0}\ntype=${t[0]}\nangle=${t[2]}\ndist=${Math.round(distLeft)}\nunits=${du}\n`;
   if (!$('noDistText').checked) s += `dist_s=${ds}\n`;
   if (r && $('g2').checked) { const u = TYPES[+$('mtype2').value], [ns, nu] = fmtDist(+$('dist2').value); s += `next_type=${u[0]}\nnext_angle=${u[2]}\nnext_s=${ns}${nu ? 'm' : 'km'}\n`; }
-  const ro = $('remOn').checked;
-  s += `rem=${ro ? $('rem').value : 0}\nrem_t=${ro ? Math.round($('rem').value / 9) : 0}\nroad=${$('road').value}\nexit=${$('exitNo').value}\n`;
+  const ro = $('remOn').checked, end = r && [12, 24, 25].includes(t[0]) && distLeft <= 60;  // as the adapter's pollArrive
+  s += `rem=${end ? Math.round(distLeft) : ro ? $('rem').value : 0}\nrem_u=${end ? 2 : 0}\nrem_s=${end ? Math.round(distLeft) : ''}\nrem_t=${ro ? Math.round($('rem').value / 9) : 0}\nroad=${$('road').value}\nexit=${$('exitNo').value}\n`;
   const n = +$('nl').value;
   s += `nl=${r ? n : 0}\nlane_live=${$('laneHeld').checked ? 0 : 1}\nlane_own=${$('laneOther').checked ? 2 : 1}\n`;
   for (let i = 0; i < n; i++) {
@@ -545,7 +545,7 @@ const TESTS = [
   ['8차로 대로', '여덟 칸이 다 보이고 막대와 겹치지 않는지', { ...go, dist: 480, L1: '1 0 0 0 0 0 0 2*' }],
   ['고속도로 출구', '거리 막대가 1 km까지 5분의 1, 그 뒤 회전까지 가득 차는지', { ...go, mtype: 11, dist: 1400, spd: 100, rpm: 2100, road: '판교', mtype2: 13, dist2: 600, road2: '분당', L1: '0 0 0 7*', L2: '0 0 7*' }],
   ['유턴', '유턴 화살표와 차로', { ...go, mtype: 7, dist: 300, L1: '5* 1 0 0', mtype2: 2, dist2: 200, L2: '0 0 4*' }],
-  ['목적지 도착', '지나면 길안내가 깨끗이 사라지는지', { ...go, mtype: 17, dist: 250, g2: false, nl: 0 }],
+  ['목적지 도착', '차와 핀이 나오고, 지나면 도착 그림 3초 뒤 평소 화면인지', { ...go, mtype: 17, dist: 250, g2: false, nl: 0 }],
   ['길안내 끝내기', '6초 뒤 끝남. 화살표나 막대가 남지 않는지', { ...go, dist: 300, spd: 30 }, s => show('route', s % 12 < 6)],
   ['RPM 훑기', '숫자가 엇갈리는 모습, 5천 노랑, 6천 빨강 깜빡임', { route: true, dist: 600, spd: 60 }, s => { show('rpm', wave(s, 800, 6900, 12)); $('rpmO').textContent = $('rpm').value; }],
   ['트랙뷰 가속', '숫자가 커지고 6500부터 빨강 깜빡임. 흰 커서는 1분 최대 토크, 글은 최대 토크와 최대 마력 (테마가 트랙뷰로 바뀜)', { theme: 8, rstyle: 9, mode: 3 }, s => { const r = wave(s, 900, 6900, 14); show('rpm', r); show('tq', s % 14 > 9.8 ? 20 : Math.round(r < 1500 ? r * .22 : r < 4800 ? 340 : 340 - (r - 4800) * .05)); outs(); }],

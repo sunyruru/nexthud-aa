@@ -7,6 +7,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROUTE = {'route': 1, 'gear': 7}
+AT = {**ROUTE, 'type': 12, 'angle': 0, 'dist': 45, 'rem': 45, 'road': '테스트로'}  # nearly there; end: the route ends
 SPORT = {'mode': 3, 'gear': 8, 'rpm': 4750, 'tq': 296}
 LANES = 'nl=4\nlane0=0 1000 1 -90 0 0 0\nlane1=0 1000 1 0 0 0 0\nlane2=0 1000 1 0 0 0 0\nlane3=2 90 2 0 90 0 0\nlane_live=1\nlane_own=1\n'
 # x: altitude, range, reserve, outside x10, oil, coolant; g: the accelerations one after the other, across and along, m/s2 x 100, the last one stays
@@ -29,6 +30,9 @@ SHEETS = {  # file: (columns, [(label, what is not as in the script's V: NEXTHUD
     '../design/img/cards': (3, [(n, {**ROUTE, 'cfg': {'route_style': 7}, **v}) for n, v in (  # docs/design/cards.md
         ('우회전 180 m', {}), ('80 m, 차로', {'dist': 80, 'lanes': LANES}), ('긴 이름, 오른쪽 깜빡이', {'dist': 1200, 'road': '분당수서간도시고속화도로', 'sig': 2}),
         ('유턴', {'type': 4, 'angle': -180, 'dist': 250}), ('단속 카메라', {'warn': 1}), ('게이지 끄기', {'cfg': {'route_style': 7, 'gear_line': 0}}))]),
+    '../design/img/arrival': (3, [  # docs/design/arrival.md
+        ('전: 마지막 회전이 남음', {**ROUTE, 'dist': 40, 'road': '테스트로'}), ('목적지 60 m 안', AT), ('안내가 끝난 뒤 3초', {**AT, 'end': 1})]
+        + [(n, {**AT, 'cfg': c}) for n, c in (('카드형', {'route_style': 7}), ('사이버펑크', {'theme': 1}), ('거리의싸움꾼', {'theme': 9}), ('M TrackView', {'theme': 8}), ('M TrackView, 게이지 아래', {'theme': 8, 'mtv_gauge': 1}), ('M TrackView, G 미터', {'theme': 8, 'mtv_gauge': 2}))]),
     'guide-trackview': (3, [
         ('게이지 위', {'rpm': 2100, 'tq': 230, 'cfg': {'theme': 8}}), ('게이지 위, 4500 rpm', {'mode': 3, 'gear': 8, 'rpm': 4500, 'tq': 342, 'cfg': {'theme': 8}}), ('6500 rpm부터 깜빡임', {'mode': 3, 'gear': 8, 'rpm': 6700, 'tq': 245, 'cfg': {'theme': 8}}),
         ('게이지 아래', {'rpm': 2100, 'tq': 230, 'cfg': {'theme': 8, 'mtv_gauge': 1}}), ('길안내 중: 회전 300 m 앞부터', {**ROUTE, 'rpm': 3100, 'tq': 180, 'cfg': {'theme': 8}}), ('과속 경고', {'warn': 1, 'rpm': 2600, 'tq': 120, 'cfg': {'theme': 8}})]),
@@ -66,7 +70,7 @@ JSON.parse(shots).forEach((o, i) => {
   const [ds, du] = far(V.dist), [rs, ru] = V.rem ? far(V.rem) : ['', 0], rev = V.gear === 2, none = '253 253 253 253 253 253 1';
   s.advanceTo(V.sig ? 14250 : 14000, now => {
     const near = V.route && now < 7000 && V.dist < 300, D = near ? 300 : V.dist, S = near ? '300' : ds;  // the distance gauge fills from where the guidance started
-    s.setFile('/dev/shmem/nexthud.state', `t=${Math.floor(now)}\nbmw=0\nhave=${V.route}\nknown=${V.route}\ntype=${V.type}\nangle=${V.angle}\ndist=${D}\nunits=${du}\ndist_s=${S}\n` +
+    s.setFile('/dev/shmem/nexthud.state', `t=${Math.floor(now)}\nbmw=0\nhave=${V.end && now > 12600 ? 0 : V.route}\nknown=${V.end && now > 12600 ? 0 : V.route}\ntype=${V.type}\nangle=${V.angle}\ndist=${D}\nunits=${du}\ndist_s=${S}\n` +
       `rem=${V.rem}\nrem_u=${ru}\nrem_s=${rs}\nroad=${V.road}\nexit=\n${V.lanes}warn=${V.warn}\nwarn_s=${V.warn ? '60 km/h구간' : ''}\nwarn_n=1\n${V.at ? `lat=${Math.round(V.at[0] * 1e5)}\nlon=${Math.round(V.at[1] * 1e5)}\n` : ''}play=1\ngen=1\nspeed=${V.over ? 900 : 500}\nwho=\nsong=${V.song}\nartist=${V.artist}\nend\n`);
     s.setFile('/dev/shmem/nexthud.car', `nexthud-car 1\ngtest 0\nturn ${V.sig} 1\nhead 0 1\nbrights 0\nparking 0\ngear ${V.gear} 1\nbrake 0 1\nmode ${V.mode} 1\n` +
       `carx ${V.x || '-9999 -9999 -9999 -9999 -9999 -9999'} ${V.g ? V.g[Math.max(0, Math.min(V.g.length - 1, Math.floor(now / 1000) - 6))] : '-9999 -9999'}\npdcf ${none}\npdcr ${rev ? '80 45 45 45 45 80 1' : none}\npdcs ${rev ? 1 : 2} 1\nrawf -\nrawr -\nraws -\nrawm -\nrawf2 -\nrawr2 -\n` +

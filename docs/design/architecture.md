@@ -60,7 +60,7 @@ nbt-aad 프로그램은 고치지 않는다. `nbt-aad.env`의 두 줄로 길안�
 
 ### 받지 못하는 값
 
-**도착 화면, 회전교차로 출구 번호.** 계기판으로 가는 신호에 없다. 목적지까지 거리와 시간은 0.7.0부터 nbt-aad의 메모리에서 읽는다([units-and-info.md](units-and-info.md)). 출구 번호는 nbt-aad 안에는 있다(`src/cluster/nav_msg.hpp`의 `exit_number`). 꺼내려면 nbt-aad를 고쳐 다시 빌드해야 하는데, ARMv7용 QNX SDP 6.5와 라이선스가 없어 보류했다.
+**도착, 회전교차로 출구 번호.** 계기판으로 가는 신호에 없다. 목적지까지 거리와 시간은 0.7.0부터 nbt-aad의 메모리에서 읽는다([units-and-info.md](units-and-info.md)). 출구 번호는 nbt-aad 안에는 있다(`src/cluster/nav_msg.hpp`의 `exit_number`). 꺼내려면 nbt-aad를 고쳐 다시 빌드해야 하는데, ARMv7용 QNX SDP 6.5와 라이선스가 없어 보류했다.
 
 기능별 비교는 [기능명세서](../NEXTHUD-기능명세서.xlsx)의 "기능 리뷰", "입력 데이터" 시트에 있다.
 

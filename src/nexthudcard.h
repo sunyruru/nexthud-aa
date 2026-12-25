@@ -163,6 +163,12 @@ void screenCard(const State &st, const Info &in, u32 now) {
   drawItems(n, in.rmode[0], xl, right - xl, yt, 2, strHash(lineKey(st, in, 1), street), now);
   rect(xl, line, xr, line + 1, mtvSpeeding(st.speed) || (g_w.on && g_w.red) ? kRed : Rgb{ 150, 156, 166 });
   // under it: the way, its distance, and the lanes, or the guidance after it
+  if (arriving(st)) {  // the destination: the car and the pin as on the other screens
+    int gy = line + 5 - (g1->y * kBk >> 8), f = line + 5 + ((int)g1->h * kBk >> 8), x = xl + textSmall(kBig, xl - (g0 ? g0->x : 0), gy, num, kWhite, kBk, kBs) + 1;
+    x += text(kUn[2], x, f, unitName(st.units), unitCol(kWhite));
+    text(kSmall, x + 8, f - footOf(kSmall), "도착", kWhite);
+    arriveSide(st, shownM(st), now, yb - 3);
+  } else {
   int nl = st.laneOwn != 2 ? st.nl : 0, dh = (int)g1->h, lh = nl > 6 ? 16 : 20;
   bool next = !nl && g_nextMode != 2 && st.nextType && st.nextS[0];
   int y = mid - (dh + (nl ? 12 + lh : next ? 26 : 0)) / 2;
@@ -177,6 +183,7 @@ void screenCard(const State &st, const Info &in, u32 now) {
     cardLanes(st, nl, xd, y + dh + 11 + lh, lh, nl > 6 ? 15 : nl > 4 ? 20 : 26);
   else if (next)
     nextGuide(st, xd + 13, xd + 19, y + dh + 25);
+  }
   // the bottom line, all on one foot
   drawItems(routeItems(st, in, 2, "", ""), in.rmode[1], g_gauge ? 34 : 50, g_gauge ? 168 : 178, yb, 0, lineKey(st, in, 2), now);
   if (g_gauge) {

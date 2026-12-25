@@ -27,6 +27,7 @@
 | 단위 글씨(작게, 숫자 색의 90% 톤), 오른쪽 위 위치 맞추기와 예외, 화면 정보와 경고 메뉴 합치기, '남은 거리 · 주행거리', 숫자 폰트 "Saira 얇게"와 좁힌 폭 | [units-and-info.md](units-and-info.md) |
 | 차에 가까운 통합 시뮬레이션(`tools/carsim/run.sh`)과 그 허점 | [sim-gaps.md](sim-gaps.md) |
 | 설정을 바꾸다가 길안내가 사라짐: 원인과 고친 것 | [parked-route.md](parked-route.md) |
+| 도착: 신호 없이 남은 거리로 아는 방법, 모든 화면을 차와 핀으로 통일 | [arrival.md](arrival.md) |
 | iDrive 정보 화면: 버전과 만든 사람 | [about-page.md](about-page.md) |
 | 회전한 뒤 0m로 몇 초 머무는 까닭과 고친 방법 | [zero-hold.md](zero-hold.md) |
 | 왼쪽 남은 거리 막대와 RPM 게이지, 기어 하나만 표시: 가로와 세로(0.2.7) | [gauges.md](gauges.md) |

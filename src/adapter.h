@@ -74,6 +74,7 @@ const u32 kRefreshMs = 1000;
 const u32 kRouteStaleMs = 120000;
 const u32 kParkHideMs = 10000;  // pollHide: P this long, the turn shown within kNearM (arrived)
 const int kNearM = 100;
+const u32 kArriveM = 60;         // pollArrive: this much of the route left (NEXTHUD's own figure)
 const u32 kPastMm = 50000;      // ... or this far past the turn shown
 const u32 kTickMs = 50;      // the loop's sleep while nbt-aad is quiet
 const u32 kBusyTickMs = 1;   // ... and within kBusyMs of a request: nbt-aad sends the next one only after our reply, so a
@@ -161,6 +162,8 @@ struct Adapter {
   alignas(8) char carBuf[1364];
   bool inP, drove, hide, guided;  // the lever in P; driven since the route came; the route not shown (pollHide); a turn, not nbt-aad's clock line
   u32 pSince, carMs, goneMm, hideFrame;  // goneMm: driven since the last request (hideFrame: when it came)
+  bool onWay, arrive;        // pollArrive: this route was farther from its end than kNearM; nearly there
+  u32 endM, stillMs;         // what was left when last told; since when the car stands
   nh::Warn warn;             // the car's own warning, from the BMW navigation's KOMBI messages
   const char *nbtLogPath;    // nbt-aad's log: the phone's name for the greeting (0 = not read)
   nh::PhoneScan phone;
@@ -313,6 +316,12 @@ inline void request(Adapter &a, const u8 *m, u32 total, u32 now) {
   bool was = a.guide.route;
   if (kd::frame(a.guide, be16(m + 2), m + 16, total - 16) && was != a.guide.route) {
     logGuide(a, a.guide.route ? "adapter: route start" : "adapter: route end");
+    if (!a.guide.route && a.endM) {  // does the figure come down to the destination? (docs/design/arrival.md)
+      Line l = lstart(a, "adapter: left when the route ended, m ");
+      lnum(l, (int)a.endM);
+      lend(a, l);
+    }
+    a.endM = 0;
     if (a.guide.route && a.bmw.active) {  // nbt-aad sends again only for a new Android Auto route (as its own release)
       a.bmw.release();
       a.guide.changes++;
@@ -838,8 +847,31 @@ inline void pollAaState(Adapter &a, u32 now) {
   }
 }
 
+// TMAP tells no arrival, only the metres left (navpeek.h): within kArriveM of the end the arrival takes the last turn's place. Only
+// on a route seen farther away: nbt-aad keeps the last route's figure until the next one's comes.
+inline void pollArrive(Adapter &a, u32 now) {
+  bool was = a.arrive;
+  if (a.car.kmh10)  // moving, or not known
+    a.stillMs = now;
+  if (a.left.m)
+    a.endM = a.left.m;
+  if (!a.guide.route || a.guide.dir <= 0 || a.bmw.active)
+    a.onWay = a.arrive = false;
+  else if (a.left.m > (u32)kNearM)
+    a.onWay = true, a.arrive = false;
+  else if (a.left.m && a.left.m <= kArriveM)
+    a.arrive = a.onWay;
+  if (a.arrive == was)
+    return;
+  a.stillMs = now;  // a red light before it does not count
+  a.guide.changes++;
+  Line l = lstart(a, a.arrive ? "adapter: arriving, m left " : "adapter: arriving no more, m left ");
+  lnum(l, (int)a.endM);
+  lend(a, l);
+}
+
 // An app that says no end at the destination (TMAP) leaves nbt-aad's last arrow up for minutes. Not shown any more once parked,
-// 50 m past the turn shown without news, or two minutes without news and 50 m driven in them: nbt-aad sends nothing while the distance stays the
+// standing 10 s at the destination (pollArrive), 50 m past the turn shown without news, or two minutes without news and 50 m driven in them: nbt-aad sends nothing while the distance stays the
 // same, so a standing car's silence says nothing (docs/design/parked-route.md). Hidden, not dropped: nbt-aad's next request outside P shows it.
 inline void pollHide(Adapter &a, u32 now) {
   bool was = a.hide, news = a.lastFrame != a.hideFrame;
@@ -851,7 +883,8 @@ inline void pollHide(Adapter &a, u32 now) {
   else {
     int units = nh::unitsOf(a.guide.unit), m = nh::metresOf(a.guide.dist, units < 0 ? 2 : units);
     bool parked = a.inP && a.drove && m <= kNearM && now - a.pSince >= kParkHideMs;  // drove: a route chosen while parked is shown
-    if (parked || (now - a.lastFrame >= kRouteStaleMs && (a.car.kmh10 < 0 || a.goneMm > kPastMm)) || (m >= 0 && a.goneMm > (u32)m * 1000 + kPastMm))
+    bool there = a.arrive && now - a.stillMs >= kParkHideMs;
+    if (parked || there || (now - a.lastFrame >= kRouteStaleMs && (a.car.kmh10 < 0 || a.goneMm > kPastMm)) || (m >= 0 && a.goneMm > (u32)m * 1000 + kPastMm))
       a.hide = true;
     else if (news && !a.inP)
       a.hide = false;
@@ -947,7 +980,7 @@ inline void writeState(Adapter &a, u32 now) {
   for (u32 i = 0; !nl && i < a.laneRow.n; i++)
     a.guide.lanes[a.guide.nl++] = a.laneRow.lanes[i];
   u32 n = nh::write(a.guide, now, a.state, sizeof a.state, a.bmw.active, &a.media, a.carPath ? &a.car : 0, &a.warn,
-                     a.phone.name, a.relay.gen, a.left.m, a.left.s);
+                     a.phone.name, a.relay.gen, a.arrive ? a.endM : a.left.m, a.left.s, a.arrive);
   a.guide.route = route;
   a.guide.nl = nl;
   if (n && a.os->writeFile(a.statePath, a.state, n)) {
@@ -987,6 +1020,7 @@ inline void tick(Adapter &a) {
       readConn(a, a.conns[i], now);
   pollSniff(a, now);
   pollAaState(a, now);
+  pollArrive(a, now);
   pollHide(a, now);
   pollSlog(a, now);
   pollLanes(a, now);

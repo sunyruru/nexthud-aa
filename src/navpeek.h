@@ -2,7 +2,7 @@
 //
 // What the phone's guidance messages hold that nbt-aad does not pass on: how many turns, and whether what is left of the route comes
 // (docs/design/next-guidance.md, issues 5 and 11). Read, never written, from nbt-aad's memory (/proc/<pid>/as): it keeps the last
-// messages whole. Only counts, kinds and yes/no go to the log: no road, no place, no distance; what is left of the route goes to
+// messages whole. Only counts, kinds and yes/no go to the log: no road, no place; what is left of the route goes to
 // NEXTHUD's state file. Only for the official v1.9.133, known
 // by its code in memory; with any other nothing is read. Message fields: nbt-aad proto/aa_nav.proto.
 #pragma once

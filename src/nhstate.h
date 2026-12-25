@@ -498,7 +498,8 @@ inline void kvs(Out &o, const char *k, const char *v) {
 inline u32 write(const kd::Guide &g, u32 nowMs, char *buf, u32 cap, bool bmw = false,  // bmw: an iDrive route guides (NEXTHUD closes)
                  const Media *md = 0, const Car *car = 0, const Warn *wn = 0, const char *who = 0,
                  u32 gen = 0,  // gen: NEXTHUD takes its place on the KOMBI again when it goes up
-                 u32 leftM = 0, u32 leftS = 0) {  // to the destination, 0 unknown
+                 u32 leftM = 0, u32 leftS = 0,  // to the destination, 0 unknown
+                 bool arrive = false) {  // nearly there: NEXTHUD's arrival in the last turn's place
   Out o = { buf, cap, 0, false };
   buf[0] = 0;
   bool idle = g.dir == 0;  // nbt-aad's clock / song line: a graph without a direction (its real maneuvers are 1 and up)
@@ -506,6 +507,14 @@ inline u32 write(const kd::Guide &g, u32 nowMs, char *buf, u32 cap, bool bmw = f
   Maneuver m = maneuverOf(g.dir);
   int units = unitsOf(g.unit);
   int metres = have ? metresOf(g.dist, units < 0 ? 2 : units) : 0;
+  alignas(8) char end[16];
+  Out e = { end, sizeof end, 0, false };
+  end[0] = 0;
+  arrive = arrive && have;
+  if (arrive) {
+    m.type = 12, m.angle = 0, units = 2, metres = (int)leftM;
+    putInt(e, metres);
+  }
   kv(o, "t", (int)nowMs);
   kv(o, "bmw", bmw ? 1 : 0);
   kv(o, "have", have ? 1 : 0);
@@ -516,14 +525,14 @@ inline u32 write(const kd::Guide &g, u32 nowMs, char *buf, u32 cap, bool bmw = f
   kv(o, "side", 0);  // right-hand traffic (Korea); the graph does not say
   kv(o, "dist", metres < 0 ? 0 : metres);
   kv(o, "units", units < 0 ? 2 : units);
-  kvs(o, "dist_s", have ? g.dist : "");
+  kvs(o, "dist_s", arrive ? end : have ? g.dist : "");
   kvs(o, "road", have ? g.road : "");
   kvs(o, "exit", "");
-  kv(o, "rem", have ? (int)leftM : 0);  // rem_s empty: NEXTHUD's own uses of it (its arrival at 60 m) stay off, only our item shows it
+  kv(o, "rem", have ? (int)leftM : 0);  // rem_s only when arriving (NEXTHUD's arrival, 3 s of it when the route ends): else its texts would show
   kv(o, "rem_t", have ? (int)leftS : 0);
-  kv(o, "rem_u", 0);
-  kvs(o, "rem_s", "");
-  u32 nl = have ? g.nl : 0;
+  kv(o, "rem_u", arrive ? 2 : 0);
+  kvs(o, "rem_s", end);
+  u32 nl = have && !arrive ? g.nl : 0;
   kv(o, "nl", (int)nl);
   for (u32 i = 0; i < nl && i < 8; i++) {
     const kd::Lane &l = g.lanes[i];

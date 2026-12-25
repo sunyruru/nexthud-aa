@@ -382,6 +382,56 @@ int main() {
     CHECK(shows("have=1") && shows("road=D"));
     A.carPath = 0;             // no car file: only the two minutes count
   }
+  {  // the arrival by the metres left (TMAP tells none): docs/design/arrival.md
+    enum { P = 3, D = 4 };
+    begin();
+    A.aaStatePath = "aa", W.aa = "connected 1";
+    A.carPath = "car";
+    A.left.m = 40;             // still the last route's figure
+    start(6, "A", "300");
+    drive(D, 40, 3000);
+    CHECK(shows("type=1") && shows("rem_s=") && shows("dist_s=300"));
+    A.left.m = 900;
+    drive(D, 40, 2000);
+    distance("30");
+    A.left.m = 61;
+    drive(D, 40, 2000);
+    CHECK(shows("type=1") && shows("rem_s="));
+    A.left.m = 55;
+    drive(D, 20, 1000);
+    CHECK(shows("have=1") && shows("type=12") && shows("dist=55") && shows("dist_s=55") && shows("units=2") && shows("rem=55") && shows("rem_s=55") && shows("rem_u=2"));
+    A.left.m = 62;             // the figure wavers: no flicker
+    drive(D, 20, 1000);
+    CHECK(shows("type=12"));
+    A.left.m = 0;              // nothing told: the last one stays
+    drive(D, 0, 8000);
+    CHECK(shows("type=12") && shows("dist=62"));
+    drive(D, 0, 4000);         // 10 s standing, in D: gone
+    CHECK(shows("have=0") && shows("rem_s="));
+    drive(D, 10, 2000);
+    CHECK(shows("have=0"));    // not back without news
+    A.left.m = 30;             // it was a red light: back with the next figure
+    distance("20");
+    drive(D, 10, 1000);
+    CHECK(shows("type=12") && shows("dist=30"));
+    A.left.m = 400;            // past it, a new way: the turns again
+    maneuver(7, "B", "150");
+    drive(D, 30, 2000);
+    CHECK(shows("have=1") && shows("type=2") && shows("dist_s=150") && shows("rem_s="));
+    drive(D, 0, 60000);        // a red light elsewhere
+    CHECK(shows("have=1"));
+    A.left.m = 20;
+    drive(D, 30, 1000);
+    CHECK(shows("type=12"));
+    cancel();
+    drive(D, 0, 1000);
+    CHECK(shows("have=0") && W.log.find("adapter: left when the route ended, m 20") != std::string::npos);
+    start(6, "C", "50");       // a route chosen 50 m from its end: its turn, no arrival
+    A.left.m = 50;
+    drive(P, 0, 30000);
+    CHECK(shows("have=1") && shows("type=1"));
+    A.carPath = 0, A.left.m = 0;
+  }
   {  // the lanes off the screen: TMAP's route has none
     begin();
     A.aaStatePath = "aa";
