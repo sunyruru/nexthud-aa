@@ -1,0 +1,71 @@
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -869,14 +869,14 @@
+           <checkbox action="731" id="910" model="740" text="" textModel="749"/>
+           <checkbox action="733" id="912" model="742" text="" textModel="525"/>
+           <checkbox action="735" id="914" model="744" text="" textModel="527"/>
+-          <checkbox action="738" id="917" model="747" text="" textModel="530"/>
++          <checkbox action="738" id="917" model="747" text="" textModel="750"/>
+           <checkbox action="1375" id="1387" model="1379" text="" textModel="1391"/>
+           <checkbox action="1377" id="1388" model="1381" text="" textModel="1392"/>
+           <button action="721" id="1351" model="836" text=""/>
+           <checkbox action="771" id="921" model="780" text="" textModel="749"/>
+           <checkbox action="773" id="923" model="782" text="" textModel="525"/>
+           <checkbox action="775" id="925" model="784" text="" textModel="527"/>
+-          <checkbox action="778" id="928" model="787" text="" textModel="530"/>
++          <checkbox action="778" id="928" model="787" text="" textModel="750"/>
+           <checkbox action="1376" id="1389" model="1380" text="" textModel="1391"/>
+           <checkbox action="1378" id="1390" model="1382" text="" textModel="1392"/>
+         </components>
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -167,6 +167,7 @@
+ struct State {
+   int nextType, nextAngle;  // nexthud-aa: the guidance after this one (as type, angle); 0 none
+   char nextS[16];           // ... its distance with the unit
++  int remT;                 // nexthud-aa: seconds left of the route (rem: metres, without its text rem_s)
+   u32 t;
+   int bmw, have, rs, known, type, angle, side, dist, units, rem, remU, nl, warn, play, gen, speed;  // speed km/h x10, -1 unknown
+   u32 warnN, laneLive, laneOwn;  // v3.5: the BMW navigation's rewrites under its warning; the lanes: the iPhone's own now, their junction
+@@ -255,6 +256,8 @@
+         st.units = toInt(v);
+       else if (NH_KEY("rem"))
+         st.rem = toInt(v);
++      else if (NH_KEY("rem_t"))
++        st.remT = toInt(v);
+       else if (NH_KEY("rem_u"))
+         st.remU = toInt(v);
+       else if (NH_KEY("nl"))
+@@ -1050,6 +1053,12 @@
+       if (!in.placeName || cfg[kItRange])  // nexthud-aa: in that one
+         continue;
+       snprintf(d, cap, "\x01%s", in.placeName), c = kWhite;  // as the date
++    } else if (it == kItDrive && cfg != in.line && st.rem > 0) {  // nexthud-aa: on a route what is left of it and when it ends, then the drive where there is room
++      u32 dm = (u32)(st.rem + 50) / 100, t = (epochSec() + (u32)st.remT) % 86400 + cfgNum("kombi_clock_utc", 9, 14) * 3600;
++      int k = dm < 10 ? snprintf(d, cap, "\x02\uE003 %um", (u32)(st.rem + 5) / 10 * 10) : dm < 1000 ? snprintf(d, cap, "\x02\uE003 %u.%ukm", dm / 10, dm % 10) : snprintf(d, cap, "\x02\uE003 %ukm", (dm + 5) / 10);
++      if (st.remT > 0)
++        k += snprintf(d + k, cap - (u32)k, " %02u:%02u", t / 3600 % 24, t / 60 % 60);
++      snprintf(d + k, cap - (u32)k, "\x06  \uE005 %u:%02u  %u.%ukm", in.driveMin / 60, in.driveMin % 60, in.distM / 1000, in.distM / 100 % 10);
+     } else if (it == kItDrive)
+       snprintf(d, cap, "\uE005 %u:%02u  %u.%ukm", in.driveMin / 60, in.driveMin % 60, in.distM / 1000, in.distM / 100 % 10), c = kDrive;  // nexthud-aa: an icon
+     g_itCol[n++] = c;
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -237,7 +237,7 @@
+     132: 'Route: bottom line',
+     133: 'Speed warning',
+     134: 'Street',
+-    135: 'Distance left',
++    135: 'Distance left, distance driven',
+     136: "The car's warning",
+     137: 'Police camera data',
+     138: "Both (the car's first)",
+@@ -490,7 +490,7 @@
+     132: '길안내 중 아랫줄',
+     133: '과속 경고',
+     134: '도로 이름',
+-    135: '남은 거리',
++    135: '남은 거리 · 주행거리',
+     136: '순정 경고',
+     137: '경찰청 데이터',
+     138: '둘 다 (순정 우선)',

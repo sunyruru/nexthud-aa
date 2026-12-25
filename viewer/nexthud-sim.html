@@ -235,7 +235,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 <div class="row"><label for="artist">가수</label><input type="text" id="artist" value="아이유"><span></span></div>
 <div class="row"><label for="course">진행 방향</label><input type="range" id="course" min="0" max="359" value="90"><output id="courseO"></output></div>
 <div class="chips"><button id="longText">긴 글자 넣기</button><button id="shortText">짧은 글자로</button></div>
-<label class="chk"><input type="checkbox" id="remOn">목적지까지 남은 거리 보내기</label>
+<label class="chk"><input type="checkbox" id="remOn" checked>목적지까지 남은 거리 보내기</label>
 <div class="row"><label for="rem">남은 거리</label><input type="range" id="rem" min="0" max="30000" step="100" value="4500"><output id="remO"></output></div>
 <div class="row"><label for="exitNo">출구 번호</label><input type="text" id="exitNo" value=""><span></span></div>
 <label class="chk"><input type="checkbox" id="noDistText">거리 글자 없음</label>
@@ -293,7 +293,7 @@ function drawLanes(id = 'lanes') {
 }
 for (const id in LN) { drawLanes(id); $(id).addEventListener('change', e => { const t = e.target; if (t.dataset.li) LN[id][+t.dataset.li].a = +t.value; if (t.dataset.lr) LN[id][+t.dataset.lr].rec = t.checked; }); }
 // the info lines' menus: each item off / top / bottom, usually and during a route (nexthud.h kItFile, kRtFile and their defaults)
-const ITEMS = [['street', '도로 이름', null, 1], ['date', '날짜 · 시간', 0, 0, 'time'], ['song', '노래 · 가수', 2, 1, 'artist'], ['drive', '주행시간 · 거리', 2, 2, 'dist'], ['range', '지역 · 고도 · 주행 가능 거리', 1, 2, 'place'], ['temp', '온도 (바깥 · 오일 · 냉각수)', 2, 2]];  // the fifth: the second file the menu writes with it (cpm.cpp setLine)
+const ITEMS = [['street', '도로 이름', null, 1], ['date', '날짜 · 시간', 0, 0, 'time'], ['song', '노래 · 가수', 2, 1, 'artist'], ['drive', '주행시간 (길안내 중 남은 거리) · 거리', 2, 2, 'dist'], ['range', '지역 · 고도 · 주행 가능 거리', 1, 2, 'place'], ['temp', '온도 (바깥 · 오일 · 냉각수)', 2, 2]];  // the fifth: the second file the menu writes with it (cpm.cpp setLine)
 const lineSel = (id, v) => v === null ? '<span></span>' : `<select id="${id}" aria-label="${id}">${['끄기', '윗줄', '아랫줄'].map((n, k) => `<option value="${k}"${k === v ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
 const modeSel = (id, v) => `<select id="${id}" aria-label="${id}"><option value="0"${v ? '' : ' selected'}>번갈아</option><option value="1"${v ? ' selected' : ''}>이어서</option></select>`;
 $('items').innerHTML = '<span></span><b>평상시</b><b>길안내 중</b>' + ITEMS.map(([k, n, a, b]) => `<span>${n}</span>${lineSel('ln_' + k, a)}${lineSel('rl_' + k, b)}`).join('') +
@@ -315,13 +315,13 @@ let pos = NOCAM, turnTo = null;
 function stateText(now) {
   const r = $('route').checked, t = TYPES[+$('mtype').value];
   if (+$('dist').value !== distSync) { distSync = +$('dist').value; distLeft = distSync; }
-  const [ds, du] = fmtDist(distLeft), [rs, ru] = fmtDist(+$('rem').value);
+  const [ds, du] = fmtDist(distLeft);
   if ($('live').checked) ui.t = now;  // the phone gone: the file stays as it was
   let s = `t=${Math.floor(ui.t || 1)}\nbmw=0\nhave=${r ? 1 : 0}\nknown=${r ? 1 : 0}\ntype=${t[0]}\nangle=${t[2]}\ndist=${Math.round(distLeft)}\nunits=${du}\n`;
   if (!$('noDistText').checked) s += `dist_s=${ds}\n`;
   if (r && $('g2').checked) { const u = TYPES[+$('mtype2').value], [ns, nu] = fmtDist(+$('dist2').value); s += `next_type=${u[0]}\nnext_angle=${u[2]}\nnext_s=${ns}${nu ? 'm' : 'km'}\n`; }
   const ro = $('remOn').checked;
-  s += `rem=${ro ? $('rem').value : 0}\nrem_u=${ro ? ru : 0}\nrem_s=${ro ? rs : ''}\nroad=${$('road').value}\nexit=${$('exitNo').value}\n`;
+  s += `rem=${ro ? $('rem').value : 0}\nrem_t=${ro ? Math.round($('rem').value / 9) : 0}\nroad=${$('road').value}\nexit=${$('exitNo').value}\n`;
   const n = +$('nl').value;
   s += `nl=${r ? n : 0}\nlane_live=${$('laneHeld').checked ? 0 : 1}\nlane_own=${$('laneOther').checked ? 2 : 1}\n`;
   for (let i = 0; i < n; i++) {

@@ -2,7 +2,8 @@
 //
 // What the phone's guidance messages hold that nbt-aad does not pass on: how many turns, and whether what is left of the route comes
 // (docs/design/next-guidance.md, issues 5 and 11). Read, never written, from nbt-aad's memory (/proc/<pid>/as): it keeps the last
-// messages whole. Only counts, kinds and yes/no go to the log: no road, no place, no distance. Only for the official v1.9.133, known
+// messages whole. Only counts, kinds and yes/no go to the log: no road, no place, no distance; what is left of the route goes to
+// NEXTHUD's state file. Only for the official v1.9.133, known
 // by its code in memory; with any other nothing is read. Message fields: nbt-aad proto/aa_nav.proto.
 #pragma once
 #include "kombidec.h"
@@ -23,6 +24,10 @@ struct Facts {  // compared as bytes: no padding
   u8 stepRoads, places;  // turns with a road's name; destinations
   u8 left, leftM, leftS, eta;  // destination distances; one with metres, seconds, a clock time
   u8 steps06, pos07, old;      // which messages came: 0x8006, 0x8007, the older 0x8004
+};
+
+struct Left {  // what is left to the last destination: metres and seconds, 0 not told
+  u32 m, s;
 };
 
 struct Pb {  // one field after the other; false at the end or at anything unreadable
@@ -83,23 +88,27 @@ inline void readState(Facts &f, const u8 *b, u32 n) {  // 0x8006
     f.steps++;
   }
 }
-inline void readPosition(Facts &f, const u8 *b, u32 n) {  // 0x8007
+inline void readPosition(Facts &f, Left &l, const u8 *b, u32 n) {  // 0x8007
   for (Pb m = pb(b, n); m.next();) {
     if (m.no != 2 || !m.d)
       continue;
     f.left++;
+    l.m = l.s = 0;
     for (Pb s = pb(m.d, m.n); s.next();) {
       if (s.no == 1 && s.d)
         for (Pb t = pb(s.d, s.n); t.next();)
-          f.leftM |= t.no == 1 && t.val;
+          if (t.no == 1 && !t.d)
+            l.m = t.val;
       f.eta |= s.no == 2 && s.d && s.n;
-      f.leftS |= s.no == 3 && s.val;
+      if (s.no == 3 && !s.d)
+        l.s = s.val;
     }
+    f.leftM |= l.m != 0, f.leftS |= l.s != 0;
   }
 }
 
-// 1 = f is filled, 0 = not now (nbt-aad was writing, or nothing came yet), -1 = not the program known here
-inline int peek(ReadMem read, int pid, Facts &f) {
+// 1 = f and l are filled, 0 = not now (nbt-aad was writing, or nothing came yet), -1 = not the program known here
+inline int peek(ReadMem read, int pid, Facts &f, Left &l) {
   alignas(8) static u8 body[kMaxBody];
   alignas(8) u32 a[25], again[25];
   if (read(pid, kCode, body, kCodeN) != (long)kCodeN)
@@ -115,6 +124,7 @@ inline int peek(ReadMem read, int pid, Facts &f) {
   const u8 zero[sizeof(Facts)] = {};
   for (u32 i = 0; i < sizeof f; i++)
     ((u8 *)&f)[i] = zero[i];
+  l.m = l.s = 0;
   f.steps06 = has[1] != 0, f.pos07 = has[2] != 0, f.old = has[3] != 0;
   for (u32 v = 1; v < 3; v++) {  // vector v: allocator, begin, end, end of its room
     u32 from = a[v * 4 + 1], n = a[v * 4 + 2] - from;
@@ -122,7 +132,7 @@ inline int peek(ReadMem read, int pid, Facts &f) {
       continue;
     if (!from || a[v * 4 + 2] < from || n > kMaxBody || read(pid, from, body, n) != (long)n)
       return 0;
-    v == 1 ? readState(f, body, n) : readPosition(f, body, n);
+    v == 1 ? readState(f, body, n) : readPosition(f, l, body, n);
   }
   if (read(pid, kObj, again, sizeof again) != (long)sizeof again)
     return 0;

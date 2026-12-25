@@ -18,6 +18,7 @@
 131=길안내 중 | During a route
 133=과속 경고 | Speed warning
 134=도로 이름 | Street
+135=남은 거리 · 주행거리 | Distance left, distance driven
 136=순정 경고 | The car's warning
 137=경찰청 데이터 | Police camera data
 138=둘 다 (순정 우선) | Both (the car's first)

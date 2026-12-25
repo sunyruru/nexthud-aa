@@ -1,5 +1,5 @@
 """The menu's pages for the lines and the warnings (patches/nexthud-22-v0.5.0-screen.patch): one page for both screens with one choice of how
-several share a line, no row to a page that is gone, no time left (issue 5), and every file the rows write is one nexthud.h reads.
+several share a line, no row to a page that is gone, what is left only in the route's drive row (issue 5), and every file the rows write is one nexthud.h reads.
     python3 tests/test_info_lines.py <cpm.cpp> <nexthud.h> <CarPlayMenu.xml> <CarPlayMenu_ALL_Texts.zip>"""
 import re, subprocess, sys, tempfile, zipfile
 import xml.etree.ElementTree as ET
@@ -20,8 +20,8 @@ assert '500' not in state and '760' not in state
 assert all(t in state for t in go.values() if t), 'a row to a page that is gone'
 for p in ('490', '720'):
     names = [n for k, n, _ in rows(p) if k == 'checkbox']
-    assert names and not any('남은' in n for n in names), names
-    assert sum('날짜' in n for n in names) == 2 and sum('시간' in n and '날짜' not in n for n in names) == 2, names  # each line: the date and time, the drive's
+    assert sum(n.startswith('남은 거리') for n in names) == (2 if p == '720' else 0), names  # on a route in the drive's row
+    assert sum('날짜' in n for n in names) == 2 and sum('주행거리' in n for n in names) == 2, names  # each line: the date and time, the drive's
     assert '지역' not in names, names  # in the next one
     assert sum('주행 가능 거리' in n for n in names) == 2 and sum(n.startswith('온도') for n in names) == 2, names  # both lines, both screens
 assert '1356' not in state and [t for *_, t in rows('418')].count('800') == 1 and '1153' not in go.values(), 'the speed warning is on the first page, the distance screen has no row'

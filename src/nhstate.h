@@ -497,7 +497,8 @@ inline void kvs(Out &o, const char *k, const char *v) {
 // The whole state file for the Guide at the head unit's monotonic time nowMs. Returns its length, 0 when it did not fit.
 inline u32 write(const kd::Guide &g, u32 nowMs, char *buf, u32 cap, bool bmw = false,  // bmw: an iDrive route guides (NEXTHUD closes)
                  const Media *md = 0, const Car *car = 0, const Warn *wn = 0, const char *who = 0,
-                 u32 gen = 0) {  // gen: NEXTHUD takes its place on the KOMBI again when it goes up
+                 u32 gen = 0,  // gen: NEXTHUD takes its place on the KOMBI again when it goes up
+                 u32 leftM = 0, u32 leftS = 0) {  // to the destination, 0 unknown
   Out o = { buf, cap, 0, false };
   buf[0] = 0;
   bool idle = g.dir == 0;  // nbt-aad's clock / song line: a graph without a direction (its real maneuvers are 1 and up)
@@ -518,7 +519,8 @@ inline u32 write(const kd::Guide &g, u32 nowMs, char *buf, u32 cap, bool bmw = f
   kvs(o, "dist_s", have ? g.dist : "");
   kvs(o, "road", have ? g.road : "");
   kvs(o, "exit", "");
-  kv(o, "rem", 0);
+  kv(o, "rem", have ? (int)leftM : 0);  // rem_s empty: NEXTHUD's own uses of it (its arrival at 60 m) stay off, only our item shows it
+  kv(o, "rem_t", have ? (int)leftS : 0);
   kv(o, "rem_u", 0);
   kvs(o, "rem_s", "");
   u32 nl = have ? g.nl : 0;

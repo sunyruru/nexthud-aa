@@ -342,19 +342,32 @@ int main() {
     np::readState(f, nav, sizeof nav);
     CHECK(f.steps == 2 && f.kind[0] == 8 && f.kind[1] == 7 && f.stepRoads == 1 && f.places == 1);
     f = np::Facts();
-    np::readPosition(f, pos, sizeof pos - 1);  // its last length says one byte more than there is: that destination is not read
+    np::Left l = {};
+    np::readPosition(f, l, pos, sizeof pos - 1);  // its last length says one byte more than there is: that destination is not read
     CHECK(f.left == 0);
     f = np::Facts();
     std::vector<unsigned char> whole(pos, pos + sizeof pos - 1);
     whole[9] = 8;
-    np::readPosition(f, &whole[0], (unsigned)whole.size());
-    CHECK(f.left == 1 && f.leftM && f.leftS && !f.eta);
+    np::readPosition(f, l, &whole[0], (unsigned)whole.size());
+    CHECK(f.left == 1 && f.leftM && f.leftS && !f.eta && l.m == 1000 && l.s == 400);
+    {
+      kd::Guide g;
+      kd::reset(g);
+      char st[2048];
+      g.route = true, g.dir = 3;
+      nh::write(g, 5, st, sizeof st, false, 0, 0, 0, 0, 0, l.m, l.s);
+      CHECK(strstr(st, "\nrem=1000\nrem_t=400\n") && strstr(st, "\nrem_s=\n"));
+      g.route = false;  // no route: nothing left
+      nh::write(g, 6, st, sizeof st, false, 0, 0, 0, 0, 0, l.m, l.s);
+      CHECK(strstr(st, "\nrem=0\nrem_t=0\n"));
+    }
     for (unsigned cut = 0; cut < sizeof nav; cut++) {  // any piece of a message: no reading past it
       std::vector<unsigned char> part(nav, nav + cut);
       part.push_back(0xFF);
       np::Facts g = {};
       np::readState(g, &part[0], (unsigned)part.size());
-      np::readPosition(g, &part[0], (unsigned)part.size());
+      np::Left gl = {};
+      np::readPosition(g, gl, &part[0], (unsigned)part.size());
       CHECK(g.steps <= 2);
     }
     static aa::Adapter ad;

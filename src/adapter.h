@@ -173,6 +173,7 @@ struct Adapter {
   bool navOff;
   u32 navLines;
   np::Facts nav;
+  np::Left left;             // to the destination, as the phone last said
   alignas(8) char state[2048];
   alignas(8) char line[256];
 };
@@ -759,10 +760,13 @@ inline void peekNav(Adapter &a, const char *state, long n) {
     else if (pid)
       break;
   }
-  if (!a.os->readMem || pid <= 1 || (pid == a.navPid && a.navOff) || a.navLines >= kNavLines)
+  if (!a.os->readMem || pid <= 1 || (pid == a.navPid && a.navOff))
     return;
   np::Facts f;
-  int r = np::peek(a.os->readMem, pid, f);
+  np::Left left = {};
+  int r = np::peek(a.os->readMem, pid, f, left);
+  if (r)
+    a.left = left;
   if (r < 0 && !(pid == a.navPid && a.navOff))
     logText(a, "adapter: the phone's messages not looked at: not nbt-aad 1.9.133, or its memory not readable");
   a.navPid = pid;
@@ -770,7 +774,7 @@ inline void peekNav(Adapter &a, const char *state, long n) {
   bool same = true;
   for (u32 i = 0; i < sizeof f; i++)
     same = same && ((const u8 *)&f)[i] == ((const u8 *)&a.nav)[i];
-  if (r <= 0 || same)
+  if (r <= 0 || same || a.navLines >= kNavLines)
     return;
   a.nav = f;
   a.navLines++;
@@ -943,7 +947,7 @@ inline void writeState(Adapter &a, u32 now) {
   for (u32 i = 0; !nl && i < a.laneRow.n; i++)
     a.guide.lanes[a.guide.nl++] = a.laneRow.lanes[i];
   u32 n = nh::write(a.guide, now, a.state, sizeof a.state, a.bmw.active, &a.media, a.carPath ? &a.car : 0, &a.warn,
-                     a.phone.name, a.relay.gen);
+                     a.phone.name, a.relay.gen, a.left.m, a.left.s);
   a.guide.route = route;
   a.guide.nl = nl;
   if (n && a.os->writeFile(a.statePath, a.state, n)) {
