@@ -1,0 +1,899 @@
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -155,6 +155,15 @@
+       <hmiAction id="1240" target="1241"/>
+       <raAction id="1242"/>
+       <raAction id="1315"/>
++      <raAction id="1367"/>
++      <raAction id="1368"/>
++      <raAction id="1369"/>
++      <raAction id="1370"/>
++      <raAction id="1375"/>
++      <raAction id="1376"/>
++      <raAction id="1377"/>
++      <raAction id="1378"/>
++      <raAction id="1396"/>
+       <hmiAction id="1249" target="1250"/>
+       <raAction id="1251"/>
+       <raAction id="1252"/>
+@@ -524,6 +533,15 @@
+       <raBoolModel id="1208"/>
+       <raBoolModel id="1243"/>
+       <raBoolModel id="1316"/>
++      <raBoolModel id="1371"/>
++      <raBoolModel id="1372"/>
++      <raBoolModel id="1373"/>
++      <raBoolModel id="1374"/>
++      <raBoolModel id="1379"/>
++      <raBoolModel id="1380"/>
++      <raBoolModel id="1381"/>
++      <raBoolModel id="1382"/>
++      <raBoolModel id="1397"/>
+       <raBoolModel id="1256"/>
+       <raBoolModel id="1257"/>
+       <raBoolModel id="1258"/>
+@@ -628,6 +646,10 @@
+       <textIdModel id="1352" textId="251"><synonyms/></textIdModel>
+       <textIdModel id="1353" textId="252"><synonyms/></textIdModel>
+       <textIdModel id="1366" textId="253"><synonyms/></textIdModel>
++      <textIdModel id="1391" textId="254"><synonyms/></textIdModel>
++      <textIdModel id="1392" textId="255"><synonyms/></textIdModel>
++      <textIdModel id="1393" textId="256"><synonyms/></textIdModel>
++      <textIdModel id="1394" textId="257"><synonyms/></textIdModel>
+       <textIdModel id="1308" textId="234"><synonyms/></textIdModel>
+       <textIdModel id="1261" textId="218"><synonyms/></textIdModel>
+       <textIdModel id="1262" textId="219"><synonyms/></textIdModel>
+@@ -809,6 +831,7 @@
+         <components>
+           <radiobutton action="1170" id="1183" model="1174" text="" textModel="1180"/>
+           <radiobutton action="1171" id="1184" model="1175" text="" textModel="1181"/>
++          <radiobutton action="1172" id="1395" model="1176" text="" textModel="1393"/>
+         </components>
+       </hmiState>
+       <hmiState id="1010" text="Gear row" textModel="1021">
+@@ -828,6 +851,7 @@
+           <button action="1275" id="1276" model="1292" text=""/>
+           <button action="1249" id="1273" model="1262" text=""/>
+           <button action="1168" id="1182" model="1179" text=""/>
++          <checkbox action="1396" id="1398" model="1397" text="" textModel="1394"/>
+           <button action="1185" id="1205" model="1196" text=""/>
+           <checkbox action="1070" id="1072" model="1071" text="" textModel="1073"/>
+         </components>
+@@ -849,12 +873,16 @@
+           <checkbox action="735" id="914" model="744" text="" textModel="527"/>
+           <checkbox action="737" id="916" model="746" text="" textModel="529"/>
+           <checkbox action="738" id="917" model="747" text="" textModel="530"/>
++          <checkbox action="1375" id="1387" model="1379" text="" textModel="1391"/>
++          <checkbox action="1377" id="1388" model="1381" text="" textModel="1392"/>
+           <button action="721" id="1351" model="836" text=""/>
+           <checkbox action="771" id="921" model="780" text="" textModel="749"/>
+           <checkbox action="773" id="923" model="782" text="" textModel="525"/>
+           <checkbox action="775" id="925" model="784" text="" textModel="527"/>
+           <checkbox action="777" id="927" model="786" text="" textModel="529"/>
+           <checkbox action="778" id="928" model="787" text="" textModel="530"/>
++          <checkbox action="1376" id="1389" model="1380" text="" textModel="1391"/>
++          <checkbox action="1378" id="1390" model="1382" text="" textModel="1392"/>
+         </components>
+       </hmiState>
+       <hmiState id="800" text="Speed warning" textModel="802">
+@@ -890,11 +918,15 @@
+           <checkbox action="513" id="610" model="520" text="" textModel="527"/>
+           <checkbox action="515" id="612" model="522" text="" textModel="529"/>
+           <checkbox action="516" id="613" model="523" text="" textModel="530"/>
++          <checkbox action="1367" id="1383" model="1371" text="" textModel="1391"/>
++          <checkbox action="1369" id="1384" model="1373" text="" textModel="1392"/>
+           <button action="703" id="1118" model="836" text=""/>
+           <checkbox action="551" id="617" model="558" text="" textModel="525"/>
+           <checkbox action="553" id="619" model="560" text="" textModel="527"/>
+           <checkbox action="555" id="621" model="562" text="" textModel="529"/>
+           <checkbox action="556" id="622" model="563" text="" textModel="530"/>
++          <checkbox action="1368" id="1385" model="1372" text="" textModel="1391"/>
++          <checkbox action="1370" id="1386" model="1374" text="" textModel="1392"/>
+         </components>
+       </hmiState>
+       <hmiState id="1356" text="Warnings" textModel="1353">
+--- a/plugin/boot.sh
++++ b/plugin/boot.sh
+@@ -399,6 +399,10 @@ if [ -z "$SKIPLOG" ] && { [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; }; then
+             echo "== /dev/shmem"; ls -l /dev/shmem 2>/dev/null | lim 200
+             echo "== backups"; ls -l /var/opt/carplay-advanced-backups /fs/sda1/opt/carplay-advanced-backups 2>/dev/null | lim 60
+           } > "$S/state.txt.new" 2>&1
++          # nexthud-aa: what the car's assistants say on the MOST ring (FBlock C0: is the lane change warning among them?), out of
++          # nbt-aad's log (nbt-env.sh asks it for them); nothing else of that log
++          grep -e '\[MOSTLOG\] [lm]' -e '^\[MOSTLOG\].* C0/' /dev/shmem/nbt-aad.log 2>/dev/null | lim 2000 > "$S/most.txt.new"
++          [ -s "$S/most.txt.new" ] || rm -f "$S/most.txt.new"
+           # v3.69 (the 2026-12-19 gear test: the stick pulled while rghook.log.1, 3 MB, was still being copied: every .new lost, the
+           # logs a minute old): the small logs first, put in place at once; then rghook.log, and rghook.log.1 only when it changed
+           for f in /dev/shmem/carplaymenu.log /dev/shmem/nexthud.log /dev/shmem/carplaymenu-routeguidance /dev/shmem/nexthud.state \
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2159,7 +2159,7 @@ const Tune kTunes[kTuneN] = {
+   { "nexthud_near", 0, 1145, 1149, { 0, 1, 2, 3 }, 0, "NEXTHUD: distance screen" },
+   // v1.3 beta: M TrackView's gauge: 0 at the top (the info lines below), 1 at the bottom (the info above, the gear small under the
+   // gauge's right end); two radios, the other ids unused
+-  { "nexthud_mtv_gauge", 0, 1170, 1174, { 0, 1, 2, 3 }, 0, "NEXTHUD: M TrackView gauge" },
++  { "nexthud_mtv_gauge", 0, 1170, 1174, { 0, 1, 2, 3 }, 0, "NEXTHUD: M TrackView gauge" },  // nexthud-aa: 2 the G meter (beta)
+   // nexthud-aa: the font: 0 Pretendard (NEXTHUD's), 4 Goldman, 5 R One, 2 Chakra Petch, 3 Saira, 6 Michroma, 7 bold (nexthudfonts.h)
+   { "nexthud_font", 0, 1187, 1191, { 0, 4, 5, 2, 3, 6, 7, 8 }, 0, "NEXTHUD: number font", 1357, 1361, 8 },
+   // nexthud-aa: the guidance after the next one: 0 a second line, 1 in the same line, 2 off (NEXTHUD's own line)
+@@ -2183,7 +2183,7 @@ struct Flip {  // on = no file (presentOn: on = the file, off by default; 1.6.5-
+   const char *label;
+   bool presentOn;
+ };
+-const int kFlipN = 27, kLaneFlipN = 5;  // v3.14: +nexthud_song_once  // v3.5: +nexthud_no_turn_rear  // the first kLaneFlipN: Lane row tuning (its "Recommended settings" resets these only)  // v2.9: +nexthud_legacy_route
++const int kFlipN = 28, kLaneFlipN = 5;  // v3.14: +nexthud_song_once  // v3.5: +nexthud_no_turn_rear  // the first kLaneFlipN: Lane row tuning (its "Recommended settings" resets these only)  // v2.9: +nexthud_legacy_route
+ alignas(8) const Flip kFlips[kFlipN] = {
+   { "kombi_lanes_single", 190, 192, "Shared lane arrows", false },
+   { "kombi_no_dist_sync", 194, 196, "Sync lane position", false },
+@@ -2214,6 +2214,7 @@ alignas(8) const Flip kFlips[kFlipN] = {
+   { "nexthud_no_cds", 1207, 1208, "Car data (gear, lamps, rpm; after a restart)", false },  // v1.5
+   { "nexthud_aa_lanes", 1242, 1243, "NEXTHUD-AA beta: lanes off the screen (TMAP)", true },  // nexthud-aa: its adapter reads it once a second
+   { "nexthud_usblog", 1315, 1316, "NEXTHUD-AA: the logs to a USB stick", true },  // nexthud-aa: boot.sh's USB log looks at it
++  { "nexthud_sport_g", 1396, 1397, "NEXTHUD-AA beta: the G meter in sport", true },  // nexthud-aa
+ };
+ const unsigned kActTuneReset = 202;
+ const char *const kTuneOther[] = { "kombi_feed_ms", "kombi_feed_slow" };  // no menu row; "Recommended settings" removes it too
+@@ -2225,21 +2226,25 @@ struct LineItem {
+   unsigned action[2], model[2];  // the top / bottom line's check box
+   const char *label;
+ };
+-const int kLineN = 7;
++const int kLineN = 9;  // nexthud-aa: +range, temp
+ alignas(8) const LineItem kLines[kLineN] = {
+   { "nexthud_line_date", 1, { 511, 551 }, { 518, 558 }, "date" },   { "nexthud_line_time", 1, { 512, 552 }, { 519, 559 }, "time" },
+   { "nexthud_line_song", 2, { 513, 553 }, { 520, 560 }, "song" },   { "nexthud_line_artist", 2, { 514, 554 }, { 521, 561 }, "artist" },
+   { "nexthud_line_place", 1, { 515, 555 }, { 522, 562 }, "place" }, { "nexthud_line_drive", 1, { 516, 556 }, { 523, 563 }, "drive time" },
+   { "nexthud_line_dist", 1, { 517, 557 }, { 524, 564 }, "distance" },
++  { "nexthud_line_range", 0, { 1367, 1368 }, { 1371, 1372 }, "place, altitude, range" },
++  { "nexthud_line_temp", 0, { 1369, 1370 }, { 1373, 1374 }, "temperatures" },
+ };
+ // v2.1: during a route, its own items (the street, what is left, the seven): top (right of the distance), bottom (under the route), off
+-const int kRLineN = 9;
++const int kRLineN = 11;
+ alignas(8) const LineItem kRLines[kRLineN] = {
+   { "nexthud_rline_street", 1, { 731, 771 }, { 740, 780 }, "route: street" },  { "nexthud_rline_rem", 0, { 732, 772 }, { 741, 781 }, "route: left" },
+   { "nexthud_rline_date", 0, { 733, 773 }, { 742, 782 }, "route: date" },      { "nexthud_rline_time", 0, { 734, 774 }, { 743, 783 }, "route: time" },
+   { "nexthud_rline_song", 2, { 735, 775 }, { 744, 784 }, "route: song" },      { "nexthud_rline_artist", 2, { 736, 776 }, { 745, 785 }, "route: artist" },
+   { "nexthud_rline_place", 0, { 737, 777 }, { 746, 786 }, "route: place" },    { "nexthud_rline_drive", 0, { 738, 778 }, { 747, 787 }, "route: drive time" },
+   { "nexthud_rline_dist", 0, { 739, 779 }, { 748, 788 }, "route: distance" },
++  { "nexthud_rline_range", 0, { 1375, 1376 }, { 1379, 1380 }, "route: place, altitude, range" },
++  { "nexthud_rline_temp", 0, { 1377, 1378 }, { 1381, 1382 }, "route: temperatures" },
+ };
+ 
+ void cfgPath(const char *name, char *buf, unsigned cap) {
+@@ -2581,6 +2586,8 @@ LINE_STUB(3)
+ LINE_STUB(4)
+ LINE_STUB(5)
+ LINE_STUB(6)
++LINE_STUB(7)
++LINE_STUB(8)
+ #undef LINE_STUB
+ #define RLINE_STUB(i)                                \
+   bool onRLineTop##i(void *, const bmw::Parcel &) {  \
+@@ -2598,6 +2605,8 @@ RLINE_STUB(5)
+ RLINE_STUB(6)
+ RLINE_STUB(7)
+ RLINE_STUB(8)
++RLINE_STUB(9)
++RLINE_STUB(10)
+ #undef RLINE_STUB
+ bool onFlip0(void *, const bmw::Parcel &) {
+   return setFlip(0);
+@@ -2677,6 +2686,9 @@ bool onFlip25(void *, const bmw::Parcel &) {  // nexthud-aa: beta: the lanes off
+ bool onFlip26(void *, const bmw::Parcel &) {  // nexthud-aa: the logs to a USB stick
+   return setFlip(26);
+ }
++bool onFlip27(void *, const bmw::Parcel &) {  // nexthud-aa: beta: the G meter in sport
++  return setFlip(27);
++}
+ bool onFlip7(void *, const bmw::Parcel &) {  // G30-2.7: Lane position as before
+   return setFlip(7);
+ }
+@@ -2775,7 +2787,7 @@ void *coreThread(void *) {
+ // are looked up at run time (dlsym): a firmware without them only logs it, and the plugin still loads (a missing symbol would make
+ // the HMI refuse the whole plugin). The values go to /dev/shmem/nexthud.car, which NEXTHUD (in mm-ipod) reads. File
+ // nexthud_no_cds in the settings folder turns it off.
+-alignas(8) const char *const kCdsProps[19] = { "controls.turnSignal", "controls.headlights", "controls.lights", "driving.gear",
++alignas(8) const char *const kCdsProps[24] = { "controls.turnSignal", "controls.headlights", "controls.lights", "driving.gear",
+                                             "driving.brakeContact", "driving.mode",
+                                             // v3.18: the parking sensors (the reverse view): each side's six zones, and their status
+                                             "sensors.PDCRangeFront", "sensors.PDCRangeRear", "sensors.PDCStatus",
+@@ -2795,8 +2807,12 @@ alignas(8) const char *const kCdsProps[19] = { "controls.turnSignal", "controls.
+                                             // sentences go to an iPhone (rghook.c nmea_scan), so the adapter takes them from here
+                                             "navigation.GPSPosition",
+                                             // nexthud-aa: the units set in the car (sportTorque, sportPower: M TrackView's torque line)
+-                                            "vehicle.units" };  // v3.82: the car's own speed, km/h
+-enum { kCdsTurn, kCdsHead, kCdsLights, kCdsGear, kCdsBrake, kCdsMode, kCdsPdcF, kCdsPdcR, kCdsPdcS, kCdsRpm, kCdsTorque, kCdsMode35, kCdsPdcF2, kCdsPdcR2, kCdsShift, kCdsStyle, kCdsSpeed, kCdsGps, kCdsUnits, kCdsN, kCdsCand0 = kCdsN, kCdsFast0 = kCdsN };  // v1.5: no candidates
++                                            "vehicle.units",  // v3.82: the car's own speed, km/h
++                                            // nexthud-aa: the altitude, the range, the temperatures (info lines), the acceleration (the
++                                            // G meter): docs/design/car-info.md. The last one and the torque come only while on show
++                                            "navigation.GPSExtendedInfo", "sensors.fuel", "sensors.temperatureExterior", "engine.temperature",
++                                            "driving.acceleration" };
++enum { kCdsTurn, kCdsHead, kCdsLights, kCdsGear, kCdsBrake, kCdsMode, kCdsPdcF, kCdsPdcR, kCdsPdcS, kCdsRpm, kCdsTorque, kCdsMode35, kCdsPdcF2, kCdsPdcR2, kCdsShift, kCdsStyle, kCdsSpeed, kCdsGps, kCdsUnits, kCdsAlt, kCdsFuel, kCdsOut, kCdsTemp, kCdsAcc, kCdsN, kCdsCand0 = kCdsN, kCdsFast0 = kCdsN };  // v1.5: no candidates
+ // v3.50: the gear lever test (menu Update and tools): its start (CLOCK_MONOTONIC ms, 0 none), in the car file for NEXTHUD's steps;
+ // 5 s to get ready, seven steps of 15 s, 5 s "done" (nexthud.h kGtTotal; v3.72: S and M only)
+ const u32 kGtTotal = 115000;
+@@ -2811,7 +2827,9 @@ struct CdsDelegate {  // bmw::Delegate<bool, const bmw::BasicString<unsigned sho
+ };
+ typedef void (*CdsAddFn)(bmw::PluginApp *, bmw::BasicString<char> &, unsigned, const CdsDelegate &);
+ typedef void (*PostFn)(bmw::PluginApp *, void *, unsigned);
++typedef void (*CdsDropFn)(bmw::PluginApp *, bmw::BasicString<char> &);
+ CdsAddFn g_cdsAdd;
++CdsDropFn g_cdsDrop;  // nexthud-aa: 0: this firmware has none (what is on stays on)
+ PostFn g_post;
+ alignas(8) void *g_runVtbl[5];  // bmw::Runnable's vtable copied: [offset, typeinfo, D1, D0, run]
+ struct RunObj {
+@@ -2849,6 +2867,36 @@ int cdsNum(const char *s, const char *key) {
+   return -1;
+ }
+ 
++// nexthud-aa: the number after "key": with its decimals, x mul (1, 10, 100); kCdsNone: not there, or past lo .. hi (65535, 255 - 48 ...
++// are the car's "no value")
++const int kCdsNone = -9999;
++int cdsDec(const char *s, const char *key, int mul, int lo, int hi) {
++  for (const char *q = s; *q; q++) {
++    u32 k = 0;
++    while (key[k] && q[1 + k] == key[k])
++      k++;
++    if (*q != '"' || key[k] || q[1 + k] != '"')
++      continue;
++    const char *v = q + 2 + k;
++    while (*v == ' ' || *v == ':')
++      v++;
++    bool neg = *v == '-';
++    if (neg)
++      v++;
++    if (*v < '0' || *v > '9')
++      return kCdsNone;
++    int n = 0;
++    while (*v >= '0' && *v <= '9' && n < 100000)
++      n = n * 10 + (*v++ - '0');
++    if (*v == '.')
++      v++;
++    for (; mul > 1; mul /= 10)
++      n = n * 10 + (*v >= '0' && *v <= '9' ? *v++ - '0' : 0);
++    n = neg ? -n : n;
++    return n < lo || n > hi ? kCdsNone : n;
++  }
++  return kCdsNone;
++}
+ // v3.5: the brake's value whatever its form (its key unknown until a log shows it): true / false, else the first number after a ':';
+ // -1 none yet
+ int cdsAny(const char *s) {
+@@ -2913,7 +2961,7 @@ int turnOut(u32 now) {
+ }
+ // all the values at once, whole (a side file renamed over it)
+ void cdsWrite() {
+-  alignas(8) char b[1280];  // v3.50: 1152 (the gear test's line); v3.58: 1280, NEXTHUD reads 1300  // v3.18: 240 -> 400 (the parking sensors); v3.20: 1024 (their raw values too); NEXTHUD reads 1100; v3.38: 1088 (the shift indicator)
++  alignas(8) char b[1344];  // nexthud-aa: 1280 -> 1344 (carx), NEXTHUD and the adapter read 1364  // v3.50: 1152 (the gear test's line); v3.58: 1280, NEXTHUD reads 1300  // v3.18: 240 -> 400 (the parking sensors); v3.20: 1024 (their raw values too); NEXTHUD reads 1100; v3.38: 1088 (the shift indicator)
+   alignas(8) char pf[64], pr[64];
+   alignas(8) static const char *const kZ[6] = { "outLeft", "left", "middleLeft", "middleRight", "right", "outRight" };
+   // v3.37: the second pair when the first never came
+@@ -2941,6 +2989,7 @@ void cdsWrite() {
+   snprintf(pr, sizeof pr, "%d %d %d %d %d %d", z6[1][0], z6[1][1], z6[1][2], z6[1][3], z6[1][4], z6[1][5]);
+   int n = snprintf(b, sizeof b, "nexthud-car 1\ngtest %u\nturn %d %u\nhead %d %u\nbrights %d\nparking %d\ngear %d %u\nbrake %d %u\nmode %d %u\n"
+                    "pdcf %s %u\npdcr %s %u\npdcs %d %u\n"
++                   "carx %d %d %d %d %d %d %d %d\n"  // nexthud-aa: altitude m, range km, reserve, outside x10, oil, coolant, across and along m/s2 x100
+                    // v3.20: the raw values as they came (the first drive's car log was empty; v3.19's front / rear and mode never came)
+                    "rawf %.70s\nrawr %.70s\nraws %.50s\nrawm %.50s\nrawf2 %.90s\nrawr2 %.90s\nrawsh %.50s\nrawds %.50s\n"  // v3.37: the second pair; v3.38: the shift indicator
+                    "rpm %d %u\ntorque %d %u\nunits %d %d\nrawe %.60s | %.60s\nrawm35 %.60s\ncspeed %d %u\ncgps %.120s\nend\n",  // v3.21; v3.82: the car's speed
+@@ -2949,7 +2998,11 @@ void cdsWrite() {
+                    cdsNum(g_cdsVal[kCdsGear], "gear"), g_cdsCount[kCdsGear], cdsAny(g_cdsVal[kCdsBrake]), g_cdsCount[kCdsBrake],
+                    cdsNum(g_cdsVal[kCdsMode], "mode") >= 0 ? cdsNum(g_cdsVal[kCdsMode], "mode") : cdsAny(g_cdsVal[kCdsMode35]),
+                    g_cdsCount[kCdsMode] + g_cdsCount[kCdsMode35], pf, g_cdsCount[fi], pr, g_cdsCount[ri],
+-                   cdsNum(g_cdsVal[kCdsPdcS], "PDCStatus"), g_cdsCount[kCdsPdcS], g_cdsVal[kCdsPdcF][0] ? g_cdsVal[kCdsPdcF] : "-",
++                   cdsNum(g_cdsVal[kCdsPdcS], "PDCStatus"), g_cdsCount[kCdsPdcS],
++                   cdsDec(g_cdsVal[kCdsAlt], "altitude", 1, -500, 9000), cdsDec(g_cdsVal[kCdsFuel], "range", 1, 0, 2000),
++                   cdsDec(g_cdsVal[kCdsFuel], "reserve", 1, 0, 1), cdsDec(g_cdsVal[kCdsOut], "temperatureExterior", 10, -400, 800),
++                   cdsDec(g_cdsVal[kCdsTemp], "oil", 1, -47, 200), cdsDec(g_cdsVal[kCdsTemp], "engine", 1, -47, 200),
++                   cdsDec(g_cdsVal[kCdsAcc], "lateral", 100, -3000, 3000), cdsDec(g_cdsVal[kCdsAcc], "longitudinal", 100, -3000, 3000), g_cdsVal[kCdsPdcF][0] ? g_cdsVal[kCdsPdcF] : "-",
+                    g_cdsVal[kCdsPdcR][0] ? g_cdsVal[kCdsPdcR] : "-", g_cdsVal[kCdsPdcS][0] ? g_cdsVal[kCdsPdcS] : "-",
+                    g_cdsVal[kCdsMode][0] ? g_cdsVal[kCdsMode] : "-", g_cdsVal[kCdsPdcF2][0] ? g_cdsVal[kCdsPdcF2] : "-",
+                    g_cdsVal[kCdsPdcR2][0] ? g_cdsVal[kCdsPdcR2] : "-", g_cdsVal[kCdsShift][0] ? g_cdsVal[kCdsShift] : "-",
+@@ -3032,10 +3085,12 @@ bool carTake(u32 i, u32 now, const char *nv, u32 n) {
+     hazardSeen(cdsNum(nv, "turnSignal"), now);  // v3.68
+   bool inTest = g_gtStart && now - g_gtStart < kGtTotal + 5000;  // v3.50: during the gear test every change, with the time
+   bool want;
+-  if (i == kCdsGps)
++  if (i == kCdsGps || i == kCdsAlt)
+     want = c <= 3;  // nexthud-aa: the first three only (their form), not the drive
+   else if (i == kCdsSpeed)
+     want = (c == 1 || !same) && now - g_cdsLogMs[i] >= 1000 && c <= 600;
++  else if (i >= kCdsFuel)  // nexthud-aa: their form; the acceleration every 5 s (its signs, against the speed and the turn signals)
++    want = c <= 40 || (i == kCdsAcc && c < 20000 && now - g_cdsLogMs[i] >= 5000);
+   else
+     want = c <= (i == kCdsGear ? 400u : i == kCdsBrake ? 100u : ((i >= kCdsPdcF && i <= kCdsPdcS) || i >= kCdsPdcF2) ? 300u : 40u) || c % 200 == 0 ||
+            (inTest && !same && i != kCdsRpm && i != kCdsTorque);  // v3.18: the parking sensors 300 (their units, their no-object values)  // v3.5: the brake 100 (its form)  // v3.1: the gear 400 (every shift of a drive: the D gear numbers)
+@@ -3044,7 +3099,7 @@ bool carTake(u32 i, u32 now, const char *nv, u32 n) {
+   if (!tSum)
+     tSum = now ? now : 1;
+   else if (now - tSum >= 60000) {
+-    alignas(8) char sb[240];
++    alignas(8) char sb[400];
+     int sn = snprintf(sb, sizeof sb, "CarPlayMenu: t=%u CDS in %u s:", now / 1000, (now - tSum) / 1000);
+     u32 all = 0;
+     for (u32 k = 0; k < (u32)kCdsN; k++) {
+@@ -3102,7 +3157,7 @@ bool carTake(u32 i, u32 now, const char *nv, u32 n) {
+   }
+   // v3.21: the engine's values come many times a second: the car file at most every 100 ms for them (each write is an open, a
+   // 1 kB write and a close on the HMI's thread)
+-  if (i == kCdsRpm || i == kCdsTorque) {
++  if (i == kCdsRpm || i == kCdsTorque || i == kCdsAcc) {
+     static u32 lastEngine = 0;
+     u32 t = now;
+     if (t - lastEngine < 100)
+@@ -3204,6 +3259,93 @@ void loopWhat(char *b, u32 cap, u32 now) {
+       n += snprintf(b + n, cap - (u32)n, " %s %u ms ago;", kCdsProps[e.i], now - e.ms);
+   }
+ }
++// nexthud-aa: fewer of the fast values (the HMI's threads carry each one: docs/design/car-info.md). The rpm, the torque and the
++// acceleration come with a shortest gap (the call's second number, ms), the last two only while something shows them.
++alignas(8) volatile u32 g_subHave = 0, g_subWant = 0;  // 1 the torque, 2 the acceleration
++alignas(8) volatile bool g_subBusy = false, g_subAgain = false, g_cdsUp = false;
++alignas(8) volatile u32 g_cdsGap = 1;  // 0: no gaps (this car takes the number another way)
++alignas(8) RunObj g_sub;
++alignas(8) void *g_subVtbl[5];
++void cdsOn(u32 i) {
++  u32 gap = !g_cdsGap ? 0u : i == kCdsRpm ? 200u : i == kCdsTorque || i == kCdsAcc ? 333u : i >= kCdsAlt && i <= kCdsTemp ? 5000u : 0u;
++  bmw::BasicString<char> nm(kCdsProps[i]);
++  alignas(8) CdsDelegate dl;
++  dl.object = (void *)(unsigned long)i;
++  dl.stub = &cdsChanged;
++  g_cdsAdd(g_app, nm, gap, dl);
++}
++void cdsOff(u32 i) {
++  bmw::BasicString<char> nm(kCdsProps[i]);
++  if (g_cdsDrop)
++    g_cdsDrop(g_app, nm);
++}
++void subRun(void *) {  // the plugin thread
++  bool again = g_subAgain;
++  u32 have = g_subHave, want = g_subWant;
++  if (again)
++    cdsOff(kCdsRpm), cdsOn(kCdsRpm);
++  for (u32 k = 0; k < 2; k++) {
++    u32 i = k ? (u32)kCdsAcc : (u32)kCdsTorque, bit = 1u << k;
++    if ((have & bit) && (again || !(want & bit)))
++      cdsOff(i);
++    if ((want & bit) && (again || !(have & bit)))
++      cdsOn(i);
++  }
++  g_subHave = want, g_subAgain = false;
++  __sync_synchronize();
++  g_subBusy = false;
++}
++// what the screens show now: the torque: the sport screen and M TrackView's line; the acceleration: the G meter
++u32 subWanted() {
++  alignas(8) char p[128];
++  int lv = tuneLevel(kTuneTheme), mode = cdsNum(g_cdsVal[kCdsMode], "mode");
++  if (mode < 0)
++    mode = cdsAny(g_cdsVal[kCdsMode35]);
++  bool sport = mode == 2 || mode == 3;  // nexthud.h modeKind
++  u32 th = lv >= 0 ? kTunes[kTuneTheme].val[lv] : 0;
++  cfgPath("nexthud_mtv_gauge", p, sizeof p);
++  bool dial = flagGet(p) && flagNum(p, 0, 0, 3) == 2;
++  cfgPath("nexthud_sport_g", p, sizeof p);
++  bool sportG = sport && th != 1 && th != 9 && flagGet(p);
++  return (sport || (th == 8 && !dial) ? 1u : 0u) | (sportG || (th == 8 && dial) ? 2u : 0u);
++}
++void subStep(u32 now) {
++  static u32 tLook = 0, tMore = 0, rpmN = 0, spdN = 0, tRpm = 0;
++  if (!g_cdsUp || g_subBusy)
++    return;
++  if (!tLook)
++    tLook = tMore = tRpm = now;
++  if (g_cdsCount[kCdsRpm] != rpmN)
++    rpmN = g_cdsCount[kCdsRpm], tRpm = now, spdN = g_cdsCount[kCdsSpeed];
++  bool post = false;
++  // the gap's unit is not proven on every car: no rpm for 6 s while the speed keeps changing: once more without gaps
++  if (g_cdsGap && now - tRpm >= 6000 && g_cdsCount[kCdsSpeed] - spdN >= 5) {
++    g_cdsGap = 0;
++    g_subAgain = post = true;
++    logLine("CarPlayMenu: CDS: no rpm while driving: the values without a shortest gap");
++  }
++  // the last value may be lost to the gap: an engine that stopped says nothing more (idling is over 600 and never still)
++  if (now - tRpm >= 1500 && cdsAny(g_cdsVal[kCdsRpm]) > 0 && cdsAny(g_cdsVal[kCdsRpm]) < 600)
++    snprintf(g_cdsVal[kCdsRpm], sizeof g_cdsVal[0], "{\"RPMSpeed\":0}"), g_carDirty = true;
++  if (now - tLook >= 1000) {
++    tLook = now;
++    u32 w = subWanted(), have = g_subHave;
++    if ((w & have) == have)
++      tMore = now;
++    else if (!g_cdsDrop || now - tMore < 10000)  // off only after 10 s (the drive mode turned through)
++      w |= have;
++    if (w != have) {
++      g_subWant = w, post = true;
++      alignas(8) char b[120];
++      snprintf(b, sizeof b, "CarPlayMenu: t=%u CDS: torque %s, acceleration %s", now / 1000, w & 1 ? "on" : "off", w & 2 ? "on" : "off");
++      logLine(b);
++    }
++  }
++  if (post) {
++    g_subBusy = true;
++    g_post(g_app, &g_sub, 1);
++  }
++}
+ void *carThread(void *) {
+   u32 tail = 0, ranAt = 0, tKick = 0, tWait = 0, retries = 0, tLow = 0, worst = 0, slow = 0, t0 = hud::nowMs(), tMin = t0;
+   alignas(8) static u32 cpuWas[8], cpuNow[8];
+@@ -3249,6 +3391,7 @@ void *carThread(void *) {
+       }
+       tail++;
+     }
++    subStep(now);
+     if (g_carDirty) {
+       g_carDirty = false;
+       cdsWrite();
+@@ -3341,14 +3484,11 @@ void *carThread(void *) {
+ }
+ 
+ void cdsRegister() {
+-  for (u32 i = 0; i < kCdsN; i++) {
+-    bmw::BasicString<char> nm(kCdsProps[i]);
+-    alignas(8) CdsDelegate dl;
+-    dl.object = (void *)(unsigned long)i;
+-    dl.stub = &cdsChanged;
+-    g_cdsAdd(g_app, nm, 0, dl);
+-  }
+-  logLine("CarPlayMenu: CDS: turnSignal, headlights, lights, gear, brakeContact, mode, PDCRangeFront / Rear (and 2), PDCStatus, the engine, the speed registered");
++  for (u32 i = 0; i < kCdsN; i++)
++    if (i != kCdsTorque && i != kCdsAcc)  // nexthud-aa: these when they are on show (subStep)
++      cdsOn(i);
++  g_cdsUp = true;
++  logLine("CarPlayMenu: CDS: turnSignal, headlights, lights, gear, brakeContact, mode, PDCRangeFront / Rear (and 2), PDCStatus, the engine, the speed, the fuel, the temperatures registered");
+ }
+ void runNoop(void *) {}
+ void runRun(void *) {  // the plugin thread, 1.5 s after onInit (as the open plugins do: the connector is up by then)
+@@ -3378,9 +3518,10 @@ void cdsStart(bmw::PluginApp *self) {
+   }
+   g_cdsAdd = (CdsAddFn)cdsSym("_ZN3bmw9PluginApp33cdsAddPropertyChangedEventHandlerERNS_11BasicStringIcEEjRKNS_8DelegateIbRKNS1_ItEEvvvEE");
+   g_post = (PostFn)cdsSym("_ZN3bmw9PluginApp4postEPNS_8RunnableEj");
++  g_cdsDrop = (CdsDropFn)cdsSym("_ZN3bmw9PluginApp36cdsRemovePropertyChangedEventHandlerERNS_11BasicStringIcEE");
+   void **base = (void **)cdsSym("_ZTVN3bmw8RunnableE");
+   alignas(8) char b[160];
+-  snprintf(b, sizeof b, "CarPlayMenu: CDS: subscribe %s, post %s, Runnable vtable %s", g_cdsAdd ? "found" : "MISSING",
++  snprintf(b, sizeof b, "CarPlayMenu: CDS: subscribe %s, unsubscribe %s, post %s, Runnable vtable %s", g_cdsAdd ? "found" : "MISSING", g_cdsDrop ? "found" : "missing",
+            g_post ? "found" : "MISSING", base ? "found" : "missing");
+   logLine(b);
+   if (!g_cdsAdd || !g_post)
+@@ -3396,6 +3537,9 @@ void cdsStart(bmw::PluginApp *self) {
+   memcpy(g_kickVtbl, g_runVtbl, sizeof g_kickVtbl);
+   g_kickVtbl[4] = (void *)&kickRun;
+   g_kick.vptr = g_kickVtbl + 2;
++  memcpy(g_subVtbl, g_runVtbl, sizeof g_subVtbl);
++  g_subVtbl[4] = (void *)&subRun;
++  g_sub.vptr = g_subVtbl + 2;
+   g_nameOf = (NameFn)cdsSym("pthread_getname_np");
+   g_setPrio = (PrioFn)cdsSym("pthread_setschedprio");
+   g_cpuClock = (CpuFn)cdsSym("pthread_getcpuclockid");
+@@ -3481,7 +3625,7 @@ bool appOnInit(bmw::PluginApp *self) {
+         d.stub = tunes[t][k];
+         self->addHandler(tuneAction(t, k), d);
+       }
+-    static const Stub flips[kFlipN] = { onFlip0, onFlip1, onFlip2, onFlip3, onFlip4, onFlip5, onFlip6, onFlip7, onFlip8, onFlip9, onFlip10, onFlip11, onFlip12, onFlip13, onFlip14, onFlip15, onFlip16, onFlip17, onFlip18, onFlip19, onFlip20, onFlip21, onFlip22, onFlip23, onFlip24, onFlip25, onFlip26 };
++    static const Stub flips[kFlipN] = { onFlip0, onFlip1, onFlip2, onFlip3, onFlip4, onFlip5, onFlip6, onFlip7, onFlip8, onFlip9, onFlip10, onFlip11, onFlip12, onFlip13, onFlip14, onFlip15, onFlip16, onFlip17, onFlip18, onFlip19, onFlip20, onFlip21, onFlip22, onFlip23, onFlip24, onFlip25, onFlip26, onFlip27 };
+     for (int f = 0; f < kFlipN; f++) {
+       bmw::ActionDelegate d;
+       d.object = self;
+@@ -3490,7 +3634,7 @@ bool appOnInit(bmw::PluginApp *self) {
+     }
+     static const Stub lines[kLineN][2] = { { onLineTop0, onLineBot0 }, { onLineTop1, onLineBot1 }, { onLineTop2, onLineBot2 },
+                                            { onLineTop3, onLineBot3 }, { onLineTop4, onLineBot4 }, { onLineTop5, onLineBot5 },
+-                                           { onLineTop6, onLineBot6 } };  // v1.7
++                                           { onLineTop6, onLineBot6 }, { onLineTop7, onLineBot7 }, { onLineTop8, onLineBot8 } };  // v1.7
+     for (int i = 0; i < kLineN; i++)
+       for (int l = 0; l < 2; l++) {
+         bmw::ActionDelegate d;
+@@ -3500,7 +3644,8 @@ bool appOnInit(bmw::PluginApp *self) {
+       }
+     static const Stub rlines[kRLineN][2] = { { onRLineTop0, onRLineBot0 }, { onRLineTop1, onRLineBot1 }, { onRLineTop2, onRLineBot2 },
+                                              { onRLineTop3, onRLineBot3 }, { onRLineTop4, onRLineBot4 }, { onRLineTop5, onRLineBot5 },
+-                                             { onRLineTop6, onRLineBot6 }, { onRLineTop7, onRLineBot7 }, { onRLineTop8, onRLineBot8 } };  // v2.1
++                                             { onRLineTop6, onRLineBot6 }, { onRLineTop7, onRLineBot7 }, { onRLineTop8, onRLineBot8 },
++                                             { onRLineTop9, onRLineBot9 }, { onRLineTop10, onRLineBot10 } };  // v2.1
+     for (int i = 0; i < kRLineN; i++)
+       for (int l = 0; l < 2; l++) {
+         bmw::ActionDelegate d;
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -343,6 +343,10 @@ alignas(8) u8 g_routeArrow = 0;  // v3.37: the route's arrows (menu 길안내 
+ // nexthud-aa: the gauges (nexthudgauge.h): 0 none, 1 at the sides, 2 the bar at the left and along the bottom; now, and the menu's
+ alignas(8) int g_gauge = 0;
+ alignas(8) int g_gaugeSet = 0;
++alignas(8) bool g_dialMtv = false, g_dialSport = false;  // nexthud-aa: the G meter (nexthudg.h): M TrackView's; in the sport modes
++bool dialSport();
++void gSport(u32 now);
++void gTrack(u32 now);
+ alignas(8) bool g_onCluster = false;  // nexthud-aa: the cluster shows our picture itself (over its rev counter), not the HUD: no rpm drawn
+ alignas(8) int g_chevDx = 0;  // the darts that much to the right
+ alignas(8) int g_dR = 28;     // the direction arrows' right end, and the distances' left
+@@ -711,10 +715,10 @@ const int kBk = 205, kBs = 319;
+ int footOf(const Font &f);
+ inline Rgb unitCol(Rgb c) { return { (u8)(c.r * kUnitTone >> 8), (u8)(c.g * kUnitTone >> 8), (u8)(c.b * kUnitTone >> 8) }; }
+ int unitText(const Font &f, int x, int y, const char *s, Rgb c, int k = 256, bool draw = true) {  // k: the text's size; returns its width
+-  alignas(8) static const char *const kNames[8] = { "km/h", "km", "cm", "mph", "mi", "m", "ft", "yd" };
++  alignas(8) static const char *const kNames[9] = { "km/h", "km", "cm", "mph", "mi", "m", "ft", "yd", "°C" };
+   int at = 0, len = 0;
+   for (int i = 1; s[i] && !len; i++)
+-    for (int u = 0; u < 8 && !len && s[i - 1] >= '0' && s[i - 1] <= '9'; u++) {
++    for (int u = 0; u < 9 && !len && s[i - 1] >= '0' && s[i - 1] <= '9'; u++) {
+       int j = 0;
+       while (kNames[u][j] && s[i + j] == kNames[u][j])
+         j++;
+@@ -860,10 +864,11 @@ void dateTime(char *date, u32 dcap, char *tm, u32 tcap) {
+ // v1.7: the info lines. Seven items, each on the top line (under the car; top right during a route), the bottom line (under it;
+ // under the route) or off (the menu's "Top line info" / "Bottom line info" pages); each line shows its items in turn every 4 s or
+ // joined in one line that scrolls on (its colours kept).
+-enum { kItDate, kItTime, kItSong, kItArtist, kItPlace, kItDrive, kItDist, kItN };
++enum { kItDate, kItTime, kItSong, kItArtist, kItPlace, kItDrive, kItDist, kItRange, kItTemp, kItN };  // nexthud-aa: + the place, altitude and range; the temperatures
+ alignas(8) static const char *const kItFile[kItN] = { "nexthud_line_date",  "nexthud_line_time",  "nexthud_line_song", "nexthud_line_artist",
+-                                                      "nexthud_line_place", "nexthud_line_drive", "nexthud_line_dist" };
+-alignas(8) static const u8 kItDef[kItN] = { 1, 1, 2, 2, 1, 1, 1 };  // the date, the time, the place and the drive on top; the song below
++                                                      "nexthud_line_place", "nexthud_line_drive", "nexthud_line_dist",
++                                                      "nexthud_line_range", "nexthud_line_temp" };
++alignas(8) static const u8 kItDef[kItN] = { 1, 1, 2, 2, 1, 1, 1, 0, 0 };  // the date, the time, the place and the drive on top; the song below
+ struct Info {
+   u8 line[kItN];       // v1.7: 0 off, 1 the top line, 2 the bottom line
+   u8 mode[2];          // v1.7: the top / bottom line: 0 in turn, 1 joined and scrolling
+@@ -878,7 +883,7 @@ struct Info {
+   const char *greet;      // run(): for a few seconds after the start, in the date's place
+   // v2.1: during a route its own items: the street, what is left of the route and the seven, each top (right of the distance), bottom
+   // (under the route) or off; and the two lines' modes (until v2.0 the no-route lines' items, with "top line info during a route")
+-  u8 rline[9];
++  u8 rline[kItN + 2];
+   u8 rmode[2];
+   u8 speedSrc;  // v2.1: the speed warning from 0 the car (its own warning box, read), 1 the police's cameras, 2 the car's, else the cameras
+   bool learn;   // v2.1: where the car's warnings come, kept (nexthud_learned) and used with the cameras
+@@ -896,17 +901,97 @@ inline void pairLines(u8 *cfg) {
+     cfg[it] = cfg[it + 1] = cfg[it] ? cfg[it] : cfg[it + 1];
+ }
+ enum { kRtStreet, kRtRem };  // rline[0], [1]; rline[2 ..] as kIt*
+-alignas(8) static const char *const kRtFile[9] = { "nexthud_rline_street", "nexthud_rline_rem",   "nexthud_rline_date",
++alignas(8) static const char *const kRtFile[kItN + 2] = { "nexthud_rline_street", "nexthud_rline_rem",   "nexthud_rline_date",
+                                                    "nexthud_rline_time",   "nexthud_rline_song",  "nexthud_rline_artist",
+-                                                   "nexthud_rline_place",  "nexthud_rline_drive", "nexthud_rline_dist" };
+-alignas(8) static const u8 kRtDef[9] = { 1, 0, 0, 0, 2, 2, 0, 0, 0 };  // the street on top, the song under the route (as v2.0's defaults)
++                                                   "nexthud_rline_place",  "nexthud_rline_drive", "nexthud_rline_dist",
++                                                   "nexthud_rline_range",  "nexthud_rline_temp" };
++alignas(8) static const u8 kRtDef[kItN + 2] = { 1, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0 };  // the street on top, the song under the route (as v2.0's defaults)
+ // the items of a line now (line 1 top, 2 bottom): their texts and colours; first: one more item before them (the route's street,
+ // white), last: one more after (what is left of the route); their count
+-alignas(8) static char g_itText[10][200];
++alignas(8) static char g_itText[kItN + 3][200];
+ alignas(8) bool g_songVisible = true;  // v3.14: false: the song is hidden (shown only 5 s after it changes)
+ alignas(8) u32 g_songUntil = 0, g_songKey = 0;
+-alignas(8) static Rgb g_itCol[10];
++alignas(8) static Rgb g_itCol[kItN + 3];
+ alignas(8) const Rgb kDrive = { 172, 178, 190 };  // nexthud-aa: the time and the distance driven: their icon, then small and dim
++// nexthud-aa: an item of several cells: "\x02", then words and figures by spaces, two spaces a gap; 3 pale blue, 4 amber, 5 as usual;
++// what stands between two 6 goes first when the line is too narrow, between two 7 next. A value that never came: its cell not there.
++// The place, the altitude (by 10 m) and the range (amber on the reserve); the temperatures outside (from 3 degrees down a snowflake),
++// of the oil (blue under 70: warming up) and of the coolant
++bool cellItem(char *d, int cap, int it, const char *place) {
++  extern int g_carx[8];
++  const int *v = g_carx, none = -9999;
++  int n = snprintf(d, (u32)cap, "\x02"), n0 = n;
++  if (it == kItRange) {
++    for (const char *q = place; q && *q; q++)  // without the province: its first word
++      if (*q == ' ') {
++        place = q + 1;
++        break;
++      }
++    if (place)
++      n += snprintf(d + n, (u32)(cap - n), "\x07%s  \x07", place);
++    if (v[0] != none)
++      n += snprintf(d + n, (u32)(cap - n), "\x06\uE00C %dm  \x06", (v[0] + (v[0] < 0 ? -5 : 5)) / 10 * 10);
++    if (v[1] != none)
++      n += snprintf(d + n, (u32)(cap - n), "%s\uE009 %dkm\x05", v[2] == 1 ? "\x04" : "", v[1]);
++  } else {
++    if (v[3] != none)
++      n += snprintf(d + n, (u32)(cap - n), "\x06%s %d°C  \x05\x06", v[3] <= 30 ? "\x03\uE008" : "\uE007", (v[3] + (v[3] < 0 ? -5 : 5)) / 10);
++    if (v[4] != none)
++      n += snprintf(d + n, (u32)(cap - n), "%s\uE00A %d°C  \x05", v[4] < 70 ? "\x03" : "", v[4]);
++    if (v[5] != none)
++      n += snprintf(d + n, (u32)(cap - n), "\uE00B %d°C", v[5]);
++  }
++  return n > n0;
++}
++int cellText(int x, int y, const char *s, int cut, bool draw = true) {  // returns its width
++  alignas(8) const Rgb usual = { 200, 206, 216 }, blue = { 90, 200, 255 }, amber = { 255, 190, 60 };
++  alignas(8) char t[64];
++  const int k = 216, dy = footOf(kSmall) - (footOf(kSmall) * k >> 8);  // the figures 12 px high, as the icons
++  const Glyph *one = glyph(kSmall, '1');
++  const int foot = y + dy + (((one ? one->y + (int)one->h : 0) * k + 128) >> 8);
++  Rgb c = usual;
++  bool in6 = false, in7 = false;
++  int w = 0, end = 0;  // end: without the gap after it
++  for (s++; *s;) {
++    if ((u8)*s < 8) {
++      int m = *s++;
++      in6 = in6 != (m == 6), in7 = in7 != (m == 7);
++      c = m == 3 ? blue : m == 4 ? amber : m == 5 ? usual : c;
++      continue;
++    }
++    int n = 0;
++    while (*s && *s != ' ' && (u8)*s > 7) {
++      if (n < (int)sizeof t - 1)
++        t[n++] = *s;
++      s++;
++    }
++    t[n] = 0;
++    if (*s == ' ')
++      s++;
++    if ((in6 && cut > 0) || (in7 && cut > 1))
++      continue;
++    if (!n)
++      w += 4;
++    else if ((u8)t[0] == 0xee) {
++      const char *q = t;
++      const Glyph *g = glyph(kSmall, utf8(q));
++      if (g && draw)
++        text(kSmall, x + w, foot - 12 - g->y, t, c);
++      w += g ? (int)g->w + 2 : 0;
++      end = w;
++    } else if ((u8)t[0] >= 0x80) {
++      w += draw ? text(kSmall, x + w, y, t, c) : textWidth(kSmall, t);
++      end = w;
++      w += 4;
++    } else {
++      w += unitText(kSmall, x + w, y + dy, t, c, k, draw);
++      end = w;
++      w += 3;
++    }
++  }
++  return end;
++}
++alignas(8) int g_cellCut = 0;
+ u32 lineItemsCfg(const State &st, const Info &in, const u8 *cfg, int line, const char *first, const char *last) {
+   alignas(8) static char dt[32], tm[16];
+   u32 n = 0;
+@@ -940,15 +1025,18 @@ u32 lineItemsCfg(const State &st, const Info &in, const u8 *cfg, int line, const
+       if (songHere || !playing || !st.artist[0] || !g_songVisible)
+         continue;
+       snprintf(d, cap, "♪ %s", st.artist), c = kDrive;
++    } else if (it >= kItRange) {
++      if (!cellItem(d, (int)cap, it, in.placeName))
++        continue;
+     } else if (it == kItPlace) {
+-      if (!in.placeName)
++      if (!in.placeName || cfg[kItRange])  // nexthud-aa: in that one
+         continue;
+       snprintf(d, cap, "%s", in.placeName);
+     } else if (it == kItDrive)
+       snprintf(d, cap, "\uE005 %u:%02u  %u.%ukm", in.driveMin / 60, in.driveMin % 60, in.distM / 1000, in.distM / 100 % 10), c = kDrive;  // nexthud-aa: an icon
+     g_itCol[n++] = c;
+   }
+-  if (last && last[0] && n < 10)
++  if (last && last[0] && n < kItN + 3)
+     snprintf(g_itText[n], sizeof g_itText[0], "%s", last), g_itCol[n++] = kAmber;
+   return n;
+ }
+@@ -965,9 +1053,11 @@ u32 routeItems(const State &st, const Info &in, int line, const char *street, co
+ extern int g_cyber;  // nexthud-aa: the cyberpunk theme's look (nexthudcyber.h)
+ bool neonOwn();
+ inline Rgb themeCol(Rgb c) { return g_theme == 1 && c.r == kCyan.r && c.g == kCyan.g && c.b == kCyan.b ? kWhite : c; }  // nexthud-aa: the text white, the glow the road's (was cyan and pink)
+-bool driveItem(const char *t) { return t[0] == 1 || t[0] == (char)0xee && t[1] == (char)0x80 && (t[2] == (char)0x85 || t[2] == (char)0x86); }  // U+E005, E006
+-int itemWidth(const char *t) { return t[0] == 1 ? textWidth(kSmall, t + 1) * 205 >> 8 : driveItem(t) ? textWidth(kSmall, "\uE005 ") + unitText(kSmall, 0, 0, t + 4, kDrive, 200, false) : textWidth(kSmall, t); }
++bool driveItem(const char *t) { return t[0] == 1 || t[0] == 2 || t[0] == (char)0xee && t[1] == (char)0x80 && (t[2] == (char)0x85 || t[2] == (char)0x86); }  // U+E005, E006
++int itemWidth(const char *t) { return t[0] == 2 ? cellText(0, 0, t, g_cellCut, false) : t[0] == 1 ? textWidth(kSmall, t + 1) * 205 >> 8 : driveItem(t) ? textWidth(kSmall, "\uE005 ") + unitText(kSmall, 0, 0, t + 4, kDrive, 200, false) : textWidth(kSmall, t); }
+ int itemText(int x, int y, const char *t, Rgb c) {
++  if (t[0] == 2)
++    return cellText(x, y, t, g_cellCut);
+   if (!driveItem(t))
+     return text(kSmall, x, y, t, c);
+   if (t[0] == 1)  // the date and the time, 80 %
+@@ -984,9 +1074,11 @@ void drawItems(u32 n, int mode, int x, int maxW, int y, int align, u32 key, u32
+     u32 slot = now / 4000, i = slot - (u32)hud::udiv((int)slot, (int)n) * n;  // slot mod n (no division by a variable)
+     const char *t = g_itText[i];
+     int w = itemWidth(t);
++    while (w > (g_noEnds ? maxW - 24 : maxW) && t[0] == 2 && g_cellCut < 2)  // nexthud-aa: M TrackView fades the ends
++      g_cellCut++, w = itemWidth(t);
+     w = w > maxW ? maxW : w;
+     if (driveItem(t))
+-      itemText(align == 2 ? x : align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i]));
++      itemText(align == 2 ? x : align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i])), g_cellCut = 0;
+     else
+       textFit(kSmall, align == 2 ? x : align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i]), maxW);
+     return;
+@@ -1215,6 +1307,7 @@ struct ModeLook {
+ };
+ // v3.34: the drive mode's kind from the car's number: 1 sport (2, 3), 2 eco pro (9), 0 comfort and the rest
+ inline int modeKind(int m) { return m == 2 || m == 3 ? 1 : m == 9 ? 2 : 0; }
++bool dialSport() { return g_dialSport && modeKind(g_driveMode) == 1; }  // nexthud-aa
+ ModeLook modeLook() {
+   int m = g_driveMode;
+   alignas(8) const Rgb cA = { 205, 230, 255 }, cB = { 150, 200, 255 }, cG = { 110, 170, 255 };
+@@ -1804,6 +1897,11 @@ void screenIdle(const State &st, const Info &in, u32 now) {
+     mtvIdle(st, in, now);  // v1.2 beta: and the info lines under it
+     return;
+   }
++  if (dialSport() && !in.greet && !warnOn()) {  // nexthud-aa: whatever the gear display
++    sportPanelAA(now);
++    gSport(now);
++    return;
++  }
+   if (g_dot)
+     dotScene(now), g_carSignal = true;  // nexthud-aa
+   else if (g_theme == 6)  // v3.11: the drive theme: the bumper (whatever the car picture setting), the lines under it as the carpet's
+@@ -5952,6 +6050,7 @@ void pdcArc(bool front, int zone, int v, u32 now) {
+ #include "nexthudmtv.h"  // v1.1 beta: the M TrackView theme
+ #include "nexthudgauge.h"
+ #include "nexthudsport.h"  // nexthud-aa: the sport screen
++#include "nexthudg.h"
+ void screenReverse(u32 now) {
+   alignas(8) const Rgb white = { 255, 255, 255 }, grey = { 150, 156, 166 }, floor = { 40, 110, 200 };
+   // v3.57: a cool floor light under the car, and a faint scan running out from the rear bumper every 1.6 s
+@@ -6141,7 +6240,7 @@ void run() {
+     info.line[it] = kItDef[it];
+   info.mode[0] = 0;
+   info.mode[1] = 1;
+-  for (int i = 0; i < 9; i++)
++  for (int i = 0; i < kItN + 2; i++)
+     info.rline[i] = kRtDef[i];
+   info.rmode[0] = 0;
+   info.rmode[1] = 1;
+@@ -6210,7 +6309,7 @@ void run() {
+       g_nextMode = (int)cfgNum("nexthud_next", 0, 2);
+       g_gaugeSet = in.gearLine == 3 ? 1 : in.gearLine ? 2 : 0;
+       in.gearLine = in.gearLine ? 4 : 0;  // the gear is drawn with the gauges (4: no row or column of NEXTHUD's)
+-      in.mtvBottom = (u8)cfgNum("nexthud_mtv_gauge", 0, 1);  // v1.3 beta
++      in.mtvBottom = cfgNum("nexthud_mtv_gauge", 0, 2) == 1;  // v1.3 beta
+       fontSet(cfgNum("nexthud_font", 0, 8));  // nexthud-aa: the chosen font (nexthudfonts.h)
+       g_mtvBottom = in.mtvBottom != 0;
+       in.nearMode = (u8)cfgNum("nexthud_near", 0, 2);  // v1.1 beta  // v2.9: the gear row on 0 off, 1 top, 2 bottom; v3.3: 3 a column left
+@@ -6238,7 +6337,7 @@ void run() {
+         if (!greetUntil)
+           greetUntil = 1;
+       }
+-      for (int i = 0; i < 9; i++) {  // v2.1: the route's own lines
++      for (int i = 0; i < kItN + 2; i++) {  // v2.1: the route's own lines
+         in.rline[i] = (u8)cfgNum(kRtFile[i], kRtDef[i], 2);
+         changed = changed || in.rline[i] != info.rline[i];
+       }
+@@ -6258,10 +6357,10 @@ void run() {
+                 in.mtv != info.mtv || in.routeHide != info.routeHide || in.nearMode != info.nearMode;
+       if (changed) {
+         alignas(8) char b[400];
+-        snprintf(b, sizeof b, "nexthud: menu: %s; lines (date time song artist place drive distance) %u %u %u %u %u %u %u, modes %u %u, car %u; "
+-                 "route (street left + the seven) %u %u %u %u %u %u %u %u %u, modes %u %u; speed warning %u, keep %d; gear %u, theme %u",
+-                 o ? "off" : "on", in.line[0], in.line[1], in.line[2], in.line[3], in.line[4], in.line[5], in.line[6], in.mode[0], in.mode[1],
+-                 car, in.rline[0], in.rline[1], in.rline[2], in.rline[3], in.rline[4], in.rline[5], in.rline[6], in.rline[7], in.rline[8],
++        snprintf(b, sizeof b, "nexthud: menu: %s; lines (date time song artist place drive distance range temp) %u %u %u %u %u %u %u %u %u, modes %u %u, car %u; "
++                 "route (street left + these) %u %u %u %u %u %u %u %u %u %u %u, modes %u %u; speed warning %u, keep %d; gear %u, theme %u",
++                 o ? "off" : "on", in.line[0], in.line[1], in.line[2], in.line[3], in.line[4], in.line[5], in.line[6], in.line[7], in.line[8], in.mode[0], in.mode[1],
++                 car, in.rline[0], in.rline[1], in.rline[2], in.rline[3], in.rline[4], in.rline[5], in.rline[6], in.rline[7], in.rline[8], in.rline[9], in.rline[10],
+                  in.rmode[0], in.rmode[1], in.speedSrc, in.learn, in.gearLine, in.theme);
+         logLine(b);
+       }
+@@ -6281,6 +6380,8 @@ void run() {
+       cyberSet(g_theme, cfgNum("nexthud_neon_style", 4, 4));  // nexthud-aa
+       g_roadCol = cfgNum("nexthud_road_color", 0, 6);
+       g_mtv = in.mtv && !g_onCluster;
++      g_dialMtv = cfgNum("nexthud_mtv_gauge", 0, 2) == 2;  // nexthud-aa: the G meter
++      g_dialSport = cfgHas("nexthud_sport_g") && !g_onCluster && !g_dot && g_theme != 1;
+       g_routeArrow = in.routeArrow != 255 ? in.routeArrow : in.theme == 1 || in.theme == 6 ? 1 : in.theme == 4 ? 2 : 0;  // v3.37
+       g_closeOn = in.close;  // v3.34: the close-up by the car picture
+       g_gearColOn = in.gearLine == 3;
+@@ -6858,7 +6959,7 @@ void run() {
+       bool rev = !testing && (g_gear == 'R' || (nearOn && g_gear != 'P'));  // v1.6: parked (P) with something near: not kept on
+       if (rev != revOn) {
+         // the plain screen's front car (not the side or the rear view, not the AR bumper, no route, no warning) turns round first
+-        bool frontCar = !info.side && !info.rear && g_theme != 6 && !g_dot && !g_mtv && !(st.have && st.known) && !shown;
++        bool frontCar = !info.side && !info.rear && g_theme != 6 && !g_dot && !g_mtv && !dialSport() && !(st.have && st.known) && !shown;
+         alignas(8) static u8 was[kHudW * kHudH * 4];
+         if (rev) {
+           clear();  // what the screen shows now, for the fade
+@@ -6869,7 +6970,7 @@ void run() {
+           memcpy(was, g_hud, sizeof was);
+           if (g_rotRear)
+             frontCar = false;  // already turned round
+-          if (!(st.have && st.known) && !shown && g_closeOn && g_closeK > 0) {
++          if (!(st.have && st.known) && !shown && g_closeOn && g_closeK > 0 && !dialSport()) {
+             playCloseBack(seq);  // v3.25: the close-up backs away first (v3.34: the rear one too)
+             memcpy(was, g_hud, sizeof was);  // v3.34: the fade into the rear starts from the car backed away
+           }
+@@ -6899,7 +7000,7 @@ void run() {
+         tTurnLast = now ? now : 1;
+       }
+       turnWas = turn;
+-      bool plain = !testing && !revOn && !(st.have && st.known) && !shown && !info.side && !info.rear && g_theme != 6 && !g_dot && !g_mtv;  // v3.11: the drive theme's bumper does not turn
++      bool plain = !testing && !revOn && !(st.have && st.known) && !shown && !info.side && !info.rear && g_theme != 6 && !g_dot && !g_mtv && !dialSport();  // v3.11: the drive theme's bumper does not turn
+       // v3.69 (the driver's video: front, rear, front within 3 s): the rear after 4 s on (was 2.8 s: a signal of about 3 s turned
+       // just as it ended and came straight back); once there it stays at least 1.5 s
+       static u32 tRearAt = 0;
+@@ -6930,6 +7031,8 @@ void run() {
+     g_carDx = 0;  // v1.3 beta: only the idle screen moves the car (screenIdle)
+     g_heavy = false;
+     g_gauge = g_gaugeSet == 1 && info.side && !(st.have && st.known) ? 2 : g_gaugeSet;
++    if (dialSport() && !g_mtv && !(st.have && st.known) && !info.greet && !warnOn())
++      g_gauge = 0;
+     g_chevDx = g_gauge == 1 ? 14 : g_gauge ? 22 : 0;  // the darts clear of the next guidance
+     if (testing)
+       screenTest(testStep, now);
+--- a/src/nexthudcds.h
++++ b/src/nexthudcds.h
+@@ -372,6 +372,8 @@ alignas(8) int g_pdcStatus = -1, g_pdcN = 0;
+ alignas(8) int g_rpm = -1, g_torque = -1;  // v3.21: engine.RPMSpeed, engine.torque (-1 not received)
+ alignas(8) bool g_torqueOk = false;
+ alignas(8) int g_unit[2] = { -1, -1 };  // nexthud-aa: the car's own units: sportTorque, sportPower (-1 not received)
++alignas(8) int g_carx[8] = { -9999, -9999, -9999, -9999, -9999, -9999, -9999, -9999 };  // nexthud-aa: cpm.cpp "carx": -9999 none
++enum { kXAlt, kXRange, kXReserve, kXOut, kXOil, kXWater, kXAcross, kXAlong };
+ alignas(8) bool g_torqueCame = false;  // nexthud-aa: the car has sent one (its count, the line's second number)
+ alignas(8) u32 g_gtStart = 0;  // v3.50: the gear lever test's start (CLOCK_MONOTONIC ms, the car file's "gtest"), 0 none  // v3.36: the torque came (a value of -1 is a value)
+ 
+@@ -382,7 +384,7 @@ void carRead(u32 now) {
+   if (now && now < nextRead)
+     return;
+   nextRead = now + 100;
+-  alignas(8) static char b[1300];  // v3.50: CarPlayMenu writes 1152; v3.58: 1280  // v3.18: 320 -> 448 (CarPlayMenu writes 400); v3.20: 1100 (it writes 1024)
++  alignas(8) static char b[1364];  // nexthud-aa: CarPlayMenu writes 1344  // v3.50: CarPlayMenu writes 1152; v3.58: 1280  // v3.18: 320 -> 448 (CarPlayMenu writes 400); v3.20: 1100 (it writes 1024)
+   int n = readFile("/dev/shmem/nexthud.car", b, sizeof b);
+   if (n <= 0 || !startsWith(b, "nexthud-car 1"))
+     return;
+@@ -408,6 +410,9 @@ void carRead(u32 now) {
+     g_torqueCame = carNums(b, "torque", tq, 2) && tq[1] > 0;
+     if (!carNums(b, "units", g_unit, 2))
+       g_unit[0] = g_unit[1] = -1;
++    if (!carNums(b, "carx", g_carx, 8))
++      for (int i = 0; i < 8; i++)
++        g_carx[i] = -9999;
+   }
+   {  // v3.18: the parking sensors, every change logged (the first 400: units, no-object values, update rate)
+     alignas(8) int pf[7] = { -1, -1, -1, -1, -1, -1, 0 }, pr[7] = { -1, -1, -1, -1, -1, -1, 0 }, ps[2] = { -1, 0 };
+--- a/src/nexthudmtv.h
++++ b/src/nexthudmtv.h
+@@ -135,9 +135,12 @@ void mtvGear(int gy, const Font &f, int right) {
+ // gear (raised to row 38), the bottom one inside the turn signals' arrows; both fading out at their sides
+ alignas(8) bool g_mtvWay = false;  // nexthud-aa: a route runs, though not shown
+ // nexthud-aa: from 300 m on the turn in an info line's place: its arrow, distance and road; false: nothing to show
+-bool mtvTurn(const State &st, int x, int w, int y) {
++bool mtvTurnNear(const State &st) {
+   int dm = shownM(st);
+-  if (!g_mtvWay || dm < 0 || dm > 300 || !st.distS[0])
++  return g_mtvWay && dm >= 0 && dm <= 300 && st.distS[0];
++}
++bool mtvTurn(const State &st, int x, int w, int y) {
++  if (!mtvTurnNear(st))
+     return false;
+   alignas(8) char d[48];
+   snprintf(d, sizeof d, "%s%s", st.distS, unitName(st.units));
+@@ -195,7 +198,14 @@ void mtvIdle(const State &st, const Info &in, u32 now) {
+   mtvBand(g_mtvRpm, kMtvTop, 256);
+   mtvFigures(g_mtvRpm, kMtvTop, shift, g_mtvOverLv);
+   g_mtvOver = ovWas;
+-  mtvTorque(74, now);
++  bool dial = g_dialMtv || dialSport();
++  if (dial && !warnOn() && !mtvTurnNear(st)) {  // nexthud-aa: the G meter; a warning or a turn: the lines
++    gTrack(now);
++    mtvGear(kMtvTop + 24, kMid);
++    return;
++  }
++  if (!dial)
++    mtvTorque(74, now);
+   u32 n;
+   bool warn = warnLine(20, 237, kInfoY + 2);
+   if (!warn && !mtvTurn(st, 20, 237, kInfoY + 2)) {  // v1.5: the warning in the top line's place
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -216,6 +216,10 @@ TEXTS = {
+     251: '› Warnings',
+     252: 'Warnings',
+     253: 'Saira light',
++    254: 'Place, altitude, range',
++    255: 'Outside, oil, coolant temp.',
++    256: 'G meter (Beta)',
++    257: 'G meter in sport mode (Beta)',
+     205: 'Car data: gear, lamps, rpm (after a restart)',
+     120: 'Several: in turn',
+     121: 'Several: joined, scrolling',
+@@ -466,6 +470,10 @@ KO = {
+     251: '› 경고',
+     252: '경고',
+     253: 'Saira 얇게',
++    254: '지역 · 고도 · 주행 가능 거리',
++    255: '온도 (바깥 · 오일 · 냉각수)',
++    256: 'G 미터 (Beta)',
++    257: '스포츠 모드에서 G 미터 (Beta)',
+     205: '차량 데이터 받기 (재부팅 후 적용)',
+     120: '여러 개: 번갈아 보기',
+     121: '여러 개: 이어서 흐르기',

@@ -1,0 +1,106 @@
+diff -ruN a/src/nexthud.h b/src/nexthud.h
+--- a/src/nexthud.h	2026-12-21 16:55:27.000000000 +0900
++++ b/src/nexthud.h	2026-12-22 03:19:42.977304814 +0900
+@@ -3760,13 +3760,58 @@
+     dartFill(cx, ground, hs * shadow >> 8, vs, nal * shadow >> 8, dir, 0, r);
+   disc8(cx, ground, (hs * 5 >> 2) * shadow >> 8, (h8 >> 3) * shadow >> 8, ml.glow, (a * 3 >> 4) * (u32)shadow >> 8);
+ }
++// nexthud-aa (the driver, after an AR HUD: "largest just before the turn; when the guidance moves on they lie down and fade, and the
++// next way comes in, animated"): standChevrons keeps its last row (g_sc*); when the turn's guidance ends near the turn (60 m or
++// less), its row is copied (g_to*) and turnOut() turns it towards straight on (the car coming round), lets it sink 12 px and slide
++// 40 px against the turn, and fades it out over 1.2 s, while the next guidance fades in from 0 over 0.6 s (the straight chevrons
++// from 0.6 s; a next turn's darts at once, fading in)
++alignas(8) u32 g_scLast = 0, g_toStart = 0;
++alignas(8) int g_scDm = 9999, g_scDir = 1, g_scAng = 90, g_scH8 = 0, g_scCy8 = 0, g_scN = 3;
++alignas(8) int g_toDir = 1, g_toAng = 90, g_toH8 = 0, g_toCy8 = 0, g_toN = 3;
++const u32 kTurnOutMs = 1200, kTurnInMs = 600;
++inline void turnOutStart(u32 now) {  // the last row, as it was drawn, goes out from now
++  g_toStart = now ? now : 1;
++  g_toDir = g_scDir, g_toAng = g_scAng, g_toH8 = g_scH8, g_toCy8 = g_scCy8, g_toN = g_scN;
++  g_scLast = 0;
++}
++bool turnOut(u32 now) {
++  u32 t = now - g_toStart;
++  if (!g_toStart || t >= kTurnOutMs || !g_toH8)
++    return false;
++  g_fastUntil = now + 400;
++  int q = (int)(t * 256u / kTurnOutMs);                           // 0 .. 256 through it
++  int ease = q * q >> 8;                                          // slow first, then quicker
++  int ang = g_toAng - (g_toAng * ease >> 8);
++  int fx = g_toDir * hud::isin(ang), fy = -hud::icos(ang);
++  int h8 = g_toH8 - (g_toH8 * 3 * ease >> 10);                    // to 0.7 of its size
++  u32 a = 16u - (u32)(16 * q >> 8);
++  int cx8 = (W / 2) * 8 - g_toDir * (ease * 40 * 8 >> 8), cy8 = g_toCy8 + (ease * 12 * 8 >> 8);
++  int gap8 = h8 * 12 >> 3;
++  ModeLook ml = arrowLook();
++  for (int k = 0; k < g_toN; k++) {
++    int dk = k - (g_toN >> 1);
++    int x8 = cx8 + g_toDir * dk * gap8;
++    dk = dk < 0 ? -dk : dk;
++    u32 ak = a * (u32)(dk == 0 ? 16 : dk == 1 ? (g_toN == 5 ? 11 : 9) : 5) >> 4;
++    g_chevF[0] = fx, g_chevF[1] = fy;
++    if (ak)
++      chevronTall(x8, cy8, h8, 3, ml, ak > 16 ? 16 : ak, false, -1, 164);
++  }
++  return true;
++}
+ void standChevrons(int turn, int zTurn, int dm, u32 now) {
+   (void)zTurn;
++  // nexthud-aa: a new turn right after the last one (its distance jumping up from near it): the last row goes out, this one comes in
++  if (g_scLast && now - g_scLast < 1000 && g_scDm <= 60 && dm > g_scDm + 30)
++    turnOutStart(now);
++  turnOut(now);
+   // v3.73 (the driver: "the floating arrows still odd: no bending, just the turn's way, bigger as it comes"): three darts in a row
+   // pointing the turn's way (30 .. 150 degrees from straight on), over the road's middle, no path, no bend; their size by the
+   // distance (half height 9 px at 300 m .. 22 px at the turn); a light runs through them in the turn's way (0.8 s)
+   int dmc = dm > 300 ? 300 : dm < 0 ? 0 : dm;
+-  u32 a = dmc > 260 ? 8u + (u32)((300 - dmc) * 205 >> 10) : dm < 8 ? 0u : dm < 20 ? (u32)((dm - 8) * 4 * 683 >> 11) : 16u;
++  u32 a = dmc > 260 ? 8u + (u32)((300 - dmc) * 205 >> 10) : 16u;  // nexthud-aa: full to the turn (was out from 20 to 8 m): turnOut() ends it
++  if (g_toStart && now - g_toStart < kTurnInMs)  // nexthud-aa: coming in after the last turn
++    a = a * ((now - g_toStart) * 16u / kTurnInMs) >> 4;
+   if (!a)
+     return;
+   g_fastUntil = now + 400;
+@@ -3827,6 +3872,7 @@
+     g_chevF[0] = fx, g_chevF[1] = fy;
+     chevronTall(x8, y8, lit ? h8 * 266 >> 8 : h8, 3, ml, ak, lit, sweep, lenQ);
+   }
++  g_scLast = now, g_scDm = dm, g_scDir = dir, g_scAng = ang, g_scH8 = h8, g_scCy8 = cy8 - 3 * 8, g_scN = nD;  // nexthud-aa
+ }
+ // v3.14: the arrival: the car seen from behind on the road, driving up to the destination as the distance shrinks (150 m and more:
+ // at the bottom, 0 m: at the finish line), turning to its side at the end when the destination is left or right of the road (the pin
+@@ -4273,8 +4319,14 @@
+     }
+     if (turn && dm <= 300)
+       standChevrons(turn, zTurn, dm, now);
+-    else
+-      straightChevrons(now);
++    else {
++      if (g_scLast && now - g_scLast < 1000 && g_scDm <= 60)  // nexthud-aa: the turn's guidance just ended near it
++        turnOutStart(now);
++      g_scLast = 0;
++      bool out = turnOut(now);
++      if (!out || now - g_toStart >= kTurnInMs)
++        straightChevrons(now);
++    }
+     return;
+   }
+   int u0 = 0, hw = 56, li = -1;  // no lane information: the middle (v3.7: 56, was 76: the carpet filled the road's bottom)
+@@ -5703,6 +5755,8 @@
+       st = fresh;
+     if (got && info.routeHide)
+       st.have = 0, st.known = 0;  // v1.1 beta: route guidance not shown: the usual screen stays (the car's own warnings still come)
++    // nexthud-aa: Android Auto moves on once the turn is made (TMAP at the junction's entry): no hold; the darts turn out instead
++    const bool kHoldPassedTurn = false;
+     {  // v3.68 (the driver: "the guidance moves on before I have turned"): TMAP's next maneuver comes at 0 m, at the junction's entry
+        // (the 2026-12-19 log: the new maneuvers at 0 m, the turn itself still ahead): a turn passed within 40 m stays on the screen
+        // (at 0 m) until the car's course has turned 60 % of it, 60 m are driven, or 12 s
+@@ -5732,7 +5786,7 @@
+           bool pk = turnOf(prev, pt, pu);
+           int pm = metersOf(prev.distS, prev.dist, prev.units), nm = metersOf(st.distS, st.dist, st.units);
+           int a = pu ? 180 : pt < 0 ? -pt : pt;
+-          if (pk && a >= 30 && pm >= 0 && pm <= 50 && nm > pm) {
++          if (kHoldPassedTurn && pk && a >= 30 && pm >= 0 && pm <= 50 && nm > pm) {
+             holding = true;
+             held = prev;
+             tHold = now ? now : 1;

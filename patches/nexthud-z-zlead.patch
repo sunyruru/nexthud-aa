@@ -1,0 +1,46 @@
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -4157,6 +4157,7 @@
+     chevronTall(x8, y8, lit ? h8 * 266 >> 8 : h8, 3, ml, ak, lit, sweep, lenQ);
+   }
+ }
++#include "nexthudlead.h"  // nexthud-aa: the floating guidance: a car driving ahead
+ // v3.14: the arrival: the car seen from behind on the road, driving up to the destination as the distance shrinks (150 m and more:
+ // at the bottom, 0 m: at the finish line), turning to its side at the end when the destination is left or right of the road (the pin
+ // stands there); its lamps as the car's (the tail lights, the brake, the turn signal), its lines in the theme's colour
+@@ -4625,7 +4626,7 @@
+       drawLaneMarks(st, n, zm);
+       fitRoad();
+       // v3.43 (the driver: "several lanes to take: the guidance in each"): straight on, a stream up every lane to take
+-      if (anyTk && !(turn && dm <= 300)) {
++      if ((g_theme == 1 || g_dot) && anyTk && !(turn && dm <= 300)) {  // nexthud-aa: the car driving ahead instead (below)
+         int cnt = 0;
+         for (int i = 0; i < n; i++)
+           cnt += tk[i] ? 1 : 0;
+@@ -4642,7 +4643,9 @@
+         }
+       }
+     }
+-    if (turn && dm <= 300)
++    if (g_theme != 1 && !g_dot)  // nexthud-aa: with lanes above their marks; else down to the road's bottom row
++      leadCar(dm <= 300 ? turn : 0, dm, now, laneInfo ? kFloatRoadTop + 4 : g_roadBottom < 117 ? g_roadBottom : 117, laneInfo ? 2 : 4);
++    else if (turn && dm <= 300)
+       standChevrons(turn, zTurn, dm, now);
+     else
+       straightChevrons(now);
+@@ -6170,6 +6173,7 @@
+       // the course on the approach (the last one more than 70 m before the turn, moving), not from where the next maneuver came
+       alignas(8) static int cApproach = -1;
+       bool rt = st.have && st.known;
++      g_turned = 0;
+       if (got && !holding) {
+         bool sameRoad = true;
+         for (int i = 0; i < 128 && (st.road[i] || prev.road[i]); i++)
+@@ -6223,6 +6227,7 @@
+           turned = d < 0 ? -d : d;
+         }
+         u32 drv = (distMm - mm0) / 1000u;
++        g_turned = turned >= 0 ? turned : (int)(drv * 3 > 90 ? 90 : drv * 3);
+         // v3.76: the turn made, or 60 m / 15 s at most (v3.73's 150 m, 25 s kept a made turn far too long)
+         bool done = !rt || (turned >= 0 && turned >= need) || drv >= 60 || now - tHold >= 15000;
+         if (done) {

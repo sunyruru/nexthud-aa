@@ -1,0 +1,350 @@
+diff --git a/build.sh b/build.sh
+index 38861d4..eba6ae7 100755
+--- a/build.sh
++++ b/build.sh
+@@ -82,7 +82,7 @@ app = ET.fromstring(text[text.index('<pluginApps'):]).find('pluginApp')
+ # HUD type >" (120), "iDrive control >" (40), "Restart to apply" (9) (until 1.5.10 also "Restart CarPlay", 144); 41 only
+ # "Touchpad >" (43); 44 only "Enable touchpad" (7) and "Touchpad sensitivity >" (49): iDrive 6's own touchpad, set up in carplay.ini
+ # (1.5.0, issue #29)
+-keep_states = {20, 402, 407, 418, 480, 1153, 1169, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
++keep_states = {20, 402, 407, 418, 480, 1153, 1169, 1186, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
+ _ks = None  # G30-3.0: no 392 (Redraw after a warning); 402, 407 (Update from USB, Previous version)  # G30-1.0: Lane row from (175) on the first page; HUD info (283, 303, 323, 347); G30-2.0: no iDrive control (41, 44, 50)
+ keep_rows = {20: {8, 414, 1112, 9}}  # v3.17: the update rows and the debug log moved to Update and tools (1112 > 1111)  # v1.1: no Lane row from (174), no Lanes under the warning (369): NEXTHUD draws its own  # G30-3.9: NEXTHUD > (414); v1.0: no HUD info > (280)
+ _kr = None  # G30-3.0: rows 368, 369, 396, 391 gone; Update from USB (400), Previous version (405)  # G30-2.7: Lane position as before (396)  # G30-1.0: Lane row from > (174) and HUD debug log (108); G30-2.0: iDrive control > (40) gone
+diff --git a/plugin/CarPlayMenu.xml b/plugin/CarPlayMenu.xml
+index f3d02f7..02727ea 100644
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -136,6 +136,14 @@
+       <raAction id="1171"/>
+       <raAction id="1172"/>
+       <raAction id="1173"/>
++      <hmiAction id="1185" target="1186"/>
++      <raAction id="1187"/>
++      <raAction id="1188"/>
++      <raAction id="1189"/>
++      <raAction id="1190"/>
++      <raAction id="1211"/>
++      <raAction id="1212"/>
++      <raAction id="1213"/>
+       <raAction id="1102"/>
+       <raAction id="1207"/>
+       <raAction id="481"/>
+@@ -478,6 +486,13 @@
+       <raBoolModel id="1175"/>
+       <raBoolModel id="1176"/>
+       <raBoolModel id="1177"/>
++      <raBoolModel id="1191"/>
++      <raBoolModel id="1192"/>
++      <raBoolModel id="1193"/>
++      <raBoolModel id="1194"/>
++      <raBoolModel id="1214"/>
++      <raBoolModel id="1215"/>
++      <raBoolModel id="1216"/>
+       <raBoolModel id="1103"/>
+       <raBoolModel id="1208"/>
+       <raBoolModel id="488"/>
+@@ -550,6 +565,15 @@
+       <textIdModel id="1179" textId="194"><synonyms/></textIdModel>
+       <textIdModel id="1180" textId="195"><synonyms/></textIdModel>
+       <textIdModel id="1181" textId="196"><synonyms/></textIdModel>
++      <textIdModel id="1195" textId="197"><synonyms/></textIdModel>
++      <textIdModel id="1196" textId="198"><synonyms/></textIdModel>
++      <textIdModel id="1197" textId="199"><synonyms/></textIdModel>
++      <textIdModel id="1198" textId="200"><synonyms/></textIdModel>
++      <textIdModel id="1199" textId="201"><synonyms/></textIdModel>
++      <textIdModel id="1200" textId="202"><synonyms/></textIdModel>
++      <textIdModel id="1217" textId="206"><synonyms/></textIdModel>
++      <textIdModel id="1218" textId="207"><synonyms/></textIdModel>
++      <textIdModel id="1219" textId="208"><synonyms/></textIdModel>
+       <textIdModel id="1209" textId="205"><synonyms/></textIdModel>
+       <textIdModel id="509" textId="120"><synonyms/></textIdModel>
+       <textIdModel id="510" textId="121"><synonyms/></textIdModel>
+@@ -665,6 +689,17 @@
+           <radiobutton action="1147" id="1159" model="1151" text="" textModel="1162"/>
+         </components>
+       </hmiState>
++      <hmiState id="1186" text="Number font" textModel="1195">
++        <components>
++          <radiobutton action="1187" id="1201" model="1191" text="" textModel="1197"/>
++          <radiobutton action="1188" id="1202" model="1192" text="" textModel="1198"/>
++          <radiobutton action="1189" id="1203" model="1193" text="" textModel="1199"/>
++          <radiobutton action="1211" id="1220" model="1214" text="" textModel="1217"/>
++          <radiobutton action="1212" id="1221" model="1215" text="" textModel="1218"/>
++          <radiobutton action="1213" id="1222" model="1216" text="" textModel="1219"/>
++          <radiobutton action="1190" id="1204" model="1194" text="" textModel="1200"/>
++        </components>
++      </hmiState>
+       <hmiState id="1169" text="M TrackView gauge" textModel="1178">
+         <components>
+           <radiobutton action="1170" id="1183" model="1174" text="" textModel="1180"/>
+@@ -686,6 +721,7 @@
+           <radiobutton action="1121" id="1123" model="1122" text="" textModel="1124"/>
+           <radiobutton action="1044" id="1163" model="1048" text="" textModel="1164"/>
+           <button action="1168" id="1182" model="1179" text=""/>
++          <button action="1185" id="1205" model="1196" text=""/>
+           <checkbox action="1070" id="1072" model="1071" text="" textModel="1073"/>
+         </components>
+       </hmiState>
+diff --git a/src/cpm.cpp b/src/cpm.cpp
+index aca2aa5..dc52a6e 100644
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2107,15 +2107,16 @@ bool onGoBack(void *, const bmw::Parcel &) {
+ struct Tune {
+   const char *file, *off;  // the value's file; a switch file of the same setting removed with any choice (the menu decides)
+   unsigned action0, model0;  // actions action0..+3, raBoolModels model0..+3
+-  u32 val[5];
++  u32 val[7];
+   int def;
+   const char *label;
+   unsigned action4, model4;  // info6: a fifth choice (its own ids, val[4]); 0 = four choices
++  int n;  // nexthud-aa: more than five choices: how many (action4.., model4..)
+ };
+ inline int tuneCount(int t);
+ inline unsigned tuneAction(int t, int k);
+ inline unsigned tuneModel(int t, int k);
+-const int kTuneN = 21, kLaneTuneN = 4;  // v1.3 beta: +nexthud_mtv_gauge  // v1.1 beta: +nexthud_near  // v3.14: +nexthud_route_style  // v3.3: +nexthud_theme  // the first kLaneTuneN: Lane row tuning (its "Recommended settings" resets these only)  // v2.7: +nexthud_greet  // v2.9: +nexthud_gear_line
++const int kTuneN = 22, kLaneTuneN = 4;  // nexthud-aa: +nexthud_font  // v1.3 beta: +nexthud_mtv_gauge  // v1.1 beta: +nexthud_near  // v3.14: +nexthud_route_style  // v3.3: +nexthud_theme  // the first kLaneTuneN: Lane row tuning (its "Recommended settings" resets these only)  // v2.7: +nexthud_greet  // v2.9: +nexthud_gear_line
+ const Tune kTunes[kTuneN] = {
+   // info15: a fifth choice, 1 = always and every junction's lanes, as TMAP shows them (rgkombi.cpp readTuning) (action 364, model 366)
+   { "kombi_lanes_within", 0, 205, 213, { 300, 500, 800, 0, 1 }, 2, "Lane row from", 364, 366 },
+@@ -2155,16 +2156,18 @@ const Tune kTunes[kTuneN] = {
+   // v1.3 beta: M TrackView's gauge: 0 at the top (the info lines below), 1 at the bottom (the info above, the gear small under the
+   // gauge's right end); two radios, the other ids unused
+   { "nexthud_mtv_gauge", 0, 1170, 1174, { 0, 1, 2, 3 }, 0, "NEXTHUD: M TrackView gauge" },
++  // nexthud-aa: the font: 0 Pretendard (NEXTHUD's), 4 Goldman, 5 R One, 2 Chakra Petch, 3 Saira, 6 Michroma, 7 bold (nexthudfonts.h)
++  { "nexthud_font", 0, 1187, 1191, { 0, 4, 5, 2, 3, 6, 7 }, 0, "NEXTHUD: number font", 1211, 1214, 7 },
+ };
+ const int kTuneRedraw = 8;
+ inline int tuneCount(int t) {
+-  return kTunes[t].action4 ? 5 : 4;
++  return kTunes[t].n ? kTunes[t].n : kTunes[t].action4 ? 5 : 4;
+ }
+ inline unsigned tuneAction(int t, int k) {
+-  return k < 4 ? kTunes[t].action0 + (unsigned)k : kTunes[t].action4;
++  return k < 4 ? kTunes[t].action0 + (unsigned)k : kTunes[t].action4 + (unsigned)(k - 4);
+ }
+ inline unsigned tuneModel(int t, int k) {
+-  return k < 4 ? kTunes[t].model0 + (unsigned)k : kTunes[t].model4;
++  return k < 4 ? kTunes[t].model0 + (unsigned)k : kTunes[t].model4 + (unsigned)(k - 4);
+ }
+ struct Flip {  // on = no file (presentOn: on = the file, off by default; 1.6.5-lanes9)
+   const char *file;
+@@ -2492,6 +2495,13 @@ TUNE_STUB(20, 0)  // v1.3 beta: M TrackView's gauge
+ TUNE_STUB(20, 1)
+ TUNE_STUB(20, 2)
+ TUNE_STUB(20, 3)
++TUNE_STUB(21, 0)  // nexthud-aa: the number font
++TUNE_STUB(21, 1)
++TUNE_STUB(21, 2)
++TUNE_STUB(21, 3)
++TUNE_STUB(21, 4)
++TUNE_STUB(21, 5)
++TUNE_STUB(21, 6)
+ TUNE_STUB(17, 0)  // v3.3: NEXTHUD HUD theme (AR carpet / neon)
+ TUNE_STUB(17, 1)
+ TUNE_STUB(17, 2)  // v3.4: the classic look
+@@ -3368,7 +3378,7 @@ bool appOnInit(bmw::PluginApp *self) {
+     self->addHandler(kCars[k].action, d);
+   }
+   {  // 1.6.5-lanes7: Lane row tuning, both menus
+-    static const Stub tunes[kTuneN][5] = { { onTune00, onTune01, onTune02, onTune03, onTune04 },
++    static const Stub tunes[kTuneN][7] = { { onTune00, onTune01, onTune02, onTune03, onTune04 },
+                                            { onTune10, onTune11, onTune12, onTune13 },
+                                            { onTune20, onTune21, onTune22, onTune23 },
+                                            { onTune30, onTune31, onTune32, onTune33 },
+@@ -3388,7 +3398,8 @@ bool appOnInit(bmw::PluginApp *self) {
+                                            { onTune170, onTune171, onTune172, onTune173, onTune174 },
+                                            { onTune180, onTune181, onTune182, onTune183, onTune184 },
+                                            { onTune190, onTune191, onTune192, onTune193 },
+-                                           { onTune200, onTune201, onTune202, onTune203 } };
++                                           { onTune200, onTune201, onTune202, onTune203 },
++                                           { onTune210, onTune211, onTune212, onTune213, onTune214, onTune215, onTune216 } };
+     for (int t = 0; t < kTuneN; t++)
+       for (int k = 0; k < tuneCount(t); k++) {
+         if (!tunes[t][k])
+diff --git a/src/nexthud.h b/src/nexthud.h
+index 468f22e..6f7c584 100644
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -33,6 +33,7 @@
+ #include "pip.h"
+ #include "pipscreen.h"
+ #include "nexthudart.h"
++#include "nexthudfonts.h"  // nexthud-aa: the number fonts (HUD theme > Number font)
+ #include "nexthudgeo.h"
+ #include "nexthudcams.h"  // v2.1: the police's speed cameras (tools/nexthud_cams.py)
+ 
+@@ -576,6 +577,8 @@ u32 utf8(const char *&s) {
+   return 0xfffd;
+ }
+ const Glyph *glyph(const Font &f, u32 cp) {
++  if (&f == &kSmall && g_fontSet && cp < 0x7f)  // nexthud-aa: the numbers and the English in a line of text: the chosen font
++    return glyph(kTxt, cp);
+   u32 lo = 0, hi = f.n;
+   while (lo < hi) {
+     u32 mid = (lo + hi) >> 1;
+@@ -597,10 +600,11 @@ int textWidth(const Font &f, const char *s) {
+ }
+ int drawGlyph(const Font &f, const Glyph *g, int x, int y, Rgb c) {
+   static const u32 kLv[4] = { 0, 5, 11, 16 };
++  const unsigned char *data = g >= kTxt.g && g < kTxt.g + kTxt.n ? kTxt.data : f.data;  // nexthud-aa: glyph()'s other font
+   for (u32 r = 0; r < g->h; r++)
+     for (u32 q = 0; q < g->w; q++) {
+       u32 i = r * g->w + q;
+-      u32 lv = f.data[g->off + (i >> 2)] >> ((i & 3) * 2) & 3;
++      u32 lv = data[g->off + (i >> 2)] >> ((i & 3) * 2) & 3;
+       if (lv)
+         blend(x + g->x + (int)q, y + g->y + (int)r, c, kLv[lv]);
+     }
+@@ -959,19 +963,23 @@ void drawGearRow(int x, int maxW, int y) {
+   alignas(8) static const char *const gD[4] = { "P", "R", "N", "D" }, *const gM[4] = { "P", "R", "N", "M" };
+   const char *const *g = g_manual ? gM : gD;
+   bool digit = g_gear >= '1' && g_gear <= '8';
+-  const int gap = 14;
++  int gap = 14, let = digit ? textWidth(kNum, "8") + 2 : 0;
++  for (int i = 0; i < 4; i++)
++    let += textWidth(kNum, g[i]);
++  while (g_fontSet && gap > 4 && let + 3 * gap > maxW)  // nexthud-aa: a wide font beside the distance
++    gap--;
+   int total = 0;
+   for (int i = 0; i < 4; i++)
+-    total += textWidth(kSmall, g[i]) + (i ? gap : 0);
++    total += textWidth(kNum, g[i]) + (i ? gap : 0);
+   if (digit)
+-    total += textWidth(kSmall, "8") + 2;
++    total += textWidth(kNum, "8") + 2;
+   int px = x + (maxW - total) / 2;
+   for (int i = 0; i < 4; i++) {
+     bool on = (g_gear == g[i][0]) || (digit && i == 3);
+-    px += text(kSmall, px, y, g[i], on ? accent() : kGrey);
++    px += text(kNum, px, y, g[i], on ? accent() : kGrey);
+     if (digit && i == 3) {
+       alignas(8) char d[2] = { g_gear, 0 };
+-      px += 2 + text(kSmall, px, y, d, accent());
++      px += 2 + text(kNum, px, y, d, accent());
+     }
+     px += gap;
+   }
+@@ -989,7 +997,7 @@ void drawGearCol(int x, int y, int dy) {
+       blend(xx, yy, black, 16);
+   for (int i = 0; i < 4; i++) {
+     bool on = (g_gear == g[i][0]) || (digit && i == 3);
+-    text(kSmall, x, y + i * dy, g[i], on ? accent() : kGrey);  // v3.5: D alone in the column (no gear number)
++    text(kNum, x, y + i * dy, g[i], on ? accent() : kGrey);  // v3.5: D alone in the column (no gear number)
+   }
+ }
+ 
+@@ -3496,7 +3504,7 @@ void screenCards(const State &st, const Info &in, u32 now) {
+   // v3.20: no speed here (the car's own HUD shows it under ours): the gear alone, bottom left
+   if (in.gearLine && g_gear != '-') {  // v3.57: the column choice too (the column ran over the street and the rest on the left)
+     alignas(8) char g[4] = { g_gear >= '1' && g_gear <= '8' ? 'D' : g_gear, g_gear >= '1' && g_gear <= '8' ? g_gear : 0, 0, 0 };
+-    text(kSmall, 14, 112, g, kCyan);  // v3.35: 8 rows up
++    text(kNum, 14, 112, g, kCyan);  // v3.35: 8 rows up
+   }
+   int dx = 256 - 40;  // where the turn signal's right arrow ends (left of the distance)
+   if (dm > kFarTurnM && !arriveType) {  // v3.43 (the driver: "is it the rest or the next junction?"): far, small and named
+@@ -5335,7 +5343,7 @@ void sportPanel(u32 now) {
+       snprintf(ts, sizeof ts, "%d", g_torque > 9999 ? 9999 : g_torque < -999 ? -999 : g_torque);
+     else
+       snprintf(ts, sizeof ts, "-");
+-    textCentre(kSmall, lx, ly - 27, ts, kWhite, 46);
++    textCentre(kNum, lx, ly - 27, ts, kWhite, 46);  // nexthud-aa: the number font
+     textCentre(kSmall, lx, ly - 9, "Nm", grey, 46);
+   }
+   // the rpm ring, the gear in it
+@@ -5346,7 +5354,7 @@ void sportPanel(u32 now) {
+     if (g_gear != '-') {
+       bool dn = g_gear >= '1' && g_gear <= '8';
+       alignas(8) char gs[4] = { dn ? 'D' : g_gear, dn ? g_gear : 0, 0, 0 };
+-      textCentre(kSmall, rx, ly - 20, gs, ml.b, 46);
++      textCentre(kNum, rx, ly - 20, gs, ml.b, 46);  // nexthud-aa: the number font
+     }
+   }
+   // the rpm large in the middle
+@@ -5567,7 +5575,7 @@ void screenReverse(u32 now) {
+   // R, top right
+   int rw = textWidth(kSmall, "R");
+   (void)rw;  // v3.81 (the driver: "no box round R in reverse"): the letter alone
+-  textCentre(kSmall, W - 28, 6, "R", white, 30);
++  textCentre(kNum, W - 28, 6, "R", white, 30);
+   if (best < 999) {
+     alignas(8) char num[8];
+     snprintf(num, sizeof num, "%d", best);
+@@ -5778,6 +5786,7 @@ void run() {
+       in.wheels = in.side;  // v2.7: the side view always rolls its wheels
+       in.gearLine = (u8)cfgNum("nexthud_gear_line", 0, 3);
+       in.mtvBottom = (u8)cfgNum("nexthud_mtv_gauge", 0, 1);  // v1.3 beta
++      fontSet(cfgNum("nexthud_font", 0, 7));  // nexthud-aa: the chosen font (nexthudfonts.h)
+       g_mtvBottom = in.mtvBottom != 0;
+       in.nearMode = (u8)cfgNum("nexthud_near", 0, 2);  // v1.1 beta  // v2.9: the gear row on 0 off, 1 top, 2 bottom; v3.3: 3 a column left
+       in.theme = (u8)cfgNum("nexthud_theme", 0, 8);  // v3.36: 7 the close-up (the basic theme with the car brought close)
+diff --git a/src/nexthudart.h b/src/nexthudart.h
+index 97fb177..7f4267f 100644
+--- a/src/nexthudart.h
++++ b/src/nexthudart.h
+@@ -34860,7 +34860,8 @@ alignas(8) const Glyph kBigGlyphs[26] = {
+   { 0x6b, 3220, 20, 29, 2, 18, 22 },
+   { 0x6d, 3365, 31, 22, 2, 25, 35 },
+ };
+-alignas(8) const Font kBig = { kBigGlyphs, 26, kBigData, 59 };
++alignas(8) const Font kBig0 = { kBigGlyphs, 26, kBigData, 59 };
++alignas(8) Font kBig = { kBigGlyphs, 26, kBigData, 59 };  // nexthud-aa: the menu's number font (nexthudfonts.h fontSet)
+ alignas(8) const unsigned char kMidData[1238] = {
+   240,7,127,244,67,47,248,193,15,188,128,6,168,170,214,255,191,253,255,75,85,21,244,245,219,63,126,0,0,0,249,47,
+   0,128,255,255,1,224,255,255,7,244,31,244,15,248,7,208,47,252,2,192,63,253,1,128,63,253,0,64,127,254,0,64,
+@@ -34922,7 +34923,8 @@ alignas(8) const Glyph kMidGlyphs[18] = {
+   { 0x50, 1078, 16, 20, 1, 13, 17 },
+   { 0x52, 1158, 16, 20, 1, 13, 17 },
+ };
+-alignas(8) const Font kMid = { kMidGlyphs, 18, kMidData, 42 };
++alignas(8) const Font kMid0 = { kMidGlyphs, 18, kMidData, 42 };
++alignas(8) Font kMid = { kMidGlyphs, 18, kMidData, 42 };  // nexthud-aa: the menu's number font (nexthudfonts.h fontSet)
+ alignas(8) const unsigned char kTinyData[338] = {
+   108,215,36,186,144,27,208,250,193,3,11,11,56,45,224,117,128,215,2,14,15,60,180,121,64,127,0,208,226,155,45,176,
+   192,2,11,44,176,192,2,11,224,27,184,62,44,116,0,116,0,60,0,30,128,7,224,1,188,85,253,191,224,31,184,122,
+@@ -34957,5 +34959,6 @@ alignas(8) const Glyph kTinyGlyphs[19] = {
+   { 0x74, 303, 5, 10, 0, 7, 5 },
+   { 0x79, 316, 8, 11, 0, 9, 8 },
+ };
+-alignas(8) const Font kTiny = { kTinyGlyphs, 19, kTinyData, 22 };
++alignas(8) const Font kTiny0 = { kTinyGlyphs, 19, kTinyData, 22 };
++alignas(8) Font kTiny = { kTinyGlyphs, 19, kTinyData, 22 };  // nexthud-aa: the menu's number font (nexthudfonts.h fontSet)
+ }  // namespace nexthud
+diff --git a/src/texts.py b/src/texts.py
+index 74c23bc..6a583e2 100644
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -177,6 +177,15 @@ TEXTS = {
+     194: '› M TrackView gauge',
+     195: 'Top (info below)',
+     196: 'Bottom (info above)',
++    197: 'Number font',
++    198: '› Number font',
++    199: 'Pretendard (NEXTHUD)',
++    200: 'Goldman',
++    201: 'R One',
++    202: 'Chakra Petch',
++    206: 'Saira',
++    207: 'Michroma',
++    208: 'Michroma bold',
+     205: 'Car data: gear, lamps, rpm (after a restart)',
+     120: 'Several: in turn',
+     121: 'Several: joined, scrolling',
+@@ -388,6 +397,15 @@ KO = {
+     194: '› M TrackView 게이지 위치',
+     195: '위 (정보는 아래)',
+     196: '아래 (정보는 위)',
++    197: '숫자 폰트',
++    198: '› 숫자 폰트',
++    199: 'Pretendard (기본)',
++    200: 'Goldman',
++    201: 'R One',
++    202: 'Chakra Petch',
++    206: 'Saira',
++    207: 'Michroma',
++    208: 'Michroma 굵게',
+     205: '차량 데이터 받기 (재부팅 후 적용)',
+     120: '여러 개: 번갈아 보기',
+     121: '여러 개: 이어서 흐르기',

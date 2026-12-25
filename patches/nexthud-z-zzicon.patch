@@ -1,0 +1,415 @@
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -36,6 +36,8 @@
+ #include "nexthudfonts.h"  // nexthud-aa: the number fonts (HUD theme > Number font)
+ #include "nexthudgeo.h"
+ #include "nexthudcams.h"  // v2.1: the police's speed cameras (tools/nexthud_cams.py)
++#include "nexthudsec.h"  // nexthud-aa: the section checks with their own end and length (tools/sections.py)
++#include "nexthudicons.h"  // nexthud-aa: the icons, characters of the 20 px text (tools/icons.py)
+ 
+ namespace nexthud {
+ using namespace pip;
+@@ -595,6 +597,8 @@
+ const Glyph *glyph(const Font &f, u32 cp) {
+   if (&f == &kSmall && g_fontSet && cp < 0x7f)  // nexthud-aa: the numbers and the English in a line of text: the chosen font
+     return glyph(kTxt, cp);
++  if (&f == &kSmall && cp >= 0xe001 && cp < 0xe020)  // nexthud-aa: an icon
++    return glyph(kIcon, cp);
+   u32 lo = 0, hi = f.n;
+   while (lo < hi) {
+     u32 mid = (lo + hi) >> 1;
+@@ -616,7 +620,10 @@
+ }
+ int drawGlyph(const Font &f, const Glyph *g, int x, int y, Rgb c) {
+   static const u32 kLv[4] = { 0, 5, 11, 16 };
+-  const unsigned char *data = g >= kTxt.g && g < kTxt.g + kTxt.n ? kTxt.data : f.data;  // nexthud-aa: glyph()'s other font
++  bool icon = g >= kIcon.g && g < kIcon.g + kIcon.n;
++  const unsigned char *data = icon ? kIcon.data : g >= kTxt.g && g < kTxt.g + kTxt.n ? kTxt.data : f.data;  // nexthud-aa: glyph()'s other font
++  if (icon && (g->cp == 0xe005 || g->cp == 0xe006))  // the clock, the pin and the ruler: in cyan
++    drawGlyph(kIcon, glyph(kIcon, g->cp + 16), x, y, Rgb{ 52, 148, 163 });
+   for (u32 r = 0; r < g->h; r++)
+     for (u32 q = 0; q < g->w; q++) {
+       u32 i = r * g->w + q;
+@@ -866,6 +873,7 @@
+ alignas(8) bool g_songVisible = true;  // v3.14: false: the song is hidden (shown only 5 s after it changes)
+ alignas(8) u32 g_songUntil = 0, g_songKey = 0;
+ alignas(8) static Rgb g_itCol[10];
++alignas(8) const Rgb kDrive = { 172, 178, 190 };  // nexthud-aa: the time and the distance driven: their icon, then small and dim
+ u32 lineItemsCfg(const State &st, const Info &in, const u8 *cfg, int line, const char *first, const char *last) {
+   alignas(8) static char dt[32], tm[16];
+   u32 n = 0;
+@@ -898,9 +906,9 @@
+         continue;
+       snprintf(d, cap, "%s", in.placeName);
+     } else if (it == kItDrive)
+-      snprintf(d, cap, "주행시간 %u:%02u", in.driveMin / 60, in.driveMin % 60);
++      snprintf(d, cap, "\uE005 %u:%02u", in.driveMin / 60, in.driveMin % 60), c = kDrive;  // nexthud-aa: icons
+     else
+-      snprintf(d, cap, "주행거리 %u.%ukm", in.distM / 1000, in.distM / 100 % 10);
++      snprintf(d, cap, "\uE006 %u.%ukm", in.distM / 1000, in.distM / 100 % 10), c = kDrive;
+     g_itCol[n++] = c;
+   }
+   if (last && last[0] && n < 10)
+@@ -931,21 +939,34 @@
+     return kNeonPink;
+   return c;
+ }
++bool driveItem(const char *t) { return !g_dot && t[0] == (char)0xee && t[1] == (char)0x80 && (t[2] == (char)0x85 || t[2] == (char)0x86); }  // U+E005, E006
++int itemWidth(const char *t) { return driveItem(t) ? textWidth(kSmall, "\uE005 ") + (textWidth(kSmall, t + 4) * 200 >> 8) : textWidth(kSmall, t); }
++int itemText(int x, int y, const char *t, Rgb c) {
++  if (!driveItem(t))
++    return text(kSmall, x, y, t, c);
++  alignas(8) const char ic[4] = { t[0], t[1], t[2], 0 };
++  text(kSmall, x, y, ic, c);
++  int w = textWidth(kSmall, "\uE005 ");
++  return w + textSmall(kSmall, x + w, y + (footOf(kSmall) * 56 >> 8) - 1, t + 4, c, 200, 327);
++}
+ void drawItems(u32 n, int mode, int x, int maxW, int y, int align, u32 key, u32 now) {
+   if (!n)
+     return;
+   if (!mode || n == 1) {
+     u32 slot = now / 4000, i = slot - (u32)hud::udiv((int)slot, (int)n) * n;  // slot mod n (no division by a variable)
+     const char *t = g_itText[i];
+-    int w = textWidth(kSmall, t);
++    int w = itemWidth(t);
+     w = w > maxW ? maxW : w;
+-    textFit(kSmall, align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i]), maxW);
++    if (driveItem(t))
++      itemText(align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i]));
++    else
++      textFit(kSmall, align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i]), maxW);
+     return;
+   }
+   const char *sep = " · ";
+   int sw = textWidth(kSmall, sep), w = 0;
+   for (u32 i = 0; i < n; i++)
+-    w += textWidth(kSmall, g_itText[i]) + (i ? sw : 0);
++    w += itemWidth(g_itText[i]) + (i ? sw : 0);
+   int l = g_clipL, r = g_clipR;
+   g_clipL = x;
+   g_clipR = x + maxW;
+@@ -962,7 +983,7 @@
+     for (u32 i = 0; i < n && px < x + maxW; i++) {
+       if (i)
+         px += text(kSmall, px, y, sep, kGrey);
+-      px += text(kSmall, px, y, g_itText[i], themeCol(g_itCol[i]));
++      px += itemText(px, y, g_itText[i], themeCol(g_itCol[i]));
+     }
+   }
+   g_clipL = l;
+@@ -2048,6 +2069,8 @@
+   u32 tLearn, tSec;
+   int learnLim;
+   int secEnd, secMin;  // v1.1 beta: the section's end camera (-1 none found) and the least distance to it so far (m)
++  int secLen, secLeft;  // nexthud-aa: its length (0 not known) and what is left of it (-1 not known), m
++  u32 secMm, tStep;     // what was driven of it
+ };
+ alignas(8) Own g_own;
+ // v1.1 beta (a user: "the section warning stays when I don't pass both cameras"): a section is paired with its end camera when it
+@@ -2061,24 +2084,52 @@
+   int a = f < 0 ? -f : f, b = sd < 0 ? -sd : sd;
+   return a > b ? a + (b >> 1) : b + (a >> 1);
+ }
+-int sectionEnd(int lat, int lon, int c) {
+-  int best = -1, bd = 30001;
+-  for (u32 i = 0; i < kCamN; i++) {
+-    if (!(kCamFl[i] & 2))
+-      continue;
+-    int dl = kCamLat[i] - lat;
+-    if (dl < -27000 || dl > 27000)  // ~30 km of latitude
+-      continue;
+-    int dn = kCamLon[i] - lon;
+-    if (dn < -36000 || dn > 36000)
++// nexthud-aa: the start camera's own section (nexthudsec.h; until 0.4.0 the nearest end camera ahead: often the other carriageway's,
++// beside the start, and the section ended 1 km later). false: its end lies behind, so this is the other carriageway's start
++bool sectionStart(Own &o, int lat, int lon, int c, int cam) {
++  bool any = false;
++  for (u32 i = 0; i < kSecN; i++) {
++    if (kSec[i].cam != cam)
+       continue;
+-    int f, d = roughDist(lat, lon, c, (int)i, &f);
+-    if (f > -200 && d < bd) {
+-      bd = d;
+-      best = (int)i;
+-    }
++    any = true;
++    o.secEnd = kSec[i].end;
++    o.secLen = kSec[i].len;
++    int f = 0, d = o.secEnd >= 0 ? roughDist(lat, lon, c, o.secEnd, &f) : 0;
++    if (f >= -(d >> 1))
++      return true;
+   }
+-  return best;
++  o.secEnd = -1;
++  o.secLen = 0;
++  return !any;
++}
++// what was driven of the section, what is left; at its end, or on another road, it is over
++void sectionStep(Own &o, const State &st, u32 now) {
++  extern int g_carSpeed;
++  u32 dt = now - o.tStep;
++  o.tStep = now;
++  int v = g_carSpeed >= 0 ? g_carSpeed : st.speed > 0 ? st.speed / 10 : 0;  // km/h; 278 mm a second for each
++  if (dt < 2000)
++    o.secMm += (u32)v * dt * 278 / 1000;
++  int left = o.secLen - (int)(o.secMm / 1000);
++  if (o.secLen && left < -1000)
++    o.section = false;
++  if (o.secEnd < 0)
++    o.secLeft = left > 0 ? left : -1;
++  if (o.secEnd < 0 || st.course < 0)
++    return;
++  int f, sd;
++  aheadOf(st.lat, st.lon, st.course, kCamLat[o.secEnd], kCamLon[o.secEnd], f, sd);
++  sd = sd < 0 ? -sd : sd;
++  int least = f > sd ? f : -f > sd ? -f : sd;  // never more than the way there
++  if (!o.secLen) {  // v1.1 beta's rule: 1 km farther from the end than it has been
++    o.secMin = least < o.secMin ? least : o.secMin;
++    o.section = o.section && least <= o.secMin + 1000;
++  } else if (least > (left > 0 ? left : 0) + 1500 || (f < 0 && f > -500 && sd < 300 && left < o.secLen >> 2))  // off that road; past the end
++    o.section = false;
++  else
++    o.secLeft = left > least ? left : least;
++  if (!o.section)
++    logLine("nexthud: section check ended: past its end camera, or another road");
+ }
+ void ownUpdate(const State &st, const Info &in, u32 now) {
+   Own &o = g_own;
+@@ -2109,28 +2160,28 @@
+     }
+     int d = 0, c = camAhead(st.lat, st.lon, st.course, d, tTurn && now - tTurn < 1100 ? o.cam : -2);
+     if (o.cam >= 0 && c != o.cam) {  // the camera we had is behind now: a section starts or ends there
++      if (o.section && (o.cam == o.secEnd || (o.secEnd < 0 && (kCamFl[o.cam] & 2) && o.secMm > (o.secLen ? (u32)o.secLen * 500 : 1000000u))))
++        o.section = false;  // nexthud-aa: its own end only (one not known: any, but the other carriageway's beside the start)
+       if (kCamFl[o.cam] & 1) {
+-        o.section = true;
+-        o.secLim = kCamLim[o.cam];
+-        o.tSec = now;
+-        o.secEnd = sectionEnd(st.lat, st.lon, st.course);
+-        o.secMin = 1 << 30;
+-      } else if (kCamFl[o.cam] & 2)
+-        o.section = false;
++        Own k = o;
++        if (sectionStart(k, st.lat, st.lon, st.course, o.cam) && !(o.section && o.secEnd >= 0 && k.secEnd < 0)) {  // not over a better known one
++          o = k;
++          o.section = true;
++          o.secLim = kCamLim[o.cam];
++          o.tSec = o.tStep = now;
++          o.secMm = 0;
++          o.secLeft = -1;
++          o.secMin = 1 << 30;
++        }
++      }
+     }
+     o.cam = c;
+     o.dist = d;
+-    if (o.section && o.secEnd >= 0) {
+-      int de = roughDist(st.lat, st.lon, st.course, o.secEnd);
+-      o.secMin = de < o.secMin ? de : o.secMin;
+-      if (de > o.secMin + 1000) {
+-        o.section = false;
+-        logLine("nexthud: section check ended: 1 km farther from its end camera (another road)");
+-      }
+-    }
+   } else if (!fix)
+     o.cam = -1;
+-  if (o.section && now - o.tSec > (o.secEnd >= 0 ? 2400000u : 900000u))
++  if (o.section)
++    sectionStep(o, st, now);
++  if (o.section && now - o.tSec > (o.secLen ? 7200000u : o.secEnd >= 0 ? 2400000u : 900000u))  // nexthud-aa: 2 hours by the length (a jam)
+     o.section = false;
+   bool learned = o.learnLim && now - o.tLearn < 25000;
+   if (!learned)
+@@ -2156,26 +2207,34 @@
+     }
+   return 0;
+ }
+-// v1.1 beta (a user: the warning was cut off on the right beside a long turn distance): every warning in one form, the limit first:
+-// "80km/h 구간" (a section check), "80km/h · 250m" (a camera ahead), "30km/h 보호구역" (a school zone), "80km/h 단속" (else); the
+-// car's own text the same way when its limit can be read from it. shortT: the narrow form ("80km/h 단속", "30km/h 보호")
++// nexthud-aa: every warning in one form: a camera's icon and the distance, as the car's own HUD has the
++// limit sign: "[camera] 250m", "[camera 구간] 끝까지 8.4km" (in a section check, to its end), "[camera 보호] 250m"; the limit only when no
++// distance is known. shortT: the narrow form
+ bool hasWord(const char *s, const char *w) {
+   for (; *s; s++)
+     if (startsWith(s, w))
+       return true;
+   return false;
+ }
+-void warnForms(int lim, int kind, int dist) {  // kind 0 a camera, 1 a section, 2 a school zone, 3 neither (no distance)
+-  if (kind == 1)
+-    snprintf(g_w.text, sizeof g_w.text, "%dkm/h 구간", lim);
+-  else if (kind == 2)
+-    snprintf(g_w.text, sizeof g_w.text, "%dkm/h 보호구역", lim);
+-  else if (kind == 0 && dist > 0)
+-    snprintf(g_w.text, sizeof g_w.text, "%dkm/h · %dm", lim, dist);
++void warnForms(int lim, int kind, int dist, bool end = false) {  // kind 0 a camera, 1 a section, 2 a protected zone; dist -1 not known
++  const char *ic = kind == 1 ? "\uE002" : kind == 2 ? "\uE003" : "\uE001";
++  alignas(8) char d[24];
++  if (dist >= 10000)
++    snprintf(d, sizeof d, "%dkm", dist / 1000);
++  else if (dist >= 1000)
++    snprintf(d, sizeof d, "%d.%dkm", dist / 1000, dist / 100 % 10);
++  else if (dist > 0)
++    snprintf(d, sizeof d, "%dm", end ? dist / 10 * 10 : dist);
++  else if (kind == 1)
++    d[0] = 0;
++  else if (lim > 0)
++    snprintf(d, sizeof d, "%dkm/h", lim);
+   else
+-    snprintf(g_w.text, sizeof g_w.text, "%dkm/h 단속", lim);
+-  snprintf(g_w.shortT, sizeof g_w.shortT, kind == 2 ? "%dkm/h 보호" : "%dkm/h 단속", lim);
++    snprintf(d, sizeof d, "과속주의");
++  snprintf(g_w.text, sizeof g_w.text, "%s %s%s", ic, end && dist > 0 ? "끝까지 " : "", d);
++  snprintf(g_w.shortT, sizeof g_w.shortT, "%s %s%s", ic, end && dist > 0 ? "끝 " : "", d);
+ }
++alignas(8) int g_warnDist = -1;  // the car's warning distance while it is fresh (warnDistStep)
+ void warnPick(const State &st, const Info &in) {
+   g_w.on = g_w.red = g_w.over = false;
+   g_w.lim = 0;
+@@ -2188,18 +2247,23 @@
+     g_w.on = true;
+     g_w.lim = warnLimOf(st.warnS);
+     g_w.red = g_w.lim > 0 && st.speed >= 0 && st.speed > g_w.lim * 10;
+-    if (g_w.lim > 0) {
+-      bool zone = hasWord(st.warnS, "보호") || hasWord(st.warnS, "어린이") || hasWord(st.warnS, "스쿨");
+-      int kind = zone ? 2 : hasWord(st.warnS, "구간") ? 1 : 3;
+-      warnForms(g_w.lim, kind, 0);
+-    } else {
++    bool zone = hasWord(st.warnS, "보호") || hasWord(st.warnS, "어린이") || hasWord(st.warnS, "스쿨");
++    if (g_w.lim > 0)  // the car's "구간" is a place with that limit, not a section check
++      warnForms(g_w.lim, zone ? 2 : 0, g_warnDist);
++    else {
+       // v1.5 (the 2026-12-22 16:42 drive: "과속주의" at 62 km/h before a 30 km/h zone, "30 km/h구간" within a second of falling under 30):
+       // the BMW navigation writes "과속주의" in the limit's place while the car is over it: red (v1.4 beta had it "limit not known")
+       g_w.over = hasWord(st.warnS, "과속");
+       g_w.red = g_w.over;
+-      snprintf(g_w.text, sizeof g_w.text, "%s", g_w.over ? "과속주의" : st.warnS);
+-      snprintf(g_w.shortT, sizeof g_w.shortT, "%s", g_w.over ? "과속주의" : st.warnS);
++      if (g_w.over)
++        warnForms(0, 0, g_warnDist);
++      else {
++        snprintf(g_w.text, sizeof g_w.text, g_warnDist > 0 ? "%s %dm" : "%s", st.warnS, g_warnDist);
++        snprintf(g_w.shortT, sizeof g_w.shortT, "%s", st.warnS);
++      }
+     }
++    if (in.speedSrc && g_own.section)  // nexthud-aa: in a section check it stays one, to its end
++      warnForms(g_w.lim, 1, g_warnDist > 0 ? g_warnDist : g_own.secLeft, g_warnDist <= 0);
+     return;
+   }
+   if (in.speedSrc == 0 || !g_own.on)
+@@ -2208,16 +2272,16 @@
+   g_w.lim = g_own.lim;
+   g_w.red = st.speed >= 0 && st.speed > g_own.lim * 10;  // km/h x10 over the limit
+   bool zone = g_own.cam >= 0 && (kCamFl[g_own.cam] & 4);
+-  if (g_own.cam >= 0 && !(g_own.learnLim))
+-    warnForms(g_own.lim, zone ? 2 : 0, g_own.dist);
+-  else if (g_own.section && !g_own.learnLim)
+-    warnForms(g_own.lim, 1, 0);
++  bool end = g_own.section && (g_own.cam < 0 || g_own.cam == g_own.secEnd);
++  if (g_own.learnLim)
++    warnForms(g_own.lim, 0, -1);
++  else if (g_own.section || (kCamFl[g_own.cam] & 1))
++    warnForms(g_own.lim, 1, g_own.cam >= 0 ? g_own.dist : g_own.secLeft, end);
+   else
+-    warnForms(g_own.lim, 3, 0);
++    warnForms(g_own.lim, zone ? 2 : 0, g_own.dist);
+ }
+ // v1.5: the car's warning distance as long as it is fresh: the BMW navigation tells it every 50 m; after 130 m without news it is not
+ // shown (a zone's warning stays on for minutes past its start). -1 none
+-alignas(8) int g_warnDist = -1;
+ void warnDistStep(const State &st, u32 now) {
+   extern int g_carSpeed;
+   alignas(8) static int last = -1;
+@@ -2239,42 +2303,24 @@
+ // v1.5 (the driver: "no speed warning on the HUD"; of the pictures he saw): without a route the warning in the date's line while it
+ // lasts: "과속주의 450m", "30km/h 구간 100m", red over the limit, else amber; the first form that fits. false: no warning
+ bool warnOn() { return g_w.on; }
++const char *warnText(int cw);
+ bool warnLine(int x, int w, int y) {
+   if (!g_w.on || !g_w.text[0])
+     return false;
+-  alignas(8) char f[4][96];
+-  int n = 0, d = g_warnDist;
+-  if (d > 0) {
+-    snprintf(f[n++], sizeof f[0], "%s %dm", g_w.text, d);
+-    if (g_w.lim > 0)
+-      snprintf(f[n++], sizeof f[0], "%dkm/h %dm", g_w.lim, d);
+-  }
+-  snprintf(f[n++], sizeof f[0], "%s", g_w.text);
+-  snprintf(f[n++], sizeof f[0], "%s", g_w.shortT);
+-  int k = 0;
+-  while (k + 1 < n && textWidth(kSmall, f[k]) > w)
+-    k++;
+-  textCentre(kSmall, x + w / 2, y, f[k], g_w.red ? kRed : kAmber, w);
++  textCentre(kSmall, x + w / 2, y, warnText(w), g_w.red ? kRed : kAmber, w);
+   return true;
+ }
+ // the warning's text for a line cw px wide: the long form when it fits, else the short one
+-const char *noUnit(const char *s) {  // nexthud-aa: "30km/h 보호구역" -> "30 보호구역"
+-  alignas(8) static char t[96];
+-  u32 k = 0;
+-  while (*s && k + 1 < sizeof t)
+-    if (startsWith(s, "km/h"))
+-      s += 4;
+-    else
+-      t[k++] = *s++;
+-  t[k] = 0;
+-  return t;
+-}
+ const char *warnText(int cw) {
+-  if (g_gauge && textWidth(kSmall, g_w.text) > cw) {
+-    const char *t = noUnit(g_w.text);
+-    return textWidth(kSmall, t) > cw && g_w.shortT[0] ? noUnit(g_w.shortT) : t;
+-  }
+-  return g_w.shortT[0] && textWidth(kSmall, g_w.text) > cw ? g_w.shortT : g_w.text;
++  if (!g_w.shortT[0] || textWidth(kSmall, g_w.text) <= cw)
++    return g_w.text;
++  alignas(8) static char t[24];  // nexthud-aa: narrower still: "[camera 구간] 8.4km"
++  if (textWidth(kSmall, g_w.shortT) <= cw || !hasWord(g_w.shortT, "끝 "))
++    return g_w.shortT;
++  snprintf(t, sizeof t, " %s", g_w.shortT + 8);  // past the icon (3 bytes), a space and "끝 "
++  if (textWidth(kSmall, t) > cw)
++    t[3] = 0;  // the icon alone
++  return t;
+ }
+ 
+ // ---- the road as seen from the seat ------------------------------------------------------------------------------------------------
+@@ -3231,6 +3277,7 @@
+   bool uturn = false;
+   return turnOf(st, turn, uturn) || st.type == 4 || st.type == 18 || st.type == 26;
+ }
++inline bool isExit(const State &st) { return (st.type == 22 || st.type == 23) && st.angle > 0; }  // nexthud-aa: off the motorway, on the right
+ // nexthud-aa: a guidance's direction as a small flat arrow, h px high, its foot at row y1 and its right end at xr
+ void dirArrow(int xr, int y1, int h, const State &st, Rgb c) {
+   int turn = 0;
+@@ -4442,12 +4489,18 @@
+   // nexthud-aa: this guidance's direction left of its distance (one line, close: no room, the large picture shows it)
+   bool two = g_nextMode == 0, dirOn = hasDir(st) && !nearEnd && (two || (g_nextMode == 1 && farNext));
+   bool nextOn = g_nextMode != 2 && !nearEnd && st.nextType && st.nextS[0];
+-  const int kDR = kRL + 16, kDL = dirOn ? kRL + 22 : kRL;
++  int room = kRR - kRL - 59 - (textWidth(kBig, num) * kBk >> 8) - textWidth(kSmall, unitName(unitsShown));
++  bool exitOn = dirOn && isExit(st);
++  if (exitOn && g_w.on && g_w.text[0])  // no room for the warning with its distance beside it: the arrow
++    exitOn = textWidth(kSmall, warnText(room)) <= room && (hasWord(warnText(room), "m") || !hasWord(warnText(room + 24), "m"));
++  const int kDR = kRL + 16, kDL = exitOn ? kRL + 46 : dirOn ? kRL + 22 : kRL;
+   g_dR = kDR, g_dL = kRL + 22;
+   const Glyph *g8 = glyph(kBig, '8');
+   int yN = -6 + (g8 ? g8->y * (256 - kBk) >> 8 : 0);  // their top stays where it was
+   int foot = farNext ? 4 + footOf(kSmall) : yN + ((footOf(kBig) * kBk + 128) >> 8);
+-  if (dirOn)
++  if (exitOn)
++    text(kSmall, kRL, foot - 26, "\uE004", kWhite);  // its middle on the figures'
++  else if (dirOn)
+     dirArrow(kDR, foot, 21, st, roadAcc(accent()));
+   if (farNext) {
+     alignas(8) char nx[48];
+@@ -6648,7 +6701,7 @@
+       u32 tt = now % 600u;
+       int lim = g_w.lim > 0 ? g_w.lim : 0;
+       if (!lim) {  // the number in the car's text ("60 km/h구간")
+-        const char *q = g_w.text;
++        const char *q = st.warnS;  // nexthud-aa: not g_w.text: the distance is in it
+         while (*q && (*q < '0' || *q > '9'))
+           q++;
+         while (*q >= '0' && *q <= '9')

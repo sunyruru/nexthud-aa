@@ -1,0 +1,75 @@
+diff --git a/src/nexthud.h b/src/nexthud.h
+index 5a074cd..6f9d5d3 100644
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -2308,6 +2308,7 @@ P8 gp(int u, int ziso) {
+ // ones. So the path is one smooth shape: no seams where its pieces meet, no bands where it fades.
+ alignas(8) static u8 g_layer[kHudW * kHudH];
+ alignas(8) static bool g_layerOn = false;
++alignas(8) static bool g_layerSum = false;  // nexthud-aa: covers add up (shapeBox): pieces that meet leave no seam
+ void blend256(int x, int y, Rgb c, u32 a) {
+   if (x < 7 || y < 0 || x > 269 || y > 148 || !a || x < g_clipL || x >= g_clipR)  // v3.23: the HUD's sight only
+     return;
+@@ -2396,6 +2397,8 @@ void fillConvexA(const P8 *p, u32 k, Rgb c, u32 alpha16) {
+       was = true;
+       u32 v = cover * alpha16 >> 4;
+       if (g_layerOn) {  // v3.4: into the layer, the most cover wins (overlapping pieces never add up into stripes)
++        if (g_layerSum)
++          v = v + g_layer[py * W + px] > 16 ? 16 : v + g_layer[py * W + px];
+         if (v > g_layer[py * W + px])
+           g_layer[py * W + px] = (u8)v;
+       } else
+@@ -2859,30 +2862,33 @@ void shapePicture(const State &st) {
+ void shapeBox(const State &st, int bx, int by, int bw, Rgb col) {
+   alignas(8) static hud::Shape s;
+   s = hud::shapeOf((u32)st.type, st.angle, (u32)st.side);
+-  for (u32 i = 0; i < s.n; i++) {
+-    P8 q[hud::kPiecePts];
+-    u32 k = s.k[i] < hud::kPiecePts ? s.k[i] : hud::kPiecePts;
+-    for (u32 j = 0; j < k; j++) {
+-      q[j].x = bx * 8 + s.p[i][j].x * bw * 8 / 240;
+-      q[j].y = by * 8 + s.p[i][j].y * bw * 8 / 240;
++  // nexthud-aa: the other roads and the way each one whole shape: no seams between their pieces (each had its own rim), and the other
++  // roads only where the way is not (they showed through it)
++  alignas(8) static u8 way[kHudW * kHudH];
++  g_layerSum = true;
++  for (int pass = 0; pass < 2; pass++) {
++    layerBegin();
++    for (u32 i = 0; i < s.n; i++) {
++      if ((s.t[i] == 1) != (pass == 1))
++        continue;
++      P8 q[hud::kPiecePts];
++      u32 k = s.k[i] < hud::kPiecePts ? s.k[i] : hud::kPiecePts;
++      for (u32 j = 0; j < k; j++) {
++        q[j].x = bx * 8 + s.p[i][j].x * bw * 8 / 240;
++        q[j].y = by * 8 + s.p[i][j].y * bw * 8 / 240;
++      }
++      fillConvexA(q, k, col, 16);
+     }
+-    if (s.t[i] == 1)
+-      fillConvexA(q, k, kGrey, 16);  // the other roads, under
++    if (pass == 0)
++      memcpy(way, g_layer, sizeof way);
+   }
++  g_layerSum = false;
++  for (u32 i = 0; i < sizeof way; i++)
++    g_layer[i] = (u8)(g_layer[i] > 16 - way[i] ? 16 - way[i] : g_layer[i]);
++  layerEnd(kGrey, 256, 256);
+   // v3.54 (the driver: "anything that jars": the U-turn a flat sticker beside the carpets): the way as glass, a translucent body with a
+   // bright rim, as the carpet
+-  layerBegin();
+-  for (u32 i = 0; i < s.n; i++) {
+-    if (s.t[i] == 1)
+-      continue;
+-    P8 q[hud::kPiecePts];
+-    u32 k = s.k[i] < hud::kPiecePts ? s.k[i] : hud::kPiecePts;
+-    for (u32 j = 0; j < k; j++) {
+-      q[j].x = bx * 8 + s.p[i][j].x * bw * 8 / 240;
+-      q[j].y = by * 8 + s.p[i][j].y * bw * 8 / 240;
+-    }
+-    fillConvexA(q, k, col, 16);
+-  }
++  memcpy(g_layer, way, sizeof way);
+   layerGlass(col);
+ }
+ 

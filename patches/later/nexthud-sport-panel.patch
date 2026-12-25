@@ -1,0 +1,65 @@
+diff -ruN a/src/nexthud.h b/src/nexthud.h
+--- a/src/nexthud.h	2026-12-21 16:55:27.000000000 +0900
++++ b/src/nexthud.h	2026-12-22 04:12:12.059455846 +0900
+@@ -5138,21 +5138,30 @@
+               { cx * 8 + (c2 * ro * 8 >> 10), cy * 8 + (s2 * ro * 8 >> 10) }, { cx * 8 + (c2 * ri * 8 >> 10), cy * 8 + (s2 * ri * 8 >> 10) } };
+   fillQuadW(q, c, a16);
+ }
++// nexthud-aa (the driver: "the panel looks cluttered: the gear white, a softer green, the torque warm, like a designer's"): the sport
++// panel's palette. g_gaugeStyle (nexthud_gauge_style, read every 2 s; a choice to try, not in the menu yet): 0 white rings on a grey
++// track, the shift zone (6000 up) in the sport accent; 1 the rpm ring a phosphor green with amber and the accent towards the top,
++// the torque ring warm amber. The gear and the figures white in both; the shift light the accent.
++alignas(8) int g_gaugeStyle = 0;
++alignas(8) const Rgb kGaugeWhite = { 236, 240, 246 }, kGaugeAccent = { 255, 79, 160 }, kPhosphor = { 166, 255, 140 };
++alignas(8) const Rgb kWarmA = { 255, 176, 96 }, kWarmB = { 255, 214, 120 };
+ void ringGauge(int cx, int cy, int r, int fill16, int peakSeg, bool rpmColours, bool flash, const ModeLook &ml) {
+   // fill16: the lit share in 1/16 segments of 30; rpmColours: green / amber / red by the segment, else the mode's colours
+-  alignas(8) const Rgb grey = { 70, 76, 86 }, amber = { 255, 190, 40 }, red = { 255, 50, 50 }, green = { 70, 225, 130 };
++  alignas(8) const Rgb grey = { 70, 76, 86 }, amber = { 255, 190, 40 };
++  (void)ml;
+   const int N = 30;
+   for (int i = 0; i < N; i++) {
+     int a = 135 + i * 9, b = a + 7;  // 9 degrees a segment, a 2-degree gap
+     int f = fill16 - i * 16;
+     u32 a16 = f <= 0 ? 0u : f >= 16 ? 16u : (u32)f;
+     Rgb c;
+-    if (rpmColours)
+-      c = i >= 26 ? red : i >= 21 ? amber : green;  // 6000 / 4800 of 7000
+-    else {
++    if (rpmColours)  // nexthud-aa: 6000 / 4800 of 7000
++      c = i >= 26 ? kGaugeAccent : g_gaugeStyle ? (i >= 21 ? amber : kPhosphor) : kGaugeWhite;
++    else if (g_gaugeStyle) {  // the torque: warm, light orange to amber-yellow
+       u32 k = (u32)i * 256 / N;
+-      c = { (u8)((ml.b.r * (256 - k) + ml.a.r * k) >> 8), (u8)((ml.b.g * (256 - k) + ml.a.g * k) >> 8), (u8)((ml.b.b * (256 - k) + ml.a.b * k) >> 8) };
+-    }
++      c = { (u8)((kWarmA.r * (256 - k) + kWarmB.r * k) >> 8), (u8)((kWarmA.g * (256 - k) + kWarmB.g * k) >> 8), (u8)((kWarmA.b * (256 - k) + kWarmB.b * k) >> 8) };
++    } else
++      c = kGaugeWhite;
+     if (flash && a16)
+       c = kWhite;
+     bool pk = i == peakSeg && a16 == 0;
+@@ -5169,7 +5178,10 @@
+   extern bool g_torqueOk;
+   ModeLook ml = modeLook();
+   g_fastUntil = now + 400;
+-  alignas(8) const Rgb grey = { 140, 146, 156 }, red = { 255, 60, 60 };
++  alignas(8) const Rgb grey = { 140, 146, 156 }, red = kGaugeAccent;  // nexthud-aa: the shift light the accent
++  alignas(8) static u32 tStyle = 0;
++  if (!tStyle || now - tStyle >= 2000)
++    tStyle = now ? now : 1, g_gaugeStyle = (int)cfgNum("nexthud_gauge_style", 0, 1);
+   // the rpm eased: a third of the way each 80 ms frame (multiply-shift), the peak held 1 s
+   int target = g_rpm > 0 ? (g_rpm > 9999 ? 9999 : g_rpm) : 0;
+   g_rpmShown += (target - g_rpmShown) * 96 >> 8;
+@@ -5217,9 +5229,10 @@
+       int d = x - W / 2;
+       d = d < 0 ? -d : d;
+       bool on = d <= lit;
+-      blend(x, 145, on ? (shift ? red : ml.b) : grey, on ? 14u : 3u);
++      Rgb lc = shift ? red : g_gaugeStyle ? kPhosphor : kGaugeWhite;  // nexthud-aa (was the mode's colour)
++      blend(x, 145, on ? lc : grey, on ? 14u : 3u);
+       if (on)
+-        blend(x, 144, shift ? red : ml.b, 4), blend(x, 146, shift ? red : ml.b, 4);
++        blend(x, 144, lc, 4), blend(x, 146, lc, 4);
+     }
+   }
+ }

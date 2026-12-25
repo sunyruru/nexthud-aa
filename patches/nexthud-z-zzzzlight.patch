@@ -1,0 +1,73 @@
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -1794,6 +1794,7 @@
+   return g_gauge == 2 && st.song[0] && t && g_now - t < 5000;
+ }
+ #include "nexthuddot.h"  // nexthud-aa: the dot theme
++#include "nexthudlight.h"  // nexthud-aa: the basic theme's front car in light
+ void screenIdle(const State &st, const Info &in, u32 now) {
+   g_closeUp = 0;
+   // v1.3 beta: beside the gear column (x 18 .. 42 with its plate) the front car moves right: 12 px (its mirror clear of the column),
+@@ -1821,6 +1822,9 @@
+     // tail lights with the headlights, the brake lights with the brake
+     drawRear(g_turnNow && g_blinkLit ? g_turnNow : 0);
+     g_carSignal = true;
++  } else if (flOn()) {  // nexthud-aa
++    flCar(g_turnNow && g_blinkLit ? g_turnNow : 0, st.speed, now);
++    g_carSignal = true;
+   } else {
+     // v3.2: the turn signal on the car itself (the driver's drawings: left, right, hazard), lit / not every 350 ms; with the headlights
+     // on, the lit car with the amber over it
+@@ -4512,6 +4516,7 @@
+ #include "nexthudroad.h"  // nexthud-aa: the basic theme's road in another colour
+ #include "nexthudcard.h"  // nexthud-aa: the cards' guidance
+ void screenRoute(const State &st, const Info &in, u32 now) {
++  g_flSlept = true;  // nexthud-aa: after it the front car wakes
+   if (g_routeArrow == 2) {  // v3.37: by the route style (the theme's by default)
+     screenCard(st, in, now);  // nexthud-aa: was screenCards
+     return;
+@@ -4839,6 +4844,8 @@
+   const Pic &pc = *kRearPic[0][0];  // v3.62: unlit; its lamps over it as clean shapes (rearLamps)
+   int x = (W - (int)pc.w) / 2 + g_carDx;
+   picture(pc, x, kCarY);
++  if (flOn())  // nexthud-aa
++    flBody();
+   if (!neonOwn())  // nexthud-aa: neonCar's own
+     rearLamps(sig, x, kCarY);
+ }
+@@ -5517,6 +5524,8 @@
+       rearTurnCar(i - 1 < kRTFrames ? i - 1 : kRTFrames - 1, kIntroPathX[f], phase, 16);  // v3.5: the rear greeting
+     else
+       introCar(i, kIntroPathX[f], phase, 16);
++    if (flOn() && !rear)  // nexthud-aa
++      flDrive(f);
+     ok = cyPost(seq);
+     alive(nowMs());
+     sleepMs(40);
+@@ -5541,7 +5550,16 @@
+   alignas(8) static const u8 kFlash[8] = { 0, 1, 1, 0, 0, 1, 1, 0 };  // the headlights twice
+   // v3.55 (the driver: "the headlights' effect, classier"): the front car's flash eased (flashEnv) with the LED light round its lamps
+   // (headFlash), 40 frames of 40 ms; the rear's tail lights twice as before
+-  for (int f = 0; f < 40 && ok && !rear && !g_closeOn; f++) {
++  for (int f = 0; f * 40 < kFlIntro && ok && !rear && flOn(); f++) {  // nexthud-aa: it wakes, in place of the flash; the rest in screenIdle
++    clear();
++    flWaking(f * 40);
++    ok = cyPost(seq);
++    alive(nowMs());
++    sleepMs(40);
++    shown++;
++    g_flSlept = false, g_flT = nowMs() - (u32)(f + 1) * 40;
++  }
++  for (int f = 0; f < 40 && ok && !rear && !g_closeOn && !flOn(); f++) {
+     u32 fe = flashEnv((u32)f * 40);
+     clear();
+     if (neon)
+@@ -5646,6 +5664,8 @@
+         rotFrame(n, h ? 11 : 6);
+       } else
+         rotFrame(n);
++      if (flOn())  // nexthud-aa
++        flBody();
+       if (!cyPost(seq))
+         return;
+       alive(nowMs());

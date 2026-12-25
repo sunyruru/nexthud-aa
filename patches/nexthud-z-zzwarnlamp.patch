@@ -1,0 +1,11 @@
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -6731,7 +6731,7 @@
+       }
+       if (!lim && g_own.on)
+         lim = g_own.lim;
+-      g_lampWarn = g_w.on && (g_w.over || (lim > 0 && st.speed >= 0));  // v1.5: "과속주의" is over the limit: red
++      g_lampWarn = g_w.on && (g_w.over || (lim > 0 && st.speed > lim * 10));  // v1.5: "과속주의" is over the limit: red; nexthud-aa: no green under it (no car has such lamps)
+       g_lampRed = g_lampWarn && tt < 350 ? 256u : 0u;
+       g_lampGreen = g_lampWarn && !g_w.over && st.speed <= lim * 10;
+       if (g_w.on)

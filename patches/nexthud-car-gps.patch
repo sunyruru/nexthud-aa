@@ -1,0 +1,57 @@
+diff --git a/src/cpm.cpp b/src/cpm.cpp
+index 55aef94..aca2aa5 100644
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2700,7 +2700,7 @@ void *coreThread(void *) {
+ // are looked up at run time (dlsym): a firmware without them only logs it, and the plugin still loads (a missing symbol would make
+ // the HMI refuse the whole plugin). The values go to /dev/shmem/nexthud.car, which NEXTHUD (in mm-ipod) reads. File
+ // nexthud_no_cds in the settings folder turns it off.
+-alignas(8) const char *const kCdsProps[17] = { "controls.turnSignal", "controls.headlights", "controls.lights", "driving.gear",
++alignas(8) const char *const kCdsProps[18] = { "controls.turnSignal", "controls.headlights", "controls.lights", "driving.gear",
+                                             "driving.brakeContact", "driving.mode",
+                                             // v3.18: the parking sensors (the reverse view): each side's six zones, and their status
+                                             "sensors.PDCRangeFront", "sensors.PDCRangeRear", "sensors.PDCStatus",
+@@ -2715,8 +2715,11 @@ alignas(8) const char *const kCdsProps[17] = { "controls.turnSignal", "controls.
+                                             "driving.drivingStyle",
+                                             // v1.5: the 20 candidates of v3.50 / v3.66 (logged only: the lever, the pedal, the steering wheel ...)
+                                             // are gone: about half of all the values that came, none of them on the HUD
+-                                            "driving.speedActual" };  // v3.82: the car's own speed, km/h
+-enum { kCdsTurn, kCdsHead, kCdsLights, kCdsGear, kCdsBrake, kCdsMode, kCdsPdcF, kCdsPdcR, kCdsPdcS, kCdsRpm, kCdsTorque, kCdsMode35, kCdsPdcF2, kCdsPdcR2, kCdsShift, kCdsStyle, kCdsSpeed, kCdsN, kCdsCand0 = kCdsN, kCdsFast0 = kCdsN };  // v1.5: no candidates
++                                            "driving.speedActual",
++                                            // nexthud-aa: the car's GPS position (latitude, longitude): with Android Auto no GPS
++                                            // sentences go to an iPhone (rghook.c nmea_scan), so the adapter takes them from here
++                                            "navigation.GPSPosition" };  // v3.82: the car's own speed, km/h
++enum { kCdsTurn, kCdsHead, kCdsLights, kCdsGear, kCdsBrake, kCdsMode, kCdsPdcF, kCdsPdcR, kCdsPdcS, kCdsRpm, kCdsTorque, kCdsMode35, kCdsPdcF2, kCdsPdcR2, kCdsShift, kCdsStyle, kCdsSpeed, kCdsGps, kCdsN, kCdsCand0 = kCdsN, kCdsFast0 = kCdsN };  // v1.5: no candidates
+ // v3.50: the gear lever test (menu Update and tools): its start (CLOCK_MONOTONIC ms, 0 none), in the car file for NEXTHUD's steps;
+ // 5 s to get ready, seven steps of 15 s, 5 s "done" (nexthud.h kGtTotal; v3.72: S and M only)
+ const u32 kGtTotal = 115000;
+@@ -2863,7 +2866,7 @@ void cdsWrite() {
+                    "pdcf %s %u\npdcr %s %u\npdcs %d %u\n"
+                    // v3.20: the raw values as they came (the first drive's car log was empty; v3.19's front / rear and mode never came)
+                    "rawf %.70s\nrawr %.70s\nraws %.50s\nrawm %.50s\nrawf2 %.90s\nrawr2 %.90s\nrawsh %.50s\nrawds %.50s\n"  // v3.37: the second pair; v3.38: the shift indicator
+-                   "rpm %d %u\ntorque %d %u\nrawe %.60s | %.60s\nrawm35 %.60s\ncspeed %d %u\nend\n",  // v3.21; v3.82: the car's speed
++                   "rpm %d %u\ntorque %d %u\nrawe %.60s | %.60s\nrawm35 %.60s\ncspeed %d %u\ncgps %.120s\nend\n",  // v3.21; v3.82: the car's speed
+                    g_gtStart, turnOut(hud::nowMs()), g_cdsCount[kCdsTurn] + (g_hazLatch ? 1000000u : 0u), cdsNum(g_cdsVal[kCdsHead], "headlights"),
+                    g_cdsCount[kCdsHead], cdsNum(g_cdsVal[kCdsLights], "brights"), cdsNum(g_cdsVal[kCdsLights], "parking"),
+                    cdsNum(g_cdsVal[kCdsGear], "gear"), g_cdsCount[kCdsGear], cdsAny(g_cdsVal[kCdsBrake]), g_cdsCount[kCdsBrake],
+@@ -2877,7 +2880,8 @@ void cdsWrite() {
+                    cdsAny(g_cdsVal[kCdsRpm]), g_cdsCount[kCdsRpm],
+                    cdsAny(g_cdsVal[kCdsTorque]), g_cdsCount[kCdsTorque], g_cdsVal[kCdsRpm][0] ? g_cdsVal[kCdsRpm] : "-",
+                    g_cdsVal[kCdsTorque][0] ? g_cdsVal[kCdsTorque] : "-", g_cdsVal[kCdsMode35][0] ? g_cdsVal[kCdsMode35] : "-",
+-                   cdsNum(g_cdsVal[kCdsSpeed], "speedActual"), g_cdsCount[kCdsSpeed]);
++                   cdsNum(g_cdsVal[kCdsSpeed], "speedActual"), g_cdsCount[kCdsSpeed],
++                   g_cdsVal[kCdsGps][0] ? g_cdsVal[kCdsGps] : "-");
+   if (n <= 0)
+     return;
+   // v3.1: one fixed record written over the old one at offset 0, NUL padded (as rghook.c's route file): QNX's /dev/shmem has no
+@@ -2950,7 +2954,9 @@ bool carTake(u32 i, u32 now, const char *nv, u32 n) {
+     hazardSeen(cdsNum(nv, "turnSignal"), now);  // v3.68
+   bool inTest = g_gtStart && now - g_gtStart < kGtTotal + 5000;  // v3.50: during the gear test every change, with the time
+   bool want;
+-  if (i == kCdsSpeed)
++  if (i == kCdsGps)
++    want = c <= 3;  // nexthud-aa: the first three only (their form), not the drive
++  else if (i == kCdsSpeed)
+     want = (c == 1 || !same) && now - g_cdsLogMs[i] >= 1000 && c <= 600;
+   else
+     want = c <= (i == kCdsGear ? 400u : i == kCdsBrake ? 100u : ((i >= kCdsPdcF && i <= kCdsPdcS) || i >= kCdsPdcF2) ? 300u : 40u) || c % 200 == 0 ||

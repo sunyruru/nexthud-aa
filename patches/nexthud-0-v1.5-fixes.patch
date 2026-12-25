@@ -1,0 +1,1118 @@
+diff --git a/plugin/CarPlayMenu.xml b/plugin/CarPlayMenu.xml
+index d1b3bd8..f3d02f7 100644
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -137,6 +137,7 @@
+       <raAction id="1172"/>
+       <raAction id="1173"/>
+       <raAction id="1102"/>
++      <raAction id="1207"/>
+       <raAction id="481"/>
+       <raAction id="482"/>
+       <raAction id="483"/>
+@@ -478,6 +479,7 @@
+       <raBoolModel id="1176"/>
+       <raBoolModel id="1177"/>
+       <raBoolModel id="1103"/>
++      <raBoolModel id="1208"/>
+       <raBoolModel id="488"/>
+       <raBoolModel id="505"/>
+       <raBoolModel id="506"/>
+@@ -548,6 +550,7 @@
+       <textIdModel id="1179" textId="194"><synonyms/></textIdModel>
+       <textIdModel id="1180" textId="195"><synonyms/></textIdModel>
+       <textIdModel id="1181" textId="196"><synonyms/></textIdModel>
++      <textIdModel id="1209" textId="205"><synonyms/></textIdModel>
+       <textIdModel id="509" textId="120"><synonyms/></textIdModel>
+       <textIdModel id="510" textId="121"><synonyms/></textIdModel>
+       <textIdModel id="525" textId="122"><synonyms/></textIdModel>
+@@ -576,6 +579,7 @@
+           <button action="400" id="410" model="401" text=""/>
+           <button action="405" id="411" model="406" text=""/>
+           <checkbox action="108" id="111" model="109" text="" textModel="110"/>
++          <checkbox action="1207" id="1210" model="1208" text="" textModel="1209"/>
+         </components>
+       </hmiState>
+       <hmiState id="175" text="Lane row from" textModel="177">
+diff --git a/plugin/boot.sh b/plugin/boot.sh
+index bf128a2..3394e1c 100644
+--- a/plugin/boot.sh
++++ b/plugin/boot.sh
+@@ -127,7 +127,32 @@ LGEN=${CPM_LGEN:-/dev/shmem/carplaymenu-usblog.gen}
+ # v1.9: the beat: a number the logger writes anew at every look (waiting for a stick or writing to it, at most 60 s apart), read
+ # by rgkombi.cpp usbLogKeep: unchanged for 5 minutes = no logger, one is started again (boot.sh usblog)
+ LBEAT=${CPM_LBEAT:-/dev/shmem/carplaymenu-usblog.beat}
++# v1.5 (another car: up to four loggers at once, each copying everything again): started again by NEXTHUD while the last logger still
++# lives (only slow, its beat late): that one goes on, no second. Four times in a row (12 minutes without a beat): it hangs, it is
++# ended and a new one starts. Any other run ends the old one first.
++LSTALL=${CPM_LSTALL:-/dev/shmem/carplaymenu-usblog.stall}
++SKIPLOG=
+ if [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; then
++  op=$(cat $LPID 2>/dev/null)
++  case "$op" in ''|*[!0-9]*) op= ;; esac
++  if [ -n "$op" ] && kill -0 "$op" 2>/dev/null && isksh "$op"; then
++    if [ "$ONLY" = usblog ]; then
++      sb=; sn=0; [ -f $LSTALL ] && read sb sn < $LSTALL
++      cb=$(cat $LBEAT 2>/dev/null); cb=${cb##* }
++      case "$sn" in ''|*[!0-9]*) sn=0 ;; esac
++      [ "$sb" = "$cb" ] || sn=0
++      sn=$((sn + 1)); echo "$cb $sn" > $LSTALL
++      if [ $sn -lt 4 ]; then
++        SKIPLOG=1; log "USB log: the logger (pid $op) is still there, only slow: no second one ($sn)"
++      else
++        kill -9 "$op" 2>/dev/null; rm -f $LSTALL; log "USB log: the logger (pid $op) hung 12 minutes: ended, a new one"
++      fi
++    else
++      kill -9 "$op" 2>/dev/null
++    fi
++  fi
++fi
++if [ -z "$SKIPLOG" ] && { [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; }; then
+   TOK="$$.$(date +%H%M%S 2>/dev/null)"
+   echo "$TOK" > $LGEN
+   rm -f /dev/shmem/nexthud.test  # v1.3: a signal test cut short (its logger gone) leaves nothing on the HUD
+@@ -330,7 +355,7 @@ if [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; then
+           # logs a minute old): the small logs first, put in place at once; then rghook.log, and rghook.log.1 only when it changed
+           for f in /dev/shmem/carplaymenu.log /dev/shmem/nexthud.log /dev/shmem/carplaymenu-routeguidance /dev/shmem/nexthud.state \
+                    /dev/shmem/nexthud.car /dev/shmem/kombi_alert.err /dev/shmem/kombi_cap.pcap.err /dev/shmem/kombi_cap.pcap.err.old \
+-                   "$ULOG" "$ULOG.old" "$D/boot_pending" "$D/cluster"; do
++                   "$ULOG" "$ULOG.old" "$D/boot_pending" "$D/cluster" "$D/nexthud_fail.log" "$D/nexthud_looper.log"; do
+             [ -f "$f" ] && cp -f "$f" "$S/${f##*/}.new" 2>/dev/null
+             beat  # v3.77: alive while copying (the keeper started a second logger after 90 s without a beat: 2026-12-19 14:40 .. 14:47)
+           done
+@@ -349,6 +374,8 @@ if [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; then
+           flush
+         }
+         R1WAS=
++        fkey() { set -- "${1##*/}" $(ls -l "$1" 2>/dev/null); FS=$6; FK="$1 $6 $7 $8 $9"; case "$FS" in ''|*[!0-9]*) FS=0 ;; esac; }  # v1.5
++        DSEEN='|'; [ -f "$U/dumps_seen.txt" ] && while IFS= read -r l; do DSEEN="$DSEEN$l|"; done < "$U/dumps_seen.txt"
+         copyall
+         echo "$S" > /dev/shmem/nexthud.logdir  # v3.71: NEXTHUD knows a logger is there (the gear test's copy)
+         t=0; s0=$SECONDS
+@@ -377,25 +404,32 @@ if [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; then
+           [ $t = 3 ] && hastest && sigtest  # v1.3; v1.9: TEST in any case, in NEXTHUD_LOG or at the stick's top
+           # v2.7: detached with a 25 s hard kill, so a blocking read can never stall the logger (v2.6 hung here at 1 min)
+           [ $t = 1 ] && { probe 1 & pp=$!; ( sleep 25; kill -9 $pp 2>/dev/null ) & }
+-          [ $t = 5 ] && { probe 5 & pp=$!; ( sleep 25; kill -9 $pp 2>/dev/null ) & }
+           # v2.2: with TEST the interfaces' sample after the signal test (at 2 minutes it took 3 .. 5 minutes, and the test "in
+           # 1 minute" came 4 .. 6 minutes late)
+-          [ $t = 2 ] && ! hastest && sample 1
++          # v1.5: without TEST no samples of the interfaces any more (minutes of tcpdump, for the turn signal's source: known since v3.0)
+           [ $t = 6 ] && hastest && sample 1
+-          [ $t = 10 ] && sample 2
++          # v1.5: no more sloginfo, process list and KOMBI copies every 5 minutes, no per-thread times by pidin (the menu plugin writes one
++          # line a minute itself): the memory of the processes we live in, every 5 minutes
+           if [ $((t % 5)) = 0 ]; then
+-            sloginfo > "$S/sloginfo.txt.new" 2>&1  # v3.28: put in place by copyall
+-            { echo "== $t min $(date 2>/dev/null)"; pidin -F '%a %b %N %p %J %B' 2>/dev/null | lim 60; } >> "$S/hogs.txt" 2>&1  # G30-3.9: hogs has no -i here
+-            for f in /dev/shmem/kombi_cap.pcap /dev/shmem/kombi_cap.pcap.old; do [ -f $f ] && cp -f $f "$S/${f##*/}.new" 2>/dev/null; done
++            { echo "== $t min $(date 2>/dev/null)"; pidin info 2>/dev/null | lim 4
++              for p in mm-ipod HmiMain3D cat; do pidin -P $p mem 2>/dev/null | lim 12; done; } >> "$S/mem.txt" 2>&1
+           fi
+-          # v1.1 beta (a user's head unit reset three times, cause unknown): the memory of the processes we live in, every minute
+-          # (a slow leak shows as a growing line), and every crash dump or watchdog report the unit wrote, copied once by its name
+-          { echo "== $t min $(date 2>/dev/null)"; pidin info 2>/dev/null | lim 4
+-            for p in mm-ipod HmiMain3D Connectivity cat; do pidin -P $p mem 2>/dev/null | lim 12; done; } >> "$S/mem.txt" 2>&1
++          # the head unit's crash dumps and watchdog reports, each once: v1.5: also over the folders (dumps_seen.txt beside them: name,
++          # size, date), and none over 3 MB (scp.core, 47 MB, was copied into every folder again: 738 of 825 MB)
+           for f in /var/dump/* /var/dumps/* /fs/sda1/dump/*; do
+             [ -f "$f" ] || continue
++            [ -f "$S/dumps/${f##*/}" ] && continue
++            fkey "$f"
++            case "$DSEEN" in *"|$FK|"*) continue ;; esac
++            DSEEN="$DSEEN$FK|"
+             mkdir -p "$S/dumps" 2>/dev/null
+-            [ -f "$S/dumps/${f##*/}" ] || cp -f "$f" "$S/dumps/${f##*/}" 2>/dev/null
++            if [ "$FS" -gt 3145728 ]; then
++              echo "${f##*/}: $FS bytes: not copied (over 3 MB)" >> "$S/dumps/not_copied.txt"
++            else
++              cp -f "$f" "$S/dumps/${f##*/}" 2>/dev/null || { rm -f "$S/dumps/${f##*/}"; continue; }
++            fi
++            echo "$FK" >> "$U/dumps_seen.txt"
++            beat
+           done
+           copyall  # v3.28: every log, safely (copied as .new, flushed, then put in place)
+           s0=$SECONDS  # v1.9: from here (a sample or the signal test takes minutes of its own)
+diff --git a/src/cpm.cpp b/src/cpm.cpp
+index 0ce538d..55aef94 100644
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2172,7 +2172,7 @@ struct Flip {  // on = no file (presentOn: on = the file, off by default; 1.6.5-
+   const char *label;
+   bool presentOn;
+ };
+-const int kFlipN = 24, kLaneFlipN = 5;  // v3.14: +nexthud_song_once  // v3.5: +nexthud_no_turn_rear  // the first kLaneFlipN: Lane row tuning (its "Recommended settings" resets these only)  // v2.9: +nexthud_legacy_route
++const int kFlipN = 25, kLaneFlipN = 5;  // v3.14: +nexthud_song_once  // v3.5: +nexthud_no_turn_rear  // the first kLaneFlipN: Lane row tuning (its "Recommended settings" resets these only)  // v2.9: +nexthud_legacy_route
+ alignas(8) const Flip kFlips[kFlipN] = {
+   { "kombi_lanes_single", 190, 192, "Shared lane arrows", false },
+   { "kombi_no_dist_sync", 194, 196, "Sync lane position", false },
+@@ -2200,6 +2200,7 @@ alignas(8) const Flip kFlips[kFlipN] = {
+   { "nexthud_legacy_route", 1030, 1031, "NEXTHUD: legacy route guidance (KOMBI arrows)", true },
+   { "nexthud_no_turn_rear", 1070, 1071, "NEXTHUD: turn signal: the car turns to its rear", false },
+   { "nexthud_song_once", 1102, 1103, "NEXTHUD: the song only 5 s when it changes", true },  // v3.14  // v3.5: on (no file) = the front car turns  // v2.9: on = the flat maneuver arrow instead of the AR road
++  { "nexthud_no_cds", 1207, 1208, "Car data (gear, lamps, rpm; after a restart)", false },  // v1.5
+ };
+ const unsigned kActTuneReset = 202;
+ const char *const kTuneOther[] = { "kombi_feed_ms", "kombi_feed_slow" };  // no menu row; "Recommended settings" removes it too
+@@ -2598,6 +2599,9 @@ bool onFlip22(void *, const bmw::Parcel &) {  // v3.5: NEXTHUD: the front car tu
+ bool onFlip23(void *, const bmw::Parcel &) {  // v3.14: NEXTHUD: the song only 5 s when it changes
+   return setFlip(23);
+ }
++bool onFlip24(void *, const bmw::Parcel &) {  // v1.5: the car data on / off (after a restart)
++  return setFlip(24);
++}
+ bool onFlip7(void *, const bmw::Parcel &) {  // G30-2.7: Lane position as before
+   return setFlip(7);
+ }
+@@ -2696,7 +2700,7 @@ void *coreThread(void *) {
+ // are looked up at run time (dlsym): a firmware without them only logs it, and the plugin still loads (a missing symbol would make
+ // the HMI refuse the whole plugin). The values go to /dev/shmem/nexthud.car, which NEXTHUD (in mm-ipod) reads. File
+ // nexthud_no_cds in the settings folder turns it off.
+-alignas(8) const char *const kCdsProps[37] = { "controls.turnSignal", "controls.headlights", "controls.lights", "driving.gear",
++alignas(8) const char *const kCdsProps[17] = { "controls.turnSignal", "controls.headlights", "controls.lights", "driving.gear",
+                                             "driving.brakeContact", "driving.mode",
+                                             // v3.18: the parking sensors (the reverse view): each side's six zones, and their status
+                                             "sensors.PDCRangeFront", "sensors.PDCRangeRear", "sensors.PDCStatus",
+@@ -2709,18 +2713,10 @@ alignas(8) const char *const kCdsProps[37] = { "controls.turnSignal", "controls.
+                                             "driving.shiftIndicator",
+                                             // v3.43: S / M not in the gear nor the shift indicator (the M drive of 2026-12-18)
+                                             "driving.drivingStyle",
+-                                            // v3.50 (the driver: "a gear test button, for when I can"): candidates for the lever's D / S / M,
+-                                            // logged only (never in the car file): their changes with the time, the test's every change
+-                                            "controls.startStopStatus", "controls.startStopLEDs", "controls.cruiseControl", "driving.DSCActive",
+-                                            "driving.keyPosition", "driving.parkingBrake", "driving.clutchPedal", "driving.FDRControl",
+-                                            "driving.ecoTip", "driving.ecoRange", "driving.ecoRangeWon", "driving.electricalPowerDistribution",
+-                                            "engine.info", "engine.status", "engine.electricVehicleMode", "vehicle.statePWF", "vehicle.fasStatus",
+-                                            "driving.acceleratorPedal", "driving.speedActual", "driving.acceleration",
+-                                            // v3.66 (the driver: "the floating arrows turning with the car"): the steering wheel's
+-                                            // angle, logged only (once a second): does it come, how often, its units
+-                                            "driving.steeringWheel" };  // v3.11: the drive mode (the drive theme)  // v3.5: the brake (the rear car's brake lights)
+-enum { kCdsTurn, kCdsHead, kCdsLights, kCdsGear, kCdsBrake, kCdsMode, kCdsPdcF, kCdsPdcR, kCdsPdcS, kCdsRpm, kCdsTorque, kCdsMode35, kCdsPdcF2, kCdsPdcR2, kCdsShift, kCdsStyle, kCdsCand0,
+-       kCdsFast0 = kCdsCand0 + 17, kCdsN = kCdsCand0 + 21, kCdsSpeed = kCdsCand0 + 18 };  // v3.82: driving.speedActual (km/h)  // v3.66: + the steering wheel (fast)  // v3.50: the lever candidates; the last three come many times a second
++                                            // v1.5: the 20 candidates of v3.50 / v3.66 (logged only: the lever, the pedal, the steering wheel ...)
++                                            // are gone: about half of all the values that came, none of them on the HUD
++                                            "driving.speedActual" };  // v3.82: the car's own speed, km/h
++enum { kCdsTurn, kCdsHead, kCdsLights, kCdsGear, kCdsBrake, kCdsMode, kCdsPdcF, kCdsPdcR, kCdsPdcS, kCdsRpm, kCdsTorque, kCdsMode35, kCdsPdcF2, kCdsPdcR2, kCdsShift, kCdsStyle, kCdsSpeed, kCdsN, kCdsCand0 = kCdsN, kCdsFast0 = kCdsN };  // v1.5: no candidates
+ // v3.50: the gear lever test (menu Update and tools): its start (CLOCK_MONOTONIC ms, 0 none), in the car file for NEXTHUD's steps;
+ // 5 s to get ready, seven steps of 15 s, 5 s "done" (nexthud.h kGtTotal; v3.72: S and M only)
+ const u32 kGtTotal = 115000;
+@@ -2903,21 +2899,46 @@ void cdsWrite() {
+   close(fd);
+ }
+ 
+-// the CDS callback (plugin thread): the value's UTF-16 JSON as ASCII into its slot, logged (the first 40 of each, then every 200th)
++// v1.5: every plugin's callbacks run on the HMI's few shared "Looper" threads (libCoreFramework's dispatcher, above the HMI's main
++// thread). Only the one at the head of its idle list takes due work; when that one misses its wake-up it sleeps on (60 s) while the
++// others go round with a wait of 0 and starve the whole HMI: the watchdog then restarts the head unit (another car, 2026-12-21 / 22:
++// two Loopers at 40 % each, two asleep; the same analysis in NBT-AAD's PR #370). So: the callback below only puts the value into a
++// ring (no file, no log), our own thread (carThread) does the rest, and it kicks the Loopers every 2 s.
++struct CarEv {
++  u32 seq, i, ms, n;  // seq: the ticket + 1 once whole
++  char v[160];
++};
++const u32 kRing = 128;
++alignas(8) CarEv g_ring[kRing];
++alignas(8) volatile u32 g_ringHead = 0;
++alignas(8) volatile bool g_carThread = false;  // our thread runs
++alignas(8) bool g_carDirty = false;
++bool carTake(u32 i, u32 now, const char *nv, u32 n);
++// the CDS callback (a Looper thread; two may run at once): the value's UTF-16 JSON as ASCII into the ring
+ bool cdsChanged(void *obj, const void *val) {
+   u32 i = (u32)(unsigned long)obj;
+-  if (i >= kCdsN)
++  if (i >= kCdsN || !g_carThread)
+     return true;
+   const u16 *p = val ? *(const u16 *const *)val : 0;  // BasicString's first member: its characters
+-  char *d = g_cdsVal[i];
+-  alignas(8) char nv[160];
++  u32 t = __sync_fetch_and_add(&g_ringHead, 1u);
++  CarEv &e = g_ring[t & (kRing - 1)];
++  e.seq = 0;
++  __sync_synchronize();
+   u32 n = 0;
+-  while (p && p[n] && n + 1 < sizeof nv) {
++  while (p && p[n] && n + 1 < sizeof e.v) {
+     u16 c = p[n];
+-    nv[n] = (c >= 0x20 && c < 0x7f) ? (char)c : '?';
++    e.v[n] = (c >= 0x20 && c < 0x7f) ? (char)c : '?';
+     n++;
+   }
+-  nv[n] = 0;
++  e.v[n] = 0;
++  e.i = i, e.ms = hud::nowMs(), e.n = n;
++  __sync_synchronize();
++  e.seq = t + 1;
++  return true;
++}
++// a value taken from the ring (carThread): into its slot, logged (the first 40 of each, then every 200th)
++bool carTake(u32 i, u32 now, const char *nv, u32 n) {
++  char *d = g_cdsVal[i];
+   bool same = true;  // v3.50: the candidates logged only when they change
+   for (u32 k = 0; k <= n; k++) {
+     if (d[k] != nv[k])
+@@ -2925,16 +2946,40 @@ bool cdsChanged(void *obj, const void *val) {
+     d[k] = nv[k];
+   }
+   u32 c = ++g_cdsCount[i];
+-  u32 now = hud::nowMs();
+   if (i == kCdsTurn)
+     hazardSeen(cdsNum(nv, "turnSignal"), now);  // v3.68
+   bool inTest = g_gtStart && now - g_gtStart < kGtTotal + 5000;  // v3.50: during the gear test every change, with the time
+   bool want;
+-  if (i >= kCdsCand0)
+-    want = (c == 1 || !same) && (i < kCdsFast0 || now - g_cdsLogMs[i] >= 1000) && (inTest || c <= 600);
++  if (i == kCdsSpeed)
++    want = (c == 1 || !same) && now - g_cdsLogMs[i] >= 1000 && c <= 600;
+   else
+     want = c <= (i == kCdsGear ? 400u : i == kCdsBrake ? 100u : ((i >= kCdsPdcF && i <= kCdsPdcS) || i >= kCdsPdcF2) ? 300u : 40u) || c % 200 == 0 ||
+            (inTest && !same && i != kCdsRpm && i != kCdsTorque);  // v3.18: the parking sensors 300 (their units, their no-object values)  // v3.5: the brake 100 (its form)  // v3.1: the gear 400 (every shift of a drive: the D gear numbers)
++  // v1.5 (another car's restarts, the HMI's threads busy: are our values the cause?): how many of each came, once a minute
++  alignas(8) static u32 tSum = 0, sumWas[kCdsN];
++  if (!tSum)
++    tSum = now ? now : 1;
++  else if (now - tSum >= 60000) {
++    alignas(8) char sb[240];
++    int sn = snprintf(sb, sizeof sb, "CarPlayMenu: t=%u CDS in %u s:", now / 1000, (now - tSum) / 1000);
++    u32 all = 0;
++    for (u32 k = 0; k < (u32)kCdsN; k++) {
++      u32 dc = g_cdsCount[k] - sumWas[k];
++      sumWas[k] = g_cdsCount[k];
++      all += dc;
++      if (dc && sn > 0 && sn < (int)sizeof sb - 48) {
++        const char *nm = kCdsProps[k];
++        for (const char *q = nm; *q; q++)
++          if (*q == '.')
++            nm = q + 1;
++        sn += snprintf(sb + sn, sizeof sb - (u32)sn, " %s %u", nm, dc);
++      }
++    }
++    if (sn > 0 && sn < (int)sizeof sb - 16)
++      snprintf(sb + sn, sizeof sb - (u32)sn, ", all %u", all);
++    logLine(sb);
++    tSum = now;
++  }
+   if (want) {
+     g_cdsLogMs[i] = now;
+     alignas(8) char b[240];
+@@ -2963,7 +3008,7 @@ bool cdsChanged(void *obj, const void *val) {
+     return true;  // v3.50: the candidates are not in the car file (and the fast ones would rewrite it many times a second)
+   if (i == kCdsSpeed) {  // v3.82: the car's own speed in the car file (NEXTHUD: M at a standstill; the GPS's is 0 in a car park),
+     static u32 lastSpeed = 0, speedWas = 0xffffffffu;  // at most every 200 ms, at once from or to 0
+-    u32 t = hud::nowMs();
++    u32 t = now;
+     u32 v = (u32)cdsNum(g_cdsVal[kCdsSpeed], "speedActual");
+     bool edge = (v == 0) != (speedWas == 0);
+     speedWas = v;
+@@ -2975,14 +3020,241 @@ bool cdsChanged(void *obj, const void *val) {
+   // 1 kB write and a close on the HMI's thread)
+   if (i == kCdsRpm || i == kCdsTorque) {
+     static u32 lastEngine = 0;
+-    u32 t = hud::nowMs();
++    u32 t = now;
+     if (t - lastEngine < 100)
+       return true;
+     lastEngine = t;
+   }
+-  cdsWrite();
++  g_carDirty = true;  // v1.5: written by carThread, once a pass
++  return true;
++}
++
++// ---- v1.5: the Loopers' kick and watch (carThread) ------------------------------------------------------------------------------
++typedef int (*NameFn)(int, char *, int);
++typedef int (*PrioFn)(int, int);
++typedef int (*CpuFn)(int, int *);
++NameFn g_nameOf;    // pthread_getname_np
++PrioFn g_setPrio;   // pthread_setschedprio
++CpuFn g_cpuClock;   // pthread_getcpuclockid
++alignas(8) int g_loopTid[8];
++alignas(8) u32 g_loopN = 0;
++alignas(8) void *g_kickVtbl[5];
++alignas(8) RunObj g_kick;
++alignas(8) volatile u32 g_kickRan = 0;
++void kickRun(void *) { __sync_fetch_and_add(&g_kickRan, 1u); }  // on a Looper thread: only counts
++// the HMI's Looper threads by their name (once, some seconds after the start)
++void loopFind() {
++  g_loopN = 0;
++  if (!g_nameOf)
++    return;
++  for (int t = 1; t <= 64 && g_loopN < 8; t++) {
++    alignas(8) char nm[104];
++    for (u32 k = 0; k < sizeof nm; k++)
++      nm[k] = 0;
++    if (g_nameOf(t, nm, (int)sizeof nm - 1) != 0)
++      continue;
++    static const char want[] = "bmw::Looper";
++    u32 k = 0;
++    while (want[k] && nm[k] == want[k])
++      k++;
++    if (!want[k])
++      g_loopTid[g_loopN++] = t;
++  }
++}
++// each Looper's CPU time in 10 ms steps, into v; false: not known here
++bool loopCpu(u32 *v) {
++  if (!g_cpuClock || !g_loopN)
++    return false;
++  for (u32 k = 0; k < g_loopN; k++) {
++    alignas(8) int clk = 0;
++    alignas(8) hud_timespec ts;
++    v[k] = 0;
++    if (g_cpuClock(g_loopTid[k], &clk) != 0 || clock_gettime(clk, &ts) != 0)
++      return false;
++    v[k] = (u32)ts.sec * 100u + (u32)ts.nsec / 10000000u;
++  }
+   return true;
+ }
++// a line kept through a restart: <settings>/nexthud_looper.log (at most 20 a start; begun again past 8 KB)
++void loopNote(const char *s) {
++  logLine(s);
++  alignas(8) static u32 n = 0;
++  if (++n > 20)
++    return;
++  alignas(8) char p[128];
++  cfgPath("nexthud_looper.log", p, sizeof p);
++  int fd = open(p, O_WRONLY | O_CREAT | O_APPEND, 0666);
++  if (fd < 0)
++    return;
++  if (lseek(fd, 0, 2) > 8192) {
++    close(fd);
++    fd = open(p, O_WRONLY | O_CREAT | O_TRUNC, 0666);
++    if (fd < 0)
++      return;
++  }
++  u32 l = 0;
++  while (s[l])
++    l++;
++  long w = write(fd, s, l);
++  w = write(fd, "\n", 1);
++  (void)w;
++  close(fd);
++}
++void loopPrio(int prio) {
++  u32 ok = 0;
++  for (u32 k = 0; g_setPrio && k < g_loopN; k++)
++    ok += g_setPrio(g_loopTid[k], prio) == 0;
++  alignas(8) char b[120];
++  snprintf(b, sizeof b, "CarPlayMenu: Looper threads: priority %d set on %u of %u", prio, ok, g_loopN);
++  loopNote(b);
++}
++// what came last before a stall, for the note
++void loopWhat(char *b, u32 cap, u32 now) {
++  int n = snprintf(b, cap, "CarPlayMenu: before it:");
++  for (u32 q = 0; q < 6 && n > 0 && n < (int)cap - 40; q++) {
++    u32 h = g_ringHead;
++    if (h <= q)
++      break;
++    const CarEv &e = g_ring[(h - 1 - q) & (kRing - 1)];
++    if (e.i < kCdsN)
++      n += snprintf(b + n, cap - (u32)n, " %s %u ms ago;", kCdsProps[e.i], now - e.ms);
++  }
++}
++void *carThread(void *) {
++  u32 tail = 0, ranAt = 0, tKick = 0, tWait = 0, retries = 0, tLow = 0, worst = 0, slow = 0, t0 = hud::nowMs(), tMin = t0;
++  alignas(8) static u32 cpuWas[8], cpuNow[8];
++  bool have = false, noted = false, sent = false, told = false;
++  u32 tPass = t0, evLast = 0;
++  for (;;) {
++    usleep(50000);
++    u32 now = hud::nowMs();
++    // this thread itself stood still (the head unit's standby, or held up): the waits start again, no false "stuck"
++    if (now - tPass > 2000) {
++      alignas(8) char b[120];
++      snprintf(b, sizeof b, "CarPlayMenu: t=%u our thread stood still %u ms (standby?): the Looper watch starts again", now / 1000, now - tPass);
++      logLine(b);
++      tKick = tWait = now;
++      if (tLow)
++        tLow = now ? now : 1;
++    }
++    tPass = now;
++    // the values that came
++    alignas(8) static CarEv ev;
++    for (u32 g = 0; g < kRing; g++) {
++      u32 h = g_ringHead;
++      if (h == tail)
++        break;
++      if (h - tail > kRing - 8)  // we were held up: the oldest ones are overwritten
++        tail = h - (kRing - 8);
++      const CarEv &e = g_ring[tail & (kRing - 1)];
++      if (e.seq != tail + 1) {
++        if ((int)(e.seq - (tail + 1)) > 0) {
++          tail++;
++          continue;
++        }
++        break;  // being written: at the next pass
++      }
++      __sync_synchronize();
++      memcpy(&ev, &e, sizeof ev);
++      __sync_synchronize();
++      if (e.seq == tail + 1 && ev.i < kCdsN && ev.n < sizeof ev.v) {
++        if (evLast && (int)(ev.ms - evLast) < 0)  // two came at once, their times the other way round
++          ev.ms = evLast;
++        evLast = ev.ms;
++        carTake(ev.i, ev.ms, ev.v, ev.n);
++      }
++      tail++;
++    }
++    if (g_carDirty) {
++      g_carDirty = false;
++      cdsWrite();
++    }
++    // the kick: an empty job every 2 s. A Looper that missed its wake-up gets a new one with it; not run within 300 ms: again
++    if (now - t0 < 10000)
++      continue;
++    if (!g_loopN && !noted) {
++      noted = true;
++      loopFind();
++      alignas(8) char b[160];
++      snprintf(b, sizeof b, "CarPlayMenu: Looper watch: %u threads (first %d), name %s, priority %s, cpu %s", g_loopN, g_loopN ? g_loopTid[0] : 0,
++               g_nameOf ? "yes" : "no", g_setPrio ? "yes" : "no", g_cpuClock ? "yes" : "no");
++      logLine(b);
++    }
++    u32 ran = g_kickRan;
++    if (sent && ran != ranAt) {  // it ran: the Loopers are awake
++      u32 took = now - tWait;
++      if (took > worst)
++        worst = took;
++      if (retries) {
++        slow++;
++        alignas(8) char b[160];
++        snprintf(b, sizeof b, "CarPlayMenu: t=%u Looper: the empty job ran after %u ms and %u more kicks", now / 1000, took, retries);
++        if (took >= 1000)
++          loopNote(b);  // kept on the disk only when it was held up over 1 s (20 lines a start: short delays would fill them)
++        else
++          logLine(b);
++      }
++      sent = false;
++      retries = 0;
++      tKick = now;
++    }
++    if (!sent) {
++      if (now - tKick >= 2000) {
++        tKick = tWait = now;
++        sent = true;
++        told = false;
++        ranAt = ran;
++        g_post(g_app, &g_kick, 1);
++      }
++    } else if (now - tKick >= (retries < 40 ? 300u : 5000u)) {
++      tKick = now;
++      retries++;
++      if (retries == 1) {
++        alignas(8) char b[120];
++        snprintf(b, sizeof b, "CarPlayMenu: t=%u Looper: an empty job waits %u ms: kicked again", now / 1000, now - tWait);
++        logLine(b);
++      }
++      if (!told && now - tWait >= 1000) {
++        told = true;
++        alignas(8) char b[320];
++        alignas(8) hud_timespec wall;
++        u32 u = clock_gettime(0, &wall) == 0 ? (u32)wall.sec + 9 * 3600 : 0;
++        snprintf(b, sizeof b, "CarPlayMenu: t=%u (%02u:%02u:%02u KST) Looper STUCK? an empty job waits %u ms, %u kicks", now / 1000, u / 3600 % 24,
++                 u / 60 % 60, u % 60, now - tWait, retries);
++        loopNote(b);
++        loopWhat(b, sizeof b, now);
++        loopNote(b);
++      }
++      g_post(g_app, &g_kick, 1);
++    }
++    // still stuck after 3 s: the Loopers below everything else, so that they cannot starve the HMI; back 10 s after they are well
++    if (sent && now - tWait >= 3000 && !tLow) {
++      tLow = now ? now : 1;
++      loopPrio(9);
++    } else if (tLow && sent && now - tWait >= 3000)
++      tLow = now ? now : 1;
++    else if (tLow && now - tLow >= 10000) {
++      tLow = 0;
++      loopPrio(11);
++    }
++    // once a minute: one line (the Loopers' CPU time, the slowest kick)
++    if (now - tMin >= 60000) {
++      alignas(8) char b[240];
++      int n = snprintf(b, sizeof b, "CarPlayMenu: t=%u Looper: kick at most %u ms, late %u;", now / 1000, worst, slow);
++      if (loopCpu(cpuNow)) {
++        for (u32 k = 0; k < g_loopN && n > 0 && n < (int)sizeof b - 24; k++) {
++          u32 dc = have ? cpuNow[k] - cpuWas[k] : cpuNow[k];
++          n += snprintf(b + n, sizeof b - (u32)n, " %d %u.%02u s", g_loopTid[k], dc / 100, dc % 100);
++          cpuWas[k] = cpuNow[k];
++        }
++        have = true;
++      }
++      logLine(b);
++      tMin = now, worst = 0, slow = 0;
++    }
++  }
++  return 0;
++}
+ 
+ void cdsRegister() {
+   for (u32 i = 0; i < kCdsN; i++) {
+@@ -2992,7 +3264,7 @@ void cdsRegister() {
+     dl.stub = &cdsChanged;
+     g_cdsAdd(g_app, nm, 0, dl);
+   }
+-  logLine("CarPlayMenu: CDS: turnSignal, headlights, lights, gear, brakeContact, mode, PDCRangeFront / Rear (and 2), PDCStatus, the engine, 20 lever candidates, the steering wheel registered");
++  logLine("CarPlayMenu: CDS: turnSignal, headlights, lights, gear, brakeContact, mode, PDCRangeFront / Rear (and 2), PDCStatus, the engine, the speed registered");
+ }
+ void runNoop(void *) {}
+ void runRun(void *) {  // the plugin thread, 1.5 s after onInit (as the open plugins do: the connector is up by then)
+@@ -3036,6 +3308,19 @@ void cdsStart(bmw::PluginApp *self) {
+   g_runVtbl[3] = (void *)&runNoop;
+   g_runVtbl[4] = (void *)&runRun;
+   g_run.vptr = g_runVtbl + 2;
++  memcpy(g_kickVtbl, g_runVtbl, sizeof g_kickVtbl);
++  g_kickVtbl[4] = (void *)&kickRun;
++  g_kick.vptr = g_kickVtbl + 2;
++  g_nameOf = (NameFn)cdsSym("pthread_getname_np");
++  g_setPrio = (PrioFn)cdsSym("pthread_setschedprio");
++  g_cpuClock = (CpuFn)cdsSym("pthread_getcpuclockid");
++  int ct;
++  g_carThread = true;
++  if (pthread_create(&ct, 0, carThread, 0) != 0) {
++    g_carThread = false;
++    logLine("CarPlayMenu: CDS: our thread could not be started: off");
++    return;
++  }
+   g_post(self, &g_run, 1500);
+ }
+ 
+@@ -3107,7 +3392,7 @@ bool appOnInit(bmw::PluginApp *self) {
+         d.stub = tunes[t][k];
+         self->addHandler(tuneAction(t, k), d);
+       }
+-    static const Stub flips[kFlipN] = { onFlip0, onFlip1, onFlip2, onFlip3, onFlip4, onFlip5, onFlip6, onFlip7, onFlip8, onFlip9, onFlip10, onFlip11, onFlip12, onFlip13, onFlip14, onFlip15, onFlip16, onFlip17, onFlip18, onFlip19, onFlip20, onFlip21, onFlip22, onFlip23 };
++    static const Stub flips[kFlipN] = { onFlip0, onFlip1, onFlip2, onFlip3, onFlip4, onFlip5, onFlip6, onFlip7, onFlip8, onFlip9, onFlip10, onFlip11, onFlip12, onFlip13, onFlip14, onFlip15, onFlip16, onFlip17, onFlip18, onFlip19, onFlip20, onFlip21, onFlip22, onFlip23, onFlip24 };
+     for (int f = 0; f < kFlipN; f++) {
+       bmw::ActionDelegate d;
+       d.object = self;
+diff --git a/src/nexthud.h b/src/nexthud.h
+index 06f407e..468f22e 100644
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -42,7 +42,17 @@ using namespace pip;
+ // ---- small things -----------------------------------------------------------------------------------------------------------------
+ alignas(8) u32 g_logBytes;
+ int logStamp(char *b);  // v3.6: below, with the clock
++// v1.5: what is logged while the HUD is opened (failNote)
++alignas(8) char g_why[400];
++alignas(8) u32 g_whyN = 0;
++alignas(8) bool g_whyOn = false;
+ void logLine(const char *s) {
++  if (g_whyOn && g_whyN + 3 < sizeof g_why) {
++    g_why[g_whyN++] = ' ', g_why[g_whyN++] = '|';
++    for (u32 q = 0; s[q] && g_whyN + 1 < sizeof g_why; q++)
++      g_why[g_whyN++] = s[q];
++    g_why[g_whyN] = 0;
++  }
+   unsigned long n = 0;
+   while (s[n])
+     n++;
+@@ -156,6 +166,7 @@ struct State {
+   int bmw, have, rs, known, type, angle, side, dist, units, rem, remU, nl, warn, play, gen, speed;  // speed km/h x10, -1 unknown
+   u32 warnN, laneLive, laneOwn;  // v3.5: the BMW navigation's rewrites under its warning; the lanes: the iPhone's own now, their junction
+   int lat, lon;  // v1.0: where the car is, 1e-5 degree (0 0 unknown)
++  int warnD;     // v1.5: how far the car's warning is, m (-1 not told)
+   int course;    // v2.1: its course, whole degrees from north (-1 unknown)
+   Lane lanes[8];
+   char distS[32], road[128], exitNo[16], remS[32], warnS[96], song[96], artist[96];
+@@ -208,6 +219,7 @@ bool readState(State &st) {
+     return false;
+   memset(&st, 0, sizeof st);
+   st.speed = -1;
++  st.warnD = -1;
+   for (const char *l = b; *l;) {
+     const char *eq = l;
+     while (*eq && *eq != '=' && *eq != '\n')
+@@ -252,6 +264,8 @@ bool readState(State &st) {
+         st.speed = toInt(v);
+       else if (NH_KEY("warn_n"))
+         st.warnN = (u32)toInt(v);
++      else if (NH_KEY("warn_d"))
++        st.warnD = toInt(v);
+       else if (NH_KEY("lane_live"))
+         st.laneLive = (u32)toInt(v);
+       else if (NH_KEY("lane_own"))
+@@ -674,6 +688,24 @@ u32 strHash(u32 h, const char *s) {
+     h = (h ^ (u8)*p) * 16777619u;
+   return h;
+ }
++// v3.54 (the driver: "anything that jars"): a scrolling text's ends faded (the line cut off as with a knife): the right always, the
++// left once it moves. v1.5 (a user: "a long title looks slightly cut"): also the joined line, over 20 px, black at the very end
++alignas(8) bool g_noEnds = false;  // M TrackView's idle lines fade their own sides (fadeSides): not twice
++void endsFade(int x, int y, int maxW, int h, bool left) {
++  if (g_noEnds)
++    return;
++  alignas(8) static const u8 kM[20] = { 0, 4, 11, 20, 31, 43, 57, 72, 88, 104, 121, 138, 155, 171, 187, 202, 216, 229, 240, 250 };  // of 256
++  for (int yy = y < 0 ? 0 : y; yy < y + h && yy < H; yy++)
++    for (int k = 0; k < 20; k++)
++      for (int side = left ? 0 : 1; side < 2; side++) {
++        int xx = side ? x + maxW - 1 - k : x + k;
++        if (xx < 0 || xx >= W)
++          continue;
++        u8 *p = g_hud + (yy * W + xx) * 4;
++        u32 m = kM[k];
++        p[0] = (u8)(p[0] * m >> 8), p[1] = (u8)(p[1] * m >> 8), p[2] = (u8)(p[2] * m >> 8);
++      }
++}
+ int textFit(const Font &f, int x, int y, const char *s, Rgb c, int maxW) {
+   int w = textWidth(f, s);
+   if (!maxW || w <= maxW)
+@@ -688,21 +720,7 @@ int textFit(const Font &f, int x, int y, const char *s, Rgb c, int maxW) {
+     text(f, x - off + w + gap, y, s, c);
+   g_clipL = l;
+   g_clipR = r;
+-  // v3.54 (the driver: "anything that jars"): the ends faded over 12 px (the line cut off as with a knife): the right always, the left
+-  // once it moves
+-  for (int yy = y < 0 ? 0 : y; yy < y + (int)f.height && yy < H; yy++)
+-    for (int k = 0; k < 12; k++) {
+-      u32 m = (u32)(k + 1) * 21;  // of 256: 21 .. 252
+-      for (int side = 0; side < 2; side++) {
+-        if (!side && !off)
+-          continue;
+-        int xx = side ? x + maxW - 1 - k : x + k;
+-        if (xx < 0 || xx >= W)
+-          continue;
+-        u8 *p = g_hud + (yy * W + xx) * 4;
+-        p[0] = (u8)(p[0] * m >> 8), p[1] = (u8)(p[1] * m >> 8), p[2] = (u8)(p[2] * m >> 8);
+-      }
+-    }
++  endsFade(x, y, maxW, (int)f.height, off != 0);
+   return maxW;
+ }
+ void textCentre(const Font &f, int cx, int y, const char *s, Rgb c, int maxW) {
+@@ -861,8 +879,11 @@ void drawItems(u32 n, int mode, int x, int maxW, int y, int align, u32 key, u32
+   g_clipL = x;
+   g_clipR = x + maxW;
+   int x0 = align ? x + maxW - w : x + (maxW - w) / 2, rounds = 1;
++  bool moved = false;
+   if (w > maxW) {
+-    x0 = x - scrollOff(key, w);
++    int so = scrollOff(key, w);
++    x0 = x - so;
++    moved = so > 0;
+     rounds = 2;  // and again after a 40 px gap
+   }
+   for (int k = 0; k < rounds; k++) {
+@@ -875,6 +896,8 @@ void drawItems(u32 n, int mode, int x, int maxW, int y, int align, u32 key, u32
+   }
+   g_clipL = l;
+   g_clipR = r;
++  if (rounds == 2)  // v1.5
++    endsFade(x, y, maxW, (int)kSmall.height, moved);
+ }
+ u32 lineKey(const State &st, const Info &in, int line) {
+   u32 h = strHash(2166136261u + (u32)line, st.song);
+@@ -1634,6 +1657,8 @@ void neonHaloC(const Pic &pc, int x0, int y0, u32 now, Rgb ca, Rgb cb, u32 k256)
+     }
+   g_fastUntil = now + 200;
+ }
++bool warnOn();                          // v1.5: below
++bool warnLine(int x, int w, int y);
+ void screenIdle(const State &st, const Info &in, u32 now) {
+   g_closeUp = 0;
+   // v1.3 beta: beside the gear column (x 18 .. 42 with its plate) the front car moves right: 12 px (its mirror clear of the column),
+@@ -1702,7 +1727,7 @@ void screenIdle(const State &st, const Info &in, u32 now) {
+     g_carSignal = true;  // the car shows the turn signal: no arrows at the edges
+   }
+   // v3.44 (the driver: "in sport, the rpm and the torque in every theme"): the sport panel in the info lines' place
+-  if (!in.greet && modeKind(g_driveMode) == 1) {
++  if (!in.greet && modeKind(g_driveMode) == 1 && !warnOn()) {  // v1.5: under a warning the lines (the warning's text in them)
+     sportPanel(now);
+     return;
+   }
+@@ -1719,7 +1744,8 @@ void screenIdle(const State &st, const Info &in, u32 now) {
+   // v2.9: the gear row (P R N D) owns the top or bottom line when the menu puts it there (nexthud_gear_line)
+   if (in.gearLine == 3)
+     drawGearCol(in.side ? 2 : 22, 6, 21);  // v3.3: left of the front car (x 68 ..), over the side view's tail
+-  if (in.gearLine == 1)
++  if (warnLine(in.gearLine == 3 ? 44 : 20, in.gearLine == 3 ? 189 : 237, kInfoY - g_closeUp)) {  // v1.5: the warning in the top line's place
++  } else if (in.gearLine == 1)
+     drawGearRow(kLeft, kRight - kLeft, kInfoY - g_closeUp);  // v3.26: the close-up's lines rise with the car
+   else {
+     u32 n = lineItems(st, in, 1, nullptr, nullptr);
+@@ -1762,6 +1788,7 @@ int geoFind(int lat5, int lon5) {
+ // until v2.0), or a camera ahead: its limit and how far (amber; red, blinking, over the limit)
+ struct Warn {
+   bool on, red;
++  bool over;  // v1.5: the car itself says "speeding" ("과속주의", no number: see warnPick)
+   int lim;   // a camera's limit (0: the car's warning, its number read from its text)
+   char text[96];
+   char shortT[48];  // v1.1 beta: the same in fewer letters ("80km/h 단속", "30km/h 보호"), where the line is narrow
+@@ -2043,7 +2070,7 @@ void warnForms(int lim, int kind, int dist) {  // kind 0 a camera, 1 a section,
+   snprintf(g_w.shortT, sizeof g_w.shortT, kind == 2 ? "%dkm/h 보호" : "%dkm/h 단속", lim);
+ }
+ void warnPick(const State &st, const Info &in) {
+-  g_w.on = g_w.red = false;
++  g_w.on = g_w.red = g_w.over = false;
+   g_w.lim = 0;
+   g_w.text[0] = 0;
+   g_w.shortT[0] = 0;
+@@ -2059,8 +2086,12 @@ void warnPick(const State &st, const Info &in) {
+       int kind = zone ? 2 : hasWord(st.warnS, "구간") ? 1 : 3;
+       warnForms(g_w.lim, kind, 0);
+     } else {
+-      snprintf(g_w.text, sizeof g_w.text, "%s", st.warnS);
+-      snprintf(g_w.shortT, sizeof g_w.shortT, "%s", st.warnS);
++      // v1.5 (the 2026-12-22 16:42 drive: "과속주의" at 62 km/h before a 30 km/h zone, "30 km/h구간" within a second of falling under 30):
++      // the BMW navigation writes "과속주의" in the limit's place while the car is over it: red (v1.4 beta had it "limit not known")
++      g_w.over = hasWord(st.warnS, "과속");
++      g_w.red = g_w.over;
++      snprintf(g_w.text, sizeof g_w.text, "%s", g_w.over ? "과속주의" : st.warnS);
++      snprintf(g_w.shortT, sizeof g_w.shortT, "%s", g_w.over ? "과속주의" : st.warnS);
+     }
+     return;
+   }
+@@ -2077,6 +2108,48 @@ void warnPick(const State &st, const Info &in) {
+   else
+     warnForms(g_own.lim, 3, 0);
+ }
++// v1.5: the car's warning distance as long as it is fresh: the BMW navigation tells it every 50 m; after 130 m without news it is not
++// shown (a zone's warning stays on for minutes past its start). -1 none
++alignas(8) int g_warnDist = -1;
++void warnDistStep(const State &st, u32 now) {
++  extern int g_carSpeed;
++  alignas(8) static int last = -1;
++  alignas(8) static u32 mm = 0, t0 = 0;
++  u32 dt = t0 ? now - t0 : 0;
++  t0 = now ? now : 1;
++  if (!st.warn || st.warnD < 0) {
++    last = g_warnDist = -1;
++    mm = 0;
++    return;
++  }
++  if (st.warnD != last)
++    last = st.warnD, mm = 0;
++  int v = g_carSpeed >= 0 ? g_carSpeed : st.speed > 0 ? st.speed / 10 : 0;  // km/h; 278 mm a second for each
++  if (dt < 2000 && mm < 1000000)
++    mm += (u32)v * dt * 278 / 1000;
++  g_warnDist = mm < 130000 ? last : -1;
++}
++// v1.5 (the driver: "no speed warning on the HUD"; of the pictures he saw): without a route the warning in the date's line while it
++// lasts: "과속주의 450m", "30km/h 구간 100m", red over the limit, else amber; the first form that fits. false: no warning
++bool warnOn() { return g_w.on; }
++bool warnLine(int x, int w, int y) {
++  if (!g_w.on || !g_w.text[0])
++    return false;
++  alignas(8) char f[4][96];
++  int n = 0, d = g_warnDist;
++  if (d > 0) {
++    snprintf(f[n++], sizeof f[0], "%s %dm", g_w.text, d);
++    if (g_w.lim > 0)
++      snprintf(f[n++], sizeof f[0], "%dkm/h %dm", g_w.lim, d);
++  }
++  snprintf(f[n++], sizeof f[0], "%s", g_w.text);
++  snprintf(f[n++], sizeof f[0], "%s", g_w.shortT);
++  int k = 0;
++  while (k + 1 < n && textWidth(kSmall, f[k]) > w)
++    k++;
++  textCentre(kSmall, x + w / 2, y, f[k], g_w.red ? kRed : kAmber, w);
++  return true;
++}
+ // the warning's text for a line cw px wide: the long form when it fits, else the short one
+ const char *warnText(int cw) {
+   return g_w.shortT[0] && textWidth(kSmall, g_w.text) > cw ? g_w.shortT : g_w.text;
+@@ -2167,19 +2240,51 @@ void fillConvexA(const P8 *p, u32 k, Rgb c, u32 alpha16) {
+   py0 = py0 < 0 ? 0 : py0;
+   px1 = px1 > W ? W : px1;
+   py1 = py1 > g_roadBottom + 1 ? g_roadBottom + 1 : py1;  // never under the road's bottom (v1.3: the song line under it)  // never under the safe area
+-  for (int py = py0; py < py1; py++)
++  if (k > 32 || px0 >= px1 || py0 >= py1 || !alpha16)
++    return;
++  // each edge's side value at a pixel's corner, stepped by adding; lo / hi: its least and most over the pixel's 16 points (1, 3, 5, 7
++  // eighths each way), so a pixel wholly out or in needs no point looked at
++  alignas(8) int dx[32], dy[32], row[32], lo[32], hi[32], e[32];
++  for (u32 i = 0; i < k; i++) {
++    const P8 &a = p[i], &b = p[i + 1 < k ? i + 1 : 0];
++    dx[i] = -sgn * (b.y - a.y), dy[i] = sgn * (b.x - a.x);  // the change for 1/8 px right, down
++    row[i] = dy[i] * (py0 * 8 - a.y) + dx[i] * (px0 * 8 - a.x);
++    lo[i] = (dx[i] < 0 ? 7 : 1) * dx[i] + (dy[i] < 0 ? 7 : 1) * dy[i];
++    hi[i] = (dx[i] < 0 ? 1 : 7) * dx[i] + (dy[i] < 0 ? 1 : 7) * dy[i];
++  }
++  for (int py = py0; py < py1; py++) {
++    for (u32 i = 0; i < k; i++)
++      e[i] = row[i], row[i] += dy[i] * 8;
++    bool was = false;
+     for (int px = px0; px < px1; px++) {
+-      u32 cover = 0;
+-      for (int sy = 1; sy < 8; sy += 2)
+-        for (int sx = 1; sx < 8; sx += 2) {
+-          int x = px * 8 + sx, y = py * 8 + sy;
+-          bool in = true;
+-          for (u32 i = 0; i < k && in; i++) {
+-            const P8 &a = p[i], &b = p[i + 1 < k ? i + 1 : 0];
+-            in = sgn * ((b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x)) >= 0;
++      bool out = false;
++      u32 part[32], np = 0;
++      for (u32 i = 0; i < k; i++) {
++        if (e[i] + hi[i] < 0)
++          out = true;
++        else if (e[i] + lo[i] < 0)
++          part[np++] = i;
++      }
++      u32 cover = 16;
++      if (out) {
++        if (was)
++          break;  // convex: past its right side
++        cover = 0;
++      } else if (np) {
++        cover = 0;
++        for (int sy = 1; sy < 8; sy += 2)
++          for (int sx = 1; sx < 8; sx += 2) {
++            bool in = true;
++            for (u32 q = 0; q < np && in; q++)
++              in = e[part[q]] + dx[part[q]] * sx + dy[part[q]] * sy >= 0;
++            cover += in;
+           }
+-          cover += in;
+-        }
++      }
++      for (u32 i = 0; i < k; i++)
++        e[i] += dx[i] * 8;
++      if (!cover)
++        continue;
++      was = true;
+       u32 v = cover * alpha16 >> 4;
+       if (g_layerOn) {  // v3.4: into the layer, the most cover wins (overlapping pieces never add up into stripes)
+         if (v > g_layer[py * W + px])
+@@ -2187,6 +2292,7 @@ void fillConvexA(const P8 *p, u32 k, Rgb c, u32 alpha16) {
+       } else
+         blend(px, py, c, v);
+     }
++  }
+ }
+ void layerEnd(Rgb c, int aNear, int aFar) {
+   g_layerOn = false;
+@@ -4668,7 +4774,11 @@ void screenTest(char *step, u32 now) {
+ // second) while a frame takes under 12 ms on average, 60 ms under 20 ms, else 80 ms as before (CarPlay's audio shares this process:
+ // never more than about half the time drawing). The average (x16) and the minute's longest logged once a minute.
+ alignas(8) u32 g_drawAvg16 = 20 * 16, g_drawMax = 0, g_drawN = 0, g_drawLog = 0;
++alignas(8) bool g_heavy = false;  // v1.5: a route in the cards' or the floating arrows' style is on show: 80 ms as it was, though
++                                  // drawing them is quicker now (the saved time stays free for the head unit)
+ u32 fastGap() {
++  if (g_heavy)
++    return 80u;
+   return g_drawAvg16 < 12 * 16 ? 40u : g_drawAvg16 < 20 * 16 ? 60u : 80u;
+ }
+ void drawTimed(u32 ms, u32 now) {
+@@ -4861,6 +4971,41 @@ void closeAll(bool cancel) {
+   unlink(kAlive);
+ }
+ 
++// v1.5 (2026-12-22: the HUD did not open after off and on in the menu, and the restart took the log with the reason): each refused
++// opening as one line in <settings>/nexthud_fail.log (kept through a restart; the USB log copies it): the time and what was logged
++// while it was tried. The first 12 of a boot; past 6 KB its older half goes
++void failNote(u32 fails) {
++  alignas(8) static u32 notes = 0;
++  if (++notes > 12)
++    return;
++  alignas(8) static char p[128], old[8192], line[520];
++  alignas(8) char d[24], tm[16];
++  dateTime(d, sizeof d, tm, sizeof tm);
++  snprintf(p, sizeof p, "%s/nexthud_fail.log", kCfgDirs[0]);
++  snprintf(line, sizeof line, "%s %s, %u s up, try %u:%s\n", d, tm, nowMs() / 1000u, fails, g_why[0] ? g_why : " (no reason logged)");
++  int n = readFile(p, old, sizeof old);
++  const char *keep = 0;
++  if (n > 6144) {
++    keep = old + n - 3072;
++    while (*keep && *keep != '\n')
++      keep++;
++    if (*keep)
++      keep++;
++  }
++  int fd = open(p, keep ? 0x301 : 0x109, 0666);  // O_WRONLY | O_CREAT | O_TRUNC, or O_APPEND
++  if (fd < 0)
++    return;
++  for (int k = 0; k < 2; k++) {
++    const char *t = k ? line : keep;
++    unsigned long m = 0;
++    while (t && t[m])
++      m++;
++    if (m)
++      write(fd, t, m);
++  }
++  close(fd);
++}
++
+ bool openAll(u32 now) {
+   releaseMark(false);  // v3.6: no longer given away
+   alive(now);     // the KOMBI worker steps aside first (its tick is 500 ms)
+@@ -4871,8 +5016,10 @@ bool openAll(u32 now) {
+ #endif
+   if (!g_apiOk)
+     g_apiOk = g_api.load();
+-  if (!g_apiOk)
++  if (!g_apiOk) {
++    logLine("nexthud: no Screen library");
+     return false;
++  }
+   g_out.init(&g_api, sleepMs);
+   if (!g_out.inspect()) {
+     logLine("nexthud: Screen refused");
+@@ -5680,6 +5827,10 @@ void run() {
+                  in.rmode[0], in.rmode[1], in.speedSrc, in.learn, in.gearLine, in.theme);
+         logLine(b);
+       }
++      if (off && !o) {  // v1.5 (the driver: "off and on in the menu: no HUD until a restart"): on again: opened at once
++        fails = 0;
++        nextTry = now;
++      }
+       off = o;
+       in.wheel = info.wheel;
+       in.placeName = info.placeName;
+@@ -5890,7 +6041,7 @@ void run() {
+       if (cfd >= 0)
+         write(cfd, "1\n", 2), close(cfd);
+     }
+-    bool want = !off && (up ? liveOpen : live) && !st.bmw && !legacy && fails < 6 && !quitting;
++    bool want = !off && (up ? liveOpen : live) && !st.bmw && !legacy && !quitting;  // v1.5: no end to the tries (until v1.4 six, then none until a restart)
+     if (up && !want) {
+       {  // v1.4: how old the state was, for the log
+         alignas(8) char m[96];
+@@ -5908,11 +6059,17 @@ void run() {
+       if (!want || now < nextTry)
+         continue;
+       logLine("nexthud: opening");
+-      if (!openAll(now)) {
++      g_why[0] = 0, g_whyN = 0, g_whyOn = true;  // v1.5: what is logged from here is the reason, if it fails
++      bool opened = openAll(now);
++      g_whyOn = false;
++      if (!opened) {
+         fails++;
+-        nextTry = nowMs() + (fails < 2 ? 10000u : fails < 3 ? 30000u : 300000u);  // G30-3.10: the first retry after 10 s
++        // v1.5: every 10 s while CarPlay runs (until v1.4: 10 s, 30 s, then 5 minutes); after 5 minutes of it every 30 s (each try
++        // makes the CarPlay arrows step aside: a car that never gives us the HUD keeps them most of the time)
++        nextTry = nowMs() + (fails < 30 ? 10000u : 30000u);
++        failNote(fails);
+         alignas(8) char b[96];
+-        snprintf(b, sizeof b, "nexthud: not opened (%u in a row)%s", fails, fails >= 6 ? ": not again this boot" : "");
++        snprintf(b, sizeof b, "nexthud: not opened (%u in a row): again in %u s", fails, fails < 30 ? 10u : 30u);
+         logLine(b);
+         continue;
+       }
+@@ -6047,6 +6204,11 @@ void run() {
+     // car's warning box, not ours). Our route start again at once when the warning comes or its text changes, at most every 3 s,
+     // so the picture (the warning one) is back on top; the log tells how often the two take turns.
+     bool newText = warn && (!prevWarn || !startsWith(warnSeen, st.warnS) || !startsWith(st.warnS, warnSeen));
++    if (newText) {  // v1.5: the speed at each text, to check what "과속주의" means
++      alignas(8) char m[200];
++      snprintf(m, sizeof m, "nexthud: warning text \"%.90s\" at %d km/h (GPS %d), %d m", st.warnS, g_carSpeed, st.speed < 0 ? -1 : st.speed / 10, st.warnD);
++      logLine(m);
++    }
+     if (warn) {
+       u32 q = 0;
+       for (; st.warnS[q] && q + 1 < sizeof warnSeen; q++)
+@@ -6183,9 +6345,9 @@ void run() {
+       }
+       if (!lim && g_own.on)
+         lim = g_own.lim;
+-      g_lampWarn = g_w.on && lim > 0 && st.speed >= 0;
++      g_lampWarn = g_w.on && (g_w.over || (lim > 0 && st.speed >= 0));  // v1.5: "과속주의" is over the limit: red
+       g_lampRed = g_lampWarn && tt < 350 ? 256u : 0u;
+-      g_lampGreen = g_lampWarn && st.speed <= lim * 10;
++      g_lampGreen = g_lampWarn && !g_w.over && st.speed <= lim * 10;
+       if (g_w.on)
+         g_fastUntil = now + 100;
+     }
+@@ -6194,6 +6356,7 @@ void run() {
+       learnedLoad();  // v2.1: the kept warning points, once
+     if (info.speedSrc)
+       ownUpdate(st, info, now);  // v2.1: the police's cameras ahead
++    warnDistStep(st, now);
+     warnPick(st, info);          // v2.1: the warning to show: the car's or a camera's, as the menu says
+     // v3.48 (the driver: "just driving, no speed limit display: it repeats the car's own"): the warning picture only during a route
+     bool shown = g_w.on && st.have && st.known, blinkW = shown && g_w.red;
+@@ -6302,6 +6465,7 @@ void run() {
+       }
+     }
+     g_carDx = 0;  // v1.3 beta: only the idle screen moves the car (screenIdle)
++    g_heavy = false;
+     if (testing)
+       screenTest(testStep, now);
+     else if (revOn)
+@@ -6310,8 +6474,10 @@ void run() {
+       screenNote(noteText);  // v3.28: the USB install's step, for a few seconds
+     else if (st.have && st.known) {  // v1.4: a route stays a route under the warning (red arrow)
+       screenRoute(st, info, now);
++      g_heavy = g_routeArrow == 1 || g_routeArrow == 2;  // v1.5
+       if (info.gearLine == 3 && g_routeArrow != 2)  // v3.57: not on the cards' screen (its gear at the bottom left)
+-        drawGearCol(12, 44, 19);  // v3.3: the gear column at the left edge, under the distance (v3.23: x 12, inside the HUD's sight)
++        drawGearCol(12, 41, 18);  // v1.5: 3 up and closer (44, 19): D clear of the song's line
++        // v3.3: the gear column at the left edge, under the distance (v3.23: x 12, inside the HUD's sight)
+     }
+     else if (shown)
+       screenWarning(g_w.text, g_w.lim, g_w.red, now, info.speedSrc && g_own.on ? g_own.lim : 0, st.speed);
+diff --git a/src/nexthudmtv.h b/src/nexthudmtv.h
+index ff066b7..a5f3e00 100644
+--- a/src/nexthudmtv.h
++++ b/src/nexthudmtv.h
+@@ -51,6 +51,8 @@ alignas(8) u32 g_mtvOverT = 0;    // the last pass
+ bool mtvSpeeding(int speed10) {  // speed10: km/h x10, -1 not known
+   if (!g_w.on)
+     return false;
++  if (g_w.over)  // v1.5: the car says so itself
++    return true;
+   int lim = g_w.lim > 0 ? g_w.lim : g_own.on ? g_own.lim : 0;
+   return lim > 0 && speed10 >= 0 && speed10 > lim * 10;
+ }
+@@ -141,21 +143,35 @@ void mtvIdle(const State &st, const Info &in, u32 now) {
+   if (in.mtvBottom) {  // v1.3 beta (the driver): the gauge at the bottom (ending above row ~140, the HUD's sight there), the info
+     // lines at the top (inside the turn signals' arrows, which come to the top corners), the gear small under the gauge's right end
+     mtvBand(g_mtvRpm, 78, 256);
+-    u32 n = lineItems(st, in, 1, nullptr, nullptr);
+-    drawItems(n, in.mode[0], 44, 178, 2, 0, lineKey(st, in, 1), now);
+-    fadeSides(44, 178, 2, 30, 16);
++    u32 n;
++    if (!warnLine(44, 178, 2)) {
++      n = lineItems(st, in, 1, nullptr, nullptr);
++      g_noEnds = true;
++      drawItems(n, in.mode[0], 44, 178, 2, 0, lineKey(st, in, 1), now);
++      g_noEnds = false;
++      fadeSides(44, 178, 2, 30, 16);
++    }
+     n = lineItems(st, in, 2, nullptr, nullptr);
++    g_noEnds = true;
+     drawItems(n, in.mode[1], 44, 178, 31, 0, lineKey(st, in, 2), now);
++    g_noEnds = false;
+     fadeSides(44, 178, 31, 28, 16);
+     mtvGear(102, kMid);
+     return;
+   }
+   mtvBand(g_mtvRpm, 20, 256);
+-  u32 n = lineItems(st, in, 1, nullptr, nullptr);
+-  drawItems(n, in.mode[0], 20, 242, kInfoY, 0, lineKey(st, in, 1), now);
+-  fadeSides(20, 242, kInfoY, 30, 16);
++  u32 n;
++  if (!warnLine(20, 237, kInfoY)) {  // v1.5: the warning in the top line's place
++    n = lineItems(st, in, 1, nullptr, nullptr);
++    g_noEnds = true;
++    drawItems(n, in.mode[0], 20, 242, kInfoY, 0, lineKey(st, in, 1), now);
++    g_noEnds = false;
++    fadeSides(20, 242, kInfoY, 30, 16);
++  }
+   n = lineItems(st, in, 2, nullptr, nullptr);
++  g_noEnds = true;
+   drawItems(n, in.mode[1], 50, 172, kSongY, 0, lineKey(st, in, 2), now);
++  g_noEnds = false;
+   fadeSides(50, 172, kSongY, 28, 16);
+   mtvGear(38);
+ }
+diff --git a/src/texts.py b/src/texts.py
+index 91a2bd7..74c23bc 100644
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -177,6 +177,7 @@ TEXTS = {
+     194: '› M TrackView gauge',
+     195: 'Top (info below)',
+     196: 'Bottom (info above)',
++    205: 'Car data: gear, lamps, rpm (after a restart)',
+     120: 'Several: in turn',
+     121: 'Several: joined, scrolling',
+     122: 'Date',
+@@ -387,6 +388,7 @@ KO = {
+     194: '› M TrackView 게이지 위치',
+     195: '위 (정보는 아래)',
+     196: '아래 (정보는 위)',
++    205: '차량 데이터 받기 (재부팅 후 적용)',
+     120: '여러 개: 번갈아 보기',
+     121: '여러 개: 이어서 흐르기',
+     122: '날짜',

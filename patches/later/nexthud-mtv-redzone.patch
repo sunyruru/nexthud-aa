@@ -1,0 +1,20 @@
+--- a/src/nexthudmtv.h	2026-12-21 16:55:27.000000000 +0900
++++ b/src/nexthudmtv.h	2026-12-22 02:10:17.334413894 +0900
+@@ -29,7 +29,7 @@
+ // the light's colour by the engine speed (the driver: "the gauge's colour changing with the rpm"): light blue, white, yellow, orange,
+ // red; mode 1: the whole lit part by the engine speed, 2: each part by its own place on the band (zones)
+ alignas(8) int g_mtvColMode = 2;  // v1.2 beta: the driver chose the zones (B)
+-alignas(8) static const short kMtvColRpm[5] = { 0, 3000, 5000, 6000, 6800 };
++alignas(8) static const short kMtvColRpm[5] = { 0, 3000, 4000, 5000, 6000 };  // nexthud-aa (the driver): orange from 5000, red from 6000
+ alignas(8) static const u8 kMtvCol[5][3] = { { 150, 200, 255 }, { 255, 255, 255 }, { 255, 222, 80 }, { 255, 140, 30 }, { 255, 45, 30 } };
+ void mtvTint(int rpm, int *c) {
+   int k = 0;
+@@ -67,6 +67,8 @@
+         continue;
+       int al = (r8 - (int)rp[dx]) * 57 + 128;  // a soft edge 0.14 of 1000 rpm wide where the light ends
+       al = al < 0 ? 0 : al > 256 ? 256 : al;
++      if (g_mtvColMode == 2 && rp[dx] >= 192 && al < 112)  // nexthud-aa (the driver): the red zone (6000 rpm up) always lit, dimly
++        al = 112;
+       u8 *q = g_hud + (y * W + x) * 4;
+       const int *tc = g_mtvColMode == 2 ? zone[rp[dx]] : tw;
+       for (int c = 0; c < 3; c++) {

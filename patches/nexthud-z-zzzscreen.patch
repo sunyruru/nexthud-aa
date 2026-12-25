@@ -1,0 +1,1123 @@
+--- a/build.sh
++++ b/build.sh
+@@ -82,7 +82,7 @@
+ # HUD type >" (120), "iDrive control >" (40), "Restart to apply" (9) (until 1.5.10 also "Restart CarPlay", 144); 41 only
+ # "Touchpad >" (43); 44 only "Enable touchpad" (7) and "Touchpad sensitivity >" (49): iDrive 6's own touchpad, set up in carplay.ini
+ # (1.5.0, issue #29)
+-keep_states = {20, 402, 407, 418, 480, 1153, 1169, 1186, 1224, 1241, 1250, 1274, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
++keep_states = {20, 1356, 402, 407, 418, 480, 1153, 1169, 1186, 1224, 1241, 1250, 1274, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
+ _ks = None  # G30-3.0: no 392 (Redraw after a warning); 402, 407 (Update from USB, Previous version)  # G30-1.0: Lane row from (175) on the first page; HUD info (283, 303, 323, 347); G30-2.0: no iDrive control (41, 44, 50)
+ keep_rows = {20: {8, 414, 1112, 9}}  # v3.17: the update rows and the debug log moved to Update and tools (1112 > 1111)  # v1.1: no Lane row from (174), no Lanes under the warning (369): NEXTHUD draws its own  # G30-3.9: NEXTHUD > (414); v1.0: no HUD info > (280)
+ _kr = None  # G30-3.0: rows 368, 369, 396, 391 gone; Update from USB (400), Previous version (405)  # G30-2.7: Lane position as before (396)  # G30-1.0: Lane row from > (174) and HUD debug log (108); G30-2.0: iDrive control > (40) gone
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2111,7 +2111,7 @@
+ struct Tune {
+   const char *file, *off;  // the value's file; a switch file of the same setting removed with any choice (the menu decides)
+   unsigned action0, model0;  // actions action0..+3, raBoolModels model0..+3
+-  u32 val[7];
++  u32 val[8];
+   int def;
+   const char *label;
+   unsigned action4, model4;  // info6: a fifth choice (its own ids, val[4]); 0 = four choices
+@@ -2161,7 +2161,7 @@
+   // gauge's right end); two radios, the other ids unused
+   { "nexthud_mtv_gauge", 0, 1170, 1174, { 0, 1, 2, 3 }, 0, "NEXTHUD: M TrackView gauge" },
+   // nexthud-aa: the font: 0 Pretendard (NEXTHUD's), 4 Goldman, 5 R One, 2 Chakra Petch, 3 Saira, 6 Michroma, 7 bold (nexthudfonts.h)
+-  { "nexthud_font", 0, 1187, 1191, { 0, 4, 5, 2, 3, 6, 7 }, 0, "NEXTHUD: number font", 1211, 1214, 7 },
++  { "nexthud_font", 0, 1187, 1191, { 0, 4, 5, 2, 3, 6, 7, 8 }, 0, "NEXTHUD: number font", 1357, 1361, 8 },
+   // nexthud-aa: the guidance after the next one: 0 a second line, 1 in the same line, 2 off (NEXTHUD's own line)
+   { "nexthud_next", 0, 1225, 1228, { 0, 1, 2 }, 0, "NEXTHUD: next guidance", 0, 0, 3 },
+   { "nexthud_neon_style", 0, 1251, 1256, { 4, 3, 0, 2, 1 }, 0, "NEXTHUD: cyberpunk look", 1255, 1260 },  // nexthud-aa: nexthudcyber.h (cyberSet); neon first, and the default
+@@ -2395,10 +2395,15 @@
+   return true;
+ }
+ // v1.7: an info item's line: 0 off, 1 top, 2 bottom
++// nexthud-aa: one check for the date and the time, and for the drive's time and distance: the second follows the first
++const LineItem *linePair(const LineItem &t) {
++  return &t == &kLines[0] || &t == &kLines[5] || &t == &kRLines[2] || &t == &kRLines[7] ? &t + 1 : nullptr;
++}
+ u32 lineOf(const LineItem &t) {
+   alignas(8) char p[128];
+   cfgPath(t.file, p, sizeof p);
+-  return flagNum(p, t.def, 0, 2);
++  u32 v = flagNum(p, t.def, 0, 2);
++  return v || !linePair(t) ? v : lineOf(*linePair(t));
+ }
+ void lineModels(const LineItem &t) {
+   u32 v = lineOf(t);
+@@ -2411,7 +2416,7 @@
+   writeNum(t.file, v);
+   lineModels(t);
+   // v3.17: one check for the song and its artist (the artist rows left the menu): the artist follows the song
+-  const LineItem *art = &t == &kLines[2] ? &kLines[3] : &t == &kRLines[4] ? &kRLines[5] : nullptr;
++  const LineItem *art = &t == &kLines[2] ? &kLines[3] : &t == &kRLines[4] ? &kRLines[5] : linePair(t);
+   if (art) {
+     writeNum(art->file, v);
+     lineModels(*art);
+@@ -2540,6 +2545,7 @@
+ TUNE_STUB(21, 4)
+ TUNE_STUB(21, 5)
+ TUNE_STUB(21, 6)
++TUNE_STUB(21, 7)
+ TUNE_STUB(22, 0)  // nexthud-aa: the guidance after the next one
+ TUNE_STUB(22, 1)
+ TUNE_STUB(22, 2)
+@@ -3441,7 +3447,7 @@
+     self->addHandler(kCars[k].action, d);
+   }
+   {  // 1.6.5-lanes7: Lane row tuning, both menus
+-    static const Stub tunes[kTuneN][7] = { { onTune00, onTune01, onTune02, onTune03, onTune04 },
++    static const Stub tunes[kTuneN][8] = { { onTune00, onTune01, onTune02, onTune03, onTune04 },
+                                            { onTune10, onTune11, onTune12, onTune13 },
+                                            { onTune20, onTune21, onTune22, onTune23 },
+                                            { onTune30, onTune31, onTune32, onTune33 },
+@@ -3462,7 +3468,7 @@
+                                            { onTune180, onTune181, onTune182, onTune183, onTune184 },
+                                            { onTune190, onTune191, onTune192, onTune193 },
+                                            { onTune200, onTune201, onTune202, onTune203 },
+-                                           { onTune210, onTune211, onTune212, onTune213, onTune214, onTune215, onTune216 },
++                                           { onTune210, onTune211, onTune212, onTune213, onTune214, onTune215, onTune216, onTune217 },
+                                            { onTune220, onTune221, onTune222 },
+                                            { onTune230, onTune231, onTune232, onTune233, onTune234 },
+                                            { onTune240, onTune241, onTune242, onTune243, onTune244, onTune245, onTune246 } };
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -630,7 +630,7 @@
+       u32 i = r * g->w + q;
+       u32 lv = data[g->off + (i >> 2)] >> ((i & 3) * 2) & 3;
+       if (lv)
+-        blend(x + g->x + (int)q, y + g->y + (int)r, c, g_dot ? lv >> 1 << 4 : kLv[lv]);  // nexthud-aa: the dot theme: hard edges
++        blend(x + g->x + (int)q, y + g->y + (int)r, c, kLv[lv]);
+     }
+   return g->adv;
+ }
+@@ -686,8 +686,6 @@
+           }
+         }
+         sum = (sum + 8) >> 4;
+-        if (g_dot)
+-          sum = sum >> 3 << 3;  // nexthud-aa
+         if (sum)
+           blend(x + px, y + py, c, sum);
+       }
+@@ -696,6 +694,7 @@
+   return pen * k >> 8;
+ }
+ alignas(8) const Rgb kUnit = { 170, 176, 188 };  // nexthud-aa: the units, as the gear's letter
++const int kUnitTone = 154;  // nexthud-aa: 0 .. 256
+ int unitAt(const char *s, char *num, int n) {  // where the unit starts (after the last digit); num: what comes before it
+   int at = 0;
+   for (int i = 0; s[i]; i++)
+@@ -707,7 +706,35 @@
+   num[at] = 0;
+   return at;
+ }
+-const int kBk = 205, kBs = 319;  // nexthud-aa: the distance's figures, a part of kBig
++const int kBk = 205, kBs = 319;
++// nexthud-aa: a unit after its figure: smaller (kUn, always Pretendard), on the figure's foot, in the figure's own colour toned down
++int footOf(const Font &f);
++inline Rgb unitCol(Rgb c) { return { (u8)(c.r * kUnitTone >> 8), (u8)(c.g * kUnitTone >> 8), (u8)(c.b * kUnitTone >> 8) }; }
++int unitText(const Font &f, int x, int y, const char *s, Rgb c, int k = 256, bool draw = true) {  // k: the text's size; returns its width
++  alignas(8) static const char *const kNames[8] = { "km/h", "km", "cm", "mph", "mi", "m", "ft", "yd" };
++  int at = 0, len = 0;
++  for (int i = 1; s[i] && !len; i++)
++    for (int u = 0; u < 8 && !len && s[i - 1] >= '0' && s[i - 1] <= '9'; u++) {
++      int j = 0;
++      while (kNames[u][j] && s[i + j] == kNames[u][j])
++        j++;
++      if (!kNames[u][j])
++        at = i, len = j;
++    }
++  auto put = [&](int px, int py, const char *t, Rgb col, int q) {
++    return !draw ? textWidth(f, t) * q >> 8 : q == 256 ? text(f, px, py, t, col) : textSmall(f, px, py, t, col, q, 65536 / q);
++  };
++  alignas(8) char fig[96], un[8];
++  if (!len || at >= (int)sizeof fig)
++    return put(x, y, s, c, k);
++  snprintf(fig, (u32)at + 1, "%s", s);
++  snprintf(un, (u32)len + 1, "%s", s + at);
++  const Font &fu = kUn[k == 256];
++  const Glyph *g1 = glyph(f, '1');  // its foot is flat: an 8's hangs a row lower
++  int w = put(x, y, fig, c, k) + 2;
++  w += draw ? text(fu, x + w, y + (((g1 ? g1->y + (int)g1->h : 0) * k + 128) >> 8), un, unitCol(c)) : textWidth(fu, un);
++  return s[at + len] ? w + put(x + w, y, s + at + len, c, k) : w;
++}  // nexthud-aa: the distance's figures, a part of kBig
+ int footOf(const Font &f) {  // the row under the font's digits, from its top
+   const Glyph *g = glyph(f, '8');
+   return g ? g->y + (int)g->h : 0;
+@@ -812,7 +839,7 @@
+ // v1.2 (the driver's photo of v1.1's test mark): the red speed line stays at about row 155 and curves up only at the right edge, so
+ // the safe area goes down to row 148, and the song can have a line of its own there (rows 121..148, x 12..255).
+ const int kTop = 4, kMidTop = 22, kLineY = 108, kSafeBottom = 148, kLeft = 7, kRight = 270;
+-const int kSongY = 121, kSongL = 12, kSongR = 255;
++const int kSongY = 114, kSongL = 34, kSongR = 244;  // nexthud-aa: was 121, 12, 255: from row 141 on it fades, sooner to the sides (docs/design/hud-area.md)
+ 
+ // the local date and time (the plugin's own clock setting, kombi_clock_utc, rgkombi.cpp): "12.16 (수)", "17:11"
+ void dateTime(char *date, u32 dcap, char *tm, u32 tcap) {
+@@ -863,6 +890,11 @@
+   u8 routeArrow;     // v3.37: 0 the carpet, 1 floating darts, 2 the cards' screen, 255 the theme's
+   bool legacyRoute;  // v2.9: route guidance as the flat maneuver arrow (the "기존 경로 안내") instead of the AR road
+ };
++// nexthud-aa: one check in the menu for the date and the time, and for the drive's time and distance: on when either was (the first's line)
++inline void pairLines(u8 *cfg) {
++  for (int it = kItDate; it <= kItDrive; it += kItDrive - kItDate)
++    cfg[it] = cfg[it + 1] = cfg[it] ? cfg[it] : cfg[it + 1];
++}
+ enum { kRtStreet, kRtRem };  // rline[0], [1]; rline[2 ..] as kIt*
+ alignas(8) static const char *const kRtFile[9] = { "nexthud_rline_street", "nexthud_rline_rem",   "nexthud_rline_date",
+                                                    "nexthud_rline_time",   "nexthud_rline_song",  "nexthud_rline_artist",
+@@ -890,26 +922,30 @@
+     char *d = g_itText[n];
+     const u32 cap = sizeof g_itText[0];
+     Rgb c = kCyan;
+-    if (it == kItDate)
+-      snprintf(d, cap, "%s", dt), c = kWhite;
+-    else if (it == kItTime)
+-      snprintf(d, cap, "%s", tm), c = kWhite;
++    if (it == kItTime || it == kItDist)  // nexthud-aa: in the item before it (pairLines)
++      continue;
++    if (it == kItDate) {  // nexthud-aa: "12.24(목) 13:20", small; on a route's narrow line "12.24 13:20"
++      char *q = dt + 5;
++      while (*q && *q != '(')
++        q++;
++      q[-1] = 0;  // the point after the day
++      snprintf(d, cap, "\x01%s%s %s", dt + 5, cfg == in.line ? q : "", tm), c = kWhite;
++    }
+     else if (it == kItSong) {
+       if (!songHere)
+         continue;
+-      snprintf(d, cap, "♪ %s", st.song), c = kAmber;
++      bool both = cfg[kItArtist] == line && st.artist[0];  // nexthud-aa: one item, as in the menu
++      snprintf(d, cap, both ? "♪ %s · %s" : "♪ %s", st.song, st.artist), c = kDrive;
+     } else if (it == kItArtist) {
+-      if (!playing || !st.artist[0] || !g_songVisible)
++      if (songHere || !playing || !st.artist[0] || !g_songVisible)
+         continue;
+-      snprintf(d, cap, songHere ? "%s" : "♪ %s", st.artist), c = kAmber;  // after the song on its line: no second note
++      snprintf(d, cap, "♪ %s", st.artist), c = kDrive;
+     } else if (it == kItPlace) {
+       if (!in.placeName)
+         continue;
+       snprintf(d, cap, "%s", in.placeName);
+     } else if (it == kItDrive)
+-      snprintf(d, cap, "\uE005 %u:%02u", in.driveMin / 60, in.driveMin % 60), c = kDrive;  // nexthud-aa: icons
+-    else
+-      snprintf(d, cap, "\uE006 %u.%ukm", in.distM / 1000, in.distM / 100 % 10), c = kDrive;
++      snprintf(d, cap, "\uE005 %u:%02u  %u.%ukm", in.driveMin / 60, in.driveMin % 60, in.distM / 1000, in.distM / 100 % 10), c = kDrive;  // nexthud-aa: an icon
+     g_itCol[n++] = c;
+   }
+   if (last && last[0] && n < 10)
+@@ -926,29 +962,20 @@
+ // a line's items in the box x .. x + maxW at row y (align 0 centred, 1 to the right): in turn (one every 4 s, a long one scrolling
+ // on its own) or joined with " · " and scrolling as one when too long. key: what keeps the scroll going while the line's texts change
+ // (the clock): the song and the place, not the time
+-// v3.3 neon: the info lines' white in cyan, their amber in pink
+ extern int g_cyber;  // nexthud-aa: the cyberpunk theme's look (nexthudcyber.h)
+ bool neonOwn();
+-inline Rgb themeCol(Rgb c) {
+-  if (g_cyber && c.r == kCyan.r && c.g == kCyan.g && c.b == kCyan.b)
+-    return kWhite;
+-  if (!neonOwn())
+-    return c;
+-  if (c.r == kWhite.r && c.g == kWhite.g && c.b == kWhite.b)
+-    return kNeonCyan;
+-  if (c.r == kAmber.r && c.g == kAmber.g && c.b == kAmber.b)
+-    return kNeonPink;
+-  return c;
+-}
+-bool driveItem(const char *t) { return !g_dot && t[0] == (char)0xee && t[1] == (char)0x80 && (t[2] == (char)0x85 || t[2] == (char)0x86); }  // U+E005, E006
+-int itemWidth(const char *t) { return driveItem(t) ? textWidth(kSmall, "\uE005 ") + (textWidth(kSmall, t + 4) * 200 >> 8) : textWidth(kSmall, t); }
++inline Rgb themeCol(Rgb c) { return g_theme == 1 && c.r == kCyan.r && c.g == kCyan.g && c.b == kCyan.b ? kWhite : c; }  // nexthud-aa: the text white, the glow the road's (was cyan and pink)
++bool driveItem(const char *t) { return t[0] == 1 || t[0] == (char)0xee && t[1] == (char)0x80 && (t[2] == (char)0x85 || t[2] == (char)0x86); }  // U+E005, E006
++int itemWidth(const char *t) { return t[0] == 1 ? textWidth(kSmall, t + 1) * 205 >> 8 : driveItem(t) ? textWidth(kSmall, "\uE005 ") + unitText(kSmall, 0, 0, t + 4, kDrive, 200, false) : textWidth(kSmall, t); }
+ int itemText(int x, int y, const char *t, Rgb c) {
+   if (!driveItem(t))
+     return text(kSmall, x, y, t, c);
++  if (t[0] == 1)  // the date and the time, 80 %
++    return textSmall(kSmall, x, y + (footOf(kSmall) * 51 >> 8), t + 1, c, 205, 320);
+   alignas(8) const char ic[4] = { t[0], t[1], t[2], 0 };
+   text(kSmall, x, y, ic, c);
+   int w = textWidth(kSmall, "\uE005 ");
+-  return w + textSmall(kSmall, x + w, y + (footOf(kSmall) * 56 >> 8) - 1, t + 4, c, 200, 327);
++  return w + unitText(kSmall, x + w, y + (footOf(kSmall) * 56 >> 8) - 1, t + 4, c, 200);
+ }
+ void drawItems(u32 n, int mode, int x, int maxW, int y, int align, u32 key, u32 now) {
+   if (!n)
+@@ -959,9 +986,9 @@
+     int w = itemWidth(t);
+     w = w > maxW ? maxW : w;
+     if (driveItem(t))
+-      itemText(align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i]));
++      itemText(align == 2 ? x : align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i]));
+     else
+-      textFit(kSmall, align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i]), maxW);
++      textFit(kSmall, align == 2 ? x : align ? x + maxW - w : x + (maxW - w) / 2, y, t, themeCol(g_itCol[i]), maxW);
+     return;
+   }
+   const char *sep = " · ";
+@@ -971,7 +998,7 @@
+   int l = g_clipL, r = g_clipR;
+   g_clipL = x;
+   g_clipR = x + maxW;
+-  int x0 = align ? x + maxW - w : x + (maxW - w) / 2, rounds = 1;
++  int x0 = align == 2 ? x : align ? x + maxW - w : x + (maxW - w) / 2, rounds = 1;
+   bool moved = false;
+   if (w > maxW) {
+     int so = scrollOff(key, w);
+@@ -1038,7 +1065,7 @@
+ // the front, rows 2..90; 233 px from the side), and under it one line in 20 px text (rows 92..121): first "<name>님 안전운전하세요."
+ // alone for 4 s, then in turn every 4 s the chosen ones of: the date and the time, the song and the artist (while playing), the
+ // place, the drive time, the distance.
+-const int kCarY = 2, kCarBottom = 90, kInfoY = 92;
++const int kCarY = 2, kCarBottom = 90, kInfoY = 87;  // nexthud-aa: was 92
+ 
+ // v2.9: a P R N D gear row centred in [x, x+maxW] at row y; the current gear bright cyan, the rest grey. A manual number (D2) after D.
+ // Shown on the top or bottom info line when the menu puts the gear there (g_gear is '-' until a gear source gives it)
+@@ -1373,7 +1400,7 @@
+ void lampBloom(int cx, int cy, int r, Rgb c, u32 a256) {  // a soft round glow, strongest in the middle, rows above the info lines only
+   int r2 = r * r;
+   u32 inv = hud::udiv(1u << 16, (u32)(r2 ? r2 : 1));
+-  int yMax = 91 - g_closeUp;
++  int yMax = 86 - g_closeUp;
+   for (int y = cy - r; y <= cy + r && y < yMax; y++)
+     for (int x = cx - r; x <= cx + r; x++) {
+       int d2 = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+@@ -1624,7 +1651,7 @@
+   // the entrance's own flash is left out in this theme, so it comes only now)
+   u32 ft0 = g_closeFlashT && !g_closeRear && k >= 256 ? now - g_closeFlashT : 99999u;
+   int e = k * k * (768 - 2 * k) >> 16;  // eased, 0 .. 256
+-  g_closeUp = 10 * e >> 8;
++  g_closeUp = 5 * e >> 8;  // nexthud-aa: was 10; the lines 5 rows higher already
+   Rgb tint = closeTint(now);
+   ModeLook ml = modeLook();
+   if (256 - e > 0)
+@@ -1668,13 +1695,13 @@
+     if (!g_closeRear) {
+       int dh0 = (int)hud::udiv(pc.h * (u32)dw, pc.w);
+       u32 dim = 256 - (g_blinkE * 200 >> 8);
+-      headSteady(W / 2 + g_carDx, dw * 88 >> 8, bottom - (dh0 * 124 >> 8), (int)hud::udiv((u32)dw * 256, 238), g_headE, 91 - g_closeUp, sig & 1 ? dim : 256u,
++      headSteady(W / 2 + g_carDx, dw * 88 >> 8, bottom - (dh0 * 124 >> 8), (int)hud::udiv((u32)dw * 256, 238), g_headE, 86 - g_closeUp, sig & 1 ? dim : 256u,
+                  sig & 2 ? dim : 256u);
+     }
+   }
+   int x0 = W / 2 + g_carDx - dw / 2 - 1, x1 = W / 2 + g_carDx + dw / 2 + 1;
+   x0 = x0 < 0 ? 0 : x0, x1 = x1 > W ? W : x1;
+-  int L = 92 - g_closeUp;  // the top line's row
++  int L = 87 - g_closeUp;  // the top line's row
+   for (int y = L - 24; y <= bottom && y < H; y++) {  // the near part fades out, above the info lines
+     int keep = y >= L ? 0 : (L - y) * 256 / 24;  // under the top line's row: nothing of the car, ever (v3.26: it showed through the text)
+     int fs = e * 4 > 256 ? 256 : e * 4;  // the fade comes in over the first quarter of the way
+@@ -1687,7 +1714,7 @@
+   if (ft < 1600) {  // the headlights' flash: the lamps at 0.345 of the width out from the middle, 0.483 of the height up (kCloseOn)
+     int dh = (int)hud::udiv(pc.h * (u32)dw, pc.w);
+     int ly = bottom - (dh * 124 >> 8), lx = dw * 88 >> 8;
+-    headFlash(W / 2 + g_carDx, lx, ly, 256, fe, 91 - g_closeUp, false);  // v3.55
++    headFlash(W / 2 + g_carDx, lx, ly, 256, fe, 86 - g_closeUp, false);  // v3.55
+     g_fastUntil = g_smoothUntil = now + 200;
+   }
+ }
+@@ -1869,7 +1896,7 @@
+     drawGearRow(kSongL, kSongR - kSongL, kSongY - g_closeUp);
+   else {
+     u32 n = lineItems(st, in, 2, nullptr, nullptr);
+-    drawItems(n, in.mode[1], g_gauge ? 34 : kSongL, g_gauge ? 186 : kSongR - kSongL, kSongY - g_closeUp, 0, lineKey(st, in, 2), now);
++    drawItems(n, in.mode[1], g_gauge ? 34 : kSongL, g_gauge ? 168 : kSongR - kSongL, kSongY - g_closeUp, 0, lineKey(st, in, 2), now);
+   }
+ }
+ 
+@@ -2207,8 +2234,8 @@
+   return 0;
+ }
+ // nexthud-aa: every warning in one form: a camera's icon and the distance, as the car's own HUD has the
+-// limit sign: "[camera] 250m", "[camera 구간] 끝까지 8.4km" (in a section check, to its end), "[camera 보호] 250m"; the limit only when no
+-// distance is known. shortT: the narrow form
++// limit sign: "[camera] 250m", "[camera 구간] 끝까지 8.4km" (in a section check, to its end), "[camera 보호] 250m"; the camera alone when
++// no distance is known. shortT: the narrow form
+ bool hasWord(const char *s, const char *w) {
+   for (; *s; s++)
+     if (startsWith(s, w))
+@@ -2224,14 +2251,12 @@
+     snprintf(d, sizeof d, "%d.%dkm", dist / 1000, dist / 100 % 10);
+   else if (dist > 0)
+     snprintf(d, sizeof d, "%dm", end ? dist / 10 * 10 : dist);
+-  else if (kind == 1)
++  else if (kind == 1 || lim > 0)  // the car's own HUD has the limit
+     d[0] = 0;
+-  else if (lim > 0)
+-    snprintf(d, sizeof d, "%dkm/h", lim);
+   else
+     snprintf(d, sizeof d, "과속주의");
+-  snprintf(g_w.text, sizeof g_w.text, "%s %s%s", ic, end && dist > 0 ? "끝까지 " : "", d);
+-  snprintf(g_w.shortT, sizeof g_w.shortT, "%s %s%s", ic, end && dist > 0 ? "끝 " : "", d);
++  snprintf(g_w.text, sizeof g_w.text, "%s%s%s%s", ic, d[0] ? " " : "", end && dist > 0 ? "끝까지 " : "", d);
++  snprintf(g_w.shortT, sizeof g_w.shortT, "%s%s%s%s", ic, d[0] ? " " : "", end && dist > 0 ? "끝 " : "", d);
+ }
+ alignas(8) int g_warnDist = -1;  // the car's warning distance while it is fresh (warnDistStep)
+ void warnPick(const State &st, const Info &in) {
+@@ -2246,16 +2271,17 @@
+     g_w.on = true;
+     g_w.lim = warnLimOf(st.warnS);
+     g_w.red = g_w.lim > 0 && st.speed >= 0 && st.speed > g_w.lim * 10;
++    int dist = g_warnDist > 0 ? g_warnDist : in.speedSrc && g_own.on && g_own.cam >= 0 && (!g_w.lim || g_own.lim == g_w.lim) ? g_own.dist : -1;  // else our list's camera of that limit
+     bool zone = hasWord(st.warnS, "보호") || hasWord(st.warnS, "어린이") || hasWord(st.warnS, "스쿨");
+     if (g_w.lim > 0)  // the car's "구간" is a place with that limit, not a section check
+-      warnForms(g_w.lim, zone ? 2 : 0, g_warnDist);
++      warnForms(g_w.lim, zone ? 2 : 0, dist);
+     else {
+       // v1.5 (the 2026-12-22 16:42 drive: "과속주의" at 62 km/h before a 30 km/h zone, "30 km/h구간" within a second of falling under 30):
+       // the BMW navigation writes "과속주의" in the limit's place while the car is over it: red (v1.4 beta had it "limit not known")
+       g_w.over = hasWord(st.warnS, "과속");
+       g_w.red = g_w.over;
+       if (g_w.over)
+-        warnForms(0, 0, g_warnDist);
++        warnForms(0, 0, dist);
+       else {
+         snprintf(g_w.text, sizeof g_w.text, g_warnDist > 0 ? "%s %dm" : "%s", st.warnS, g_warnDist);
+         snprintf(g_w.shortT, sizeof g_w.shortT, "%s", st.warnS);
+@@ -2306,7 +2332,12 @@
+ bool warnLine(int x, int w, int y) {
+   if (!g_w.on || !g_w.text[0])
+     return false;
+-  textCentre(kSmall, x + w / 2, y, warnText(w), g_w.red ? kRed : kAmber, w);
++  const char *t = warnText(w);
++  int tw = unitText(kSmall, 0, 0, t, kRed, 256, false);  // nexthud-aa: its unit small; too long for it: as before, scrolling
++  if (tw <= w)
++    unitText(kSmall, x + (w - tw) / 2, y, t, g_w.red ? kRed : kAmber);
++  else
++    textCentre(kSmall, x + w / 2, y, t, g_w.red ? kRed : kAmber, w);
+   return true;
+ }
+ // the warning's text for a line cw px wide: the long form when it fits, else the short one
+@@ -3262,7 +3293,7 @@
+     tipY = 42 + r + (r * 17 >> 3);
+   pinLux(bx, tipY, r, col, a, true);
+   if (shownM(st) <= 50) {  // beside the head (over it, it hid the head)
+-    const char *lab = st.type == 24 ? "왼쪽 도착" : st.type == 25 ? "오른쪽 도착" : "도착";  // v3.14: the destination's side
++    const char *lab = "도착";  // v3.14: the destination's side
+     int lw = textWidth(kSmall, lab) + 14, hy = tipY - (r * 17 >> 3);
+     int lx = bx - lw / 2, ly = by + 6;  // v3.14: on the ground under the pin (over it, the car or the pin came under it)
+     lx = lx < 4 ? 4 : lx + lw > W - 4 ? W - 4 - lw : lx;
+@@ -3336,6 +3367,13 @@
+   int at = unitAt(st.nextS, num, sizeof num), y = y1 - ((footOf(kSmall) * kNk + 128) >> 8), w = textSmall(kSmall, x, y, num, dim, kNk, kNs);
+   return w + textSmall(kSmall, x + w, y, st.nextS + at, Rgb{ 132, 139, 148 }, kNk, kNs);
+ }
++alignas(8) int g_nameY = 0, g_nameR = 0;  // nexthud-aa: the road's name under a route's warning, its row (0: none) and its right end
++void roadName(const State &st) {  // after the road's picture is done: that is squeezed beside the upright gauge, or turned into dots
++  int rr = g_nameR, nw = textWidth(kSmall, st.road);
++  nw = nw * 200 >> 8;
++  if (nw <= rr - 135)  // a longer one would lie on the turn
++    textSmall(kSmall, rr - nw, g_nameY + (g_gauge == 1 && g_theme == 1 ? 27 : 4), st.road, kDrive, 200, 327);  // under the neon's darts
++}
+ void drawNext(const State &st) {  // two lines: the next one under the distance, on black (the darts reach there close to the turn)
+   alignas(8) const Rgb black = { 0, 0, 0 };
+   int x1 = g_dL + 2 + (textWidth(kSmall, st.nextS) * kNk >> 8);
+@@ -3562,7 +3600,10 @@
+     Rgb c2 = g_w.on && g_w.text[0] ? (g_w.red ? kRed : kAmber) : warm;
+     if (t2[0]) {
+       if (junction)
+-        textFit(kSmall, 20, 25, t2, c2, kMcL - 26);  // v3.60: x 20 (the turn signal's bar at the edge, now inside the HUD's sight)
++        if (unitText(kSmall, 0, 0, t2, c2, 256, false) <= kMcL - 26)
++          unitText(kSmall, 20, 25, t2, c2);
++        else
++          textFit(kSmall, 20, 25, t2, c2, kMcL - 26);  // v3.60: x 20 (the turn signal's bar at the edge, now inside the HUD's sight)
+       else
+         textCentre(kSmall, W / 2, 25, t2, c2, 240);
+     }
+@@ -3734,7 +3775,7 @@
+   if (st.remS[0]) {
+     alignas(8) char r2[48];
+     snprintf(r2, sizeof r2, "%s%s 남음", st.remS, unitName(st.remU));
+-    textSmall(kSmall, lx, 92 - (footOf(kSmall) * 200 >> 8), r2, kAmber, 200, 327);
++    unitText(kSmall, lx, 92 - (footOf(kSmall) * 200 >> 8), r2, kAmber, 200);
+   }
+   // the orange line across, rising under the road; the gear under it left, the distance right
+   alignas(8) const Rgb orange = { 255, 110, 40 };
+@@ -3757,16 +3798,14 @@
+   if (dm > kFarTurnM && !arriveType && !hasDir(st)) {  // v3.43 (the driver: "is it the rest or the next junction?"): far, small and named
+     alignas(8) char nx[48];
+     snprintf(nx, sizeof nx, "%s %s%s", nextLabel(st), num, unitName(st.units));  // v3.52
+-    int nw = textWidth(kSmall, nx);
+-    alignas(8) char fr[48];
+-    int at = unitAt(nx, fr, sizeof fr), fw = text(kSmall, 256 - nw, 102, fr, kWhite);
+-    text(kSmall, 256 - nw + fw, 102, nx + at, kUnit);
++    int nw = unitText(kSmall, 0, 0, nx, kWhite, 256, false);
++    unitText(kSmall, 256 - nw, 102, nx, kWhite);
+     dx = 256 - nw;
+   } else {
+-    int w = textWidth(kBig, num) * kBk >> 8, uw = textWidth(kSmall, unitName(st.units));
++    int w = textWidth(kBig, num) * kBk >> 8, uw = textWidth(kUn[2], unitName(st.units)) + 1;
+     dx = 256 - w - uw - 2;  // right (the speed and the gear left need the room); v3.35: ends at x 256 (its unit was cut off)
+     textSmall(kBig, dx, 134 - ((footOf(kBig) * kBk + 128) >> 8), num, kWhite, kBk, kBs);  // v3.35: 7 rows up (its foot was cut off)
+-    text(kSmall, dx + w + 2, 134 - footOf(kSmall), unitName(st.units), kUnit);
++    text(kUn[2], dx + w + 3, 134, unitName(st.units), unitCol(kWhite));
+   }
+   // v3.35 (the driver: "the guidance and the turn signal overlap"): in the cards theme the turn signal's arrows sit in the bottom band,
+   // between the gear and the distance, clear of the maneuver's words and the map card (the screen's own side arrows are left out)
+@@ -4155,11 +4194,11 @@
+   int h8 = (5 * 8) + ease * 27 * 8 / 300;                          // half height, 1/8 px (v3.79: up to 32 px at the turn)
+   // v3.80 (the driver: "for left / right more arrows, not longer ones"): a turn of 60 degrees and more as five darts (three for a
+   // slight one), the usual shape; the row within the HUD's width (4 gaps and a dart: 8.8 half heights, at most 26 px: 229 px)
+-  const int lenQ = 164;
+   int nD = ang >= 60 ? 5 : 3;
++  const int lenQ = nD == 5 ? 164 : 210, gapQ = g_cyber ? 14 : nD == 5 ? 12 : 17;  // nexthud-aa: a slight turn's ran into each other: sharper, further apart
+   if (nD == 5 && h8 > 26 * 8)
+     h8 = 26 * 8;
+-  int gap8 = h8 * (g_cyber ? 14 : 12) >> 3;  // centre to centre; v1.1 beta (the driver: "a little narrower"): 12 / 8 (was 15 / 8), the row 0.8 as wide
++  int gap8 = h8 * gapQ >> 3;  // centre to centre; v1.1 beta (the driver: "a little narrower"): 12 / 8 (was 15 / 8), the row 0.8 as wide
+   ModeLook ml = arrowLook();
+   int cx8 = (W / 2 + g_chevDx) * 8, cy8 = (50 + ease * 26 / 300) * 8;        // the row's middle
+   {  // v3.74: the row fitted between the distance's line (row 40) and the lane marks (4 px clear), smaller if it must be
+@@ -4173,7 +4212,7 @@
+       room = 8 * 8;
+     if (2 * ext > room) {
+       h8 = (int)hud::udiv((u32)h8 * (u32)room, (u32)(2 * ext));
+-      gap8 = h8 * (g_cyber ? 14 : 12) >> 3;
++      gap8 = h8 * gapQ >> 3;
+       ext = h8 * 266 >> 8;
+     }
+     if (cy8 + ext > lim8)
+@@ -4311,18 +4350,27 @@
+   Rgb ring = g_theme == 1 ? kNeonCyan : col;
+   alignas(8) const Rgb white = { 255, 255, 255 };
+   // the ground: a bright line with a soft glow over and under it, fading at both ends
+-  for (int x = 10; x < W - 10; x++) {  // v3.23: x 10 .. 266
+-    int e = x < 46 ? x - 10 : x > W - 50 ? W - 11 - x : 36;
+-    u32 m = (u32)(e * 7);  // 0 .. 252
+-    blend256(x, G, col, m);
+-    blend256(x, G + 1, col, m >> 1);
+-    for (int k = 1; k <= 4; k++) {
+-      blend256(x, G - k, col, m * (u32)(5 - k) >> 5);
+-      blend256(x, G + 1 + k, col, m * (u32)(5 - k) >> 5);
++  // nexthud-aa: thick under the car, thinner and fainter to its ends (the engine speed's bar's, or past the car)
++  alignas(8) static int carX = 0;
++  if (tFirst == now)
++    carX = left ? W - 69 : 68;
++  int x0 = g_gauge == 2 ? 51 : 22, x1 = g_gauge == 2 ? 240 : W - 22;
++  x0 = x0 < carX - 76 ? x0 : carX - 76, x1 = x1 > carX + 76 ? x1 : carX + 76;
++  x0 = x0 < 7 ? 7 : x0, x1 = x1 > 269 ? 269 : x1;
++  for (int x = x0; x <= x1; x++) {
++    int l = carX - 50 - x, r = x - carX - 50;
++    int m = l > 0 ? (x - x0) * 256 / (carX - 50 - x0) : r > 0 ? (x1 - x) * 256 / (x1 - carX - 50) : 256;  // 256 under the car .. 0
++    int h = 6 + (m * 30 >> 8);  // half its height, 1/16 px
++    for (int k = -4; k <= 4; k++) {
++      int d = (k < 0 ? -k : k) * 16, c = h - d + 8;
++      c = c < 0 ? 0 : c > 16 ? 16 : c;
++      blend256(x, G + 1 + k, col, (u32)(m * c >> 4));
++      if (!c)
++        blend256(x, G + 1 + k, col, (u32)(m * (80 - d) >> 9));
+     }
+   }
+   // the pin at the destination's side, its light and rings on the ground
+-  int in1 = g_gauge == 1 ? 20 : 0, px = left ? 40 + in1 : W - 41 - in1;  // v3.23: its rings (29 px) inside x 10 .. 266
++  int in1 = g_gauge == 1 ? 20 : g_gauge && left ? 24 : 0, px = left ? 40 + in1 : W - 41 - in1;  // v3.23: its rings (29 px) inside x 10 .. 266
+   int st8 = (int)((now / 125) & 7);
+   for (int k = 0; k < 2; k++) {
+     int s2 = (st8 + k * 4) & 7;
+@@ -4358,6 +4406,7 @@
+     xShown = cxT * 16;
+   xShown += (cxT * 16 - xShown) >> 2;  // a quarter of the way a frame
+   int cx = xShown >> 4;
++  carX = cx;
+   if (cx != cxT)
+     g_fastUntil = now + 300;
+   Rgb tint = neonOwn() ? kNeonCar : g_theme == 1 ? kNeonCyan : g_theme == 6 ? modeLook().a : kWhite;
+@@ -4368,13 +4417,15 @@
+   (void)dh;
+   // the tag under the pin
+   if (dm <= 50) {
+-    const char *lab = st.type == 24 ? "왼쪽 도착" : st.type == 25 ? "오른쪽 도착" : "도착";
++    const char *lab = "도착";
+     int lw = textWidth(kSmall, lab) + 14;
+     int lx = px - lw / 2;
+     lx = lx < 4 ? 4 : lx + lw > W - 4 ? W - 4 - lw : lx;
+     int lr = g_gauge == 1 ? 236 : 264;  // the gauges lie under the pin: over it there, under the street
+     if (g_gauge)
+-      lx = left || lx + lw - 7 > lr ? lr - lw : lx;
++      lx = left || lx + lw - 7 > lr ? lr - lw + (g_gauge == 2 ? 8 : 0) : lx;  // nexthud-aa: its end under the road's name's
++    extern bool g_arrText;  // nexthud-aa
++    g_arrText = g_gauge != 0;
+     text(kSmall, lx + 7, g_gauge ? 30 : G + 3, lab, white);  // v3.38 (the driver): no box round it
+     (void)col;
+   }
+@@ -4459,9 +4510,10 @@
+   text(kTiny, tx + 1, y - 12, unit, Rgb{ 120, 126, 138 });
+ }
+ #include "nexthudroad.h"  // nexthud-aa: the basic theme's road in another colour
++#include "nexthudcard.h"  // nexthud-aa: the cards' guidance
+ void screenRoute(const State &st, const Info &in, u32 now) {
+   if (g_routeArrow == 2) {  // v3.37: by the route style (the theme's by default)
+-    screenCards(st, in, now);
++    screenCard(st, in, now);  // nexthud-aa: was screenCards
+     return;
+   }
+   // v1.0 (larger after the first drive): the distance in 40 px figures top left; top right one 20 px line, in turn every 4 s: the
+@@ -4506,20 +4558,14 @@
+     snprintf(nx, sizeof nx, "%s %s%s", nextLabel(st), num, unitName(st.units));  // v3.52
+     if (dirOn)
+       snprintf(nx, sizeof nx, "%s%s", num, unitName(st.units));
+-    alignas(8) char fr[48];
+-    int at = unitAt(nx, fr, sizeof fr);
+-    w = text(kSmall, kDL, 4, fr, neonOwn() ? kNeonCyan : kWhite);
+-    w += text(kSmall, kDL + w, 4, nx + at, neonOwn() ? kNeonPink : kUnit);
++    w = unitText(kSmall, kDL, 4, nx, kWhite);
+   } else {
+-    if (neonOwn())  // v3.3 neon: the distance in cyan with a pink glow
+-      for (int k = 0; k < 4; k++)
+-        textSmall(kBig, kDL + (k == 0 ? -1 : k == 1 ? 1 : 0), yN + (k == 2 ? -1 : k == 3 ? 1 : 0), num, kNeonPink, kBk, kBs);
+     if (g_dot && dotWidth(num, 3) && dotWidth(unitName(unitsShown), 2)) {  // nexthud-aa
+       w = dotText(kDL, foot - 21, num, 3, kWhite, Rgb{ 190, 196, 214 });
+-      uw = dotText(kDL + w + 1, foot - 14, unitName(unitsShown), 2, kUnit, kUnit);
++      uw = dotText(kDL + w + 1, foot - 14, unitName(unitsShown), 2, unitCol(kWhite), unitCol(kWhite));
+     } else {
+-    w = textSmall(kBig, kDL, yN, num, neonOwn() ? kNeonCyan : kWhite, kBk, kBs);
+-    uw = text(kSmall, kDL + w + 1, foot - footOf(kSmall), unitName(unitsShown), neonOwn() ? kNeonPink : kUnit);
++    w = textSmall(kBig, kDL, yN, num, kWhite, kBk, kBs);
++    uw = text(kUn[2], kDL + w + 3, foot, unitName(unitsShown), unitCol(kWhite));
+     }
+   }
+   if (nextOn && two)
+@@ -4532,6 +4578,7 @@
+   int rx = kDL + w + uw + 12;  // the right line: from after the distance to the right edge
+   rx = rx < 110 ? 110 : rx;
+   int cw = kRR - rx;
++  const int yR = farNext ? 4 : foot - footOf(kSmall);  // nexthud-aa: on the distance's foot
+   alignas(8) static char rem[48], street[160];
+   rem[0] = 0;  // v1.1 beta: what is left of the route a bar at the bottom (drawRemBar), no longer a text in the lines
+   if (st.exitNo[0])
+@@ -4544,16 +4591,19 @@
+   g_arrowCol = g_w.on && g_w.red && ((now / 300) & 1) ? kRed : accent();
+   if (g_w.on && g_w.text[0]) {
+     const char *wt = warnText(cw);  // v1.1 beta: the short form where the long one does not fit
+-    int lw = textWidth(kSmall, wt);
+-    lw = lw > cw ? cw : lw;
+-    textFit(kSmall, kRR - lw, 4, wt, g_w.red ? kRed : kAmber, cw);
++    int lw = unitText(kSmall, 0, 0, wt, kRed, 256, false);
++    if (lw <= cw)
++      unitText(kSmall, kRR - lw, yR, wt, g_w.red ? kRed : kAmber);
++    else
++      textFit(kSmall, kRR - cw, yR, wt, g_w.red ? kRed : kAmber, cw);
++    g_nameY = arrT ? 0 : yR + 21, g_nameR = g_gauge == 1 ? kRR - 26 : kRR;  // nexthud-aa: the road's name stays (roadName)
+   } else if (in.gearLine == 1) {  // v3.3: the gear row in the top line's place
+     drawGearRow(rx, cw, 4);
+   } else if (songNew(st)) {
+-    drawItems(routeItems(st, in, 2, street, rem), in.rmode[1], rx, cw, 4, 1, lineKey(st, in, 2), now);
++    drawItems(routeItems(st, in, 2, street, rem), in.rmode[1], rx, cw, yR, 1, lineKey(st, in, 2), now);
+   } else {  // v2.1: the route's own top items (the street, what is left, the seven), in turn or joined as set
+     u32 n = routeItems(st, in, 1, street, rem);
+-    drawItems(n, in.rmode[0], rx, cw, 4, 1, strHash(lineKey(st, in, 1), street), now);
++    drawItems(n, in.rmode[0], rx, cw, yR, 1, strHash(lineKey(st, in, 1), street), now);
+   }
+   // v1.7: the bottom line's items under the route (rows 121..148; v1.3: the song), the road ending at row 118
+   // v1.9: with the lane marks too (until v1.8 the bottom line waited while they were there: the song went at every junction)
+@@ -4566,17 +4616,17 @@
+     g_roadHalf = nlShow >= 5 ? 112 : nlShow >= 4 ? 128 : 150;  // v1.5: the lane marks: the whole road on screen (v3.23: narrower: the outer lanes' marks and the edges inside x 10 .. 266)
+   bool bottomUsed = false;
+   if (g_gauge == 2) {  // the engine speed lies there
+-    g_roadBottom = 118;
++    g_roadBottom = 111;
+     bottomUsed = true;
+   } else if (in.gearLine == 2) {  // v3.3: the gear row in the bottom line's place
+     drawGearRow(kSongL, kSongR - kSongL, kSongY);
+-    g_roadBottom = 118;
++    g_roadBottom = 111;
+     bottomUsed = true;
+   } else {
+     u32 n = routeItems(st, in, 2, street, rem);  // v2.1: the route's own bottom items
+     if (n) {
+-      drawItems(n, in.rmode[1], g_gauge ? 34 : kSongL, g_gauge ? 186 : kSongR - kSongL, kSongY, 0, lineKey(st, in, 2), now);
+-      g_roadBottom = 118;
++      drawItems(n, in.rmode[1], g_gauge ? 34 : kSongL, g_gauge ? 168 : kSongR - kSongL, kSongY, 0, lineKey(st, in, 2), now);
++      g_roadBottom = 111;
+       bottomUsed = true;
+     }
+   }
+@@ -4696,7 +4746,7 @@
+       }
+     }
+     if (g_theme != 1 && !g_dot)  // nexthud-aa: with lanes above their marks; else down to the road's bottom row
+-      leadCar(dm <= 300 ? turn : 0, dm, now, laneInfo ? kFloatRoadTop + 4 : g_roadBottom < 117 ? g_roadBottom : 117, laneInfo ? 2 : 4);
++      leadCar(dm <= 300 ? turn : 0, dm, now, laneInfo ? kFloatRoadTop + 4 : g_roadBottom < 117 ? g_roadBottom : 117, (laneInfo ? 2 : 4) - (g_nameY ? 1 : 0));  // lower under the name
+     else if (turn && dm <= 300)
+       standChevrons(turn, zTurn, dm, now);
+     else
+@@ -5816,9 +5866,7 @@
+   int x = cx - (int)pc.w / 2, y = cy - (int)pc.h / 2;
+   if (a16 < 16)
+     pictureA(pc, x, y, false, a16);
+-  else if (g_theme == 1)
+-    pictureTint(pc, x, y, neonOwn() ? kNeonCar : kNeonCyan);
+-  else if (g_theme == 6)
++  else if (g_theme == 6)  // nexthud-aa: the cyberpunk's as every theme's, to be read at once
+     pictureTint(pc, x, y, modeLook().a);
+   else
+     picture(pc, x, y);
+@@ -5917,7 +5965,7 @@
+   {  // v1.6: the gear it is in (it said R in D too, with something near)
+     alignas(8) char gl[2] = { g_gear >= '1' && g_gear <= '8' ? (g_manual ? 'M' : 'D') : g_gear, 0 };
+     if (g_gear != '-')
+-      textCentre(kNum, W - 28, 6, gl, white, 30);
++      text(kNum, W - 12 - textWidth(kNum, gl), 6, gl, white);  // nexthud-aa: on the right edge of the other screens
+   }
+   if (best < 999) {
+     alignas(8) char num[8];
+@@ -5933,7 +5981,7 @@
+     int lx = kRevCx + (ca * r * 74 >> 16), ly = by + (sa * r * 48 >> 16);
+     alignas(8) char lab[12];
+     snprintf(lab, sizeof lab, "%dcm", best);
+-    int lw = textWidth(kSmall, lab);
++    int lw = unitText(kSmall, 0, 0, lab, c, 256, false);
+     // v3.57 (the driver: "nothing overlapping"): the label clear of the car and every arc, at the screen's side the zone is on (zones
+     // 0 .. 2 the left, 3 .. 5 the right), level with the arc's middle, a fine leader line from the arc to it
+     bool rightSide = bz >= 3;
+@@ -5949,7 +5997,7 @@
+       disc8(lx * 8, ly * 8, 10, 10, c, 12);
+     }
+     // v1.1 beta (the driver: "no box round the distance"): the figure alone (v3.57 had a dark glass pill with a rim round it)
+-    text(kSmall, tx, ty + 2, lab, c);
++    unitText(kSmall, tx, ty + 2, lab, c);
+     (void)num;
+   } else {
+     text(kSmall, 9, 100, g_pdcN ? "물체 없음" : "센서 대기 중", grey);  // v3.57: one short line, bottom left, clear of the rings
+@@ -6119,8 +6167,8 @@
+         in.line[it] = (u8)cfgNum(kItFile[it], kItDef[it], 2);
+         changed = changed || in.line[it] != info.line[it];
+       }
+-      in.mode[0] = (u8)(cfgNum("nexthud_top_mode", 0, 1));
+-      in.mode[1] = (u8)(cfgNum("nexthud_bot_mode", 1, 1));
++      pairLines(in.line);
++      in.mode[0] = in.mode[1] = in.rmode[0] = in.rmode[1] = (u8)(cfgNum("nexthud_top_mode", 0, 1));  // nexthud-aa: one choice for every line
+       // v3.36 (the driver: "delete the car picture menu, follow the theme"): the front car in every theme (AR: its bumper), the close-up
+       // in the close-up theme; the side and the rear only in the animations (the greeting, the turn signal's turn, reverse)
+       u32 car = 0;
+@@ -6143,7 +6191,7 @@
+       g_gaugeSet = in.gearLine == 3 ? 1 : in.gearLine ? 2 : 0;
+       in.gearLine = in.gearLine ? 4 : 0;  // the gear is drawn with the gauges (4: no row or column of NEXTHUD's)
+       in.mtvBottom = (u8)cfgNum("nexthud_mtv_gauge", 0, 1);  // v1.3 beta
+-      fontSet(cfgNum("nexthud_font", 0, 7));  // nexthud-aa: the chosen font (nexthudfonts.h)
++      fontSet(cfgNum("nexthud_font", 0, 8));  // nexthud-aa: the chosen font (nexthudfonts.h)
+       g_mtvBottom = in.mtvBottom != 0;
+       in.nearMode = (u8)cfgNum("nexthud_near", 0, 2);  // v1.1 beta  // v2.9: the gear row on 0 off, 1 top, 2 bottom; v3.3: 3 a column left
+       in.theme = (u8)cfgNum("nexthud_theme", 0, 9);  // v3.36: 7 the close-up (the basic theme with the car brought close)
+@@ -6174,8 +6222,8 @@
+         in.rline[i] = (u8)cfgNum(kRtFile[i], kRtDef[i], 2);
+         changed = changed || in.rline[i] != info.rline[i];
+       }
+-      in.rmode[0] = (u8)cfgNum("nexthud_rtop_mode", 0, 1);
+-      in.rmode[1] = (u8)cfgNum("nexthud_rbot_mode", 1, 1);
++      pairLines(in.rline + 2);
++      in.rline[kRtRem] = 0;  // nexthud-aa: Android Auto never says it (issue 5): its rows left the menu
+       in.speedSrc = (u8)cfgNum("nexthud_speed_src", 2, 2);  // nexthud-aa: both unless chosen (was 0)
+       in.learn = !cfgHas("nexthud_no_learn");
+       u32 rs = cfgNum("nexthud_route_style", 0, 9);  // v3.14: route guidance: 0 the theme's, 1 the KOMBI's own arrows
+@@ -6225,6 +6273,8 @@
+     bool got = readState(fresh);
+     if (got)
+       st = fresh;
++    if (got)
++      g_mtvWay = st.have && st.known;  // nexthud-aa: M TrackView's turn
+     if (got && info.routeHide)
+       st.have = 0, st.known = 0;  // v1.1 beta: route guidance not shown: the usual screen stays (the car's own warnings still come)
+     {  // v3.68 (the driver: "the guidance moves on before I have turned"): TMAP's next maneuver comes at 0 m, at the junction's entry
+@@ -6868,10 +6918,12 @@
+     else if (noting)
+       screenNote(noteText);  // v3.28: the USB install's step, for a few seconds
+     else if (st.have && st.known) {  // v1.4: a route stays a route under the warning (red arrow)
+-      g_nextFoot = 0;
++      g_nextFoot = g_nameY = 0;
+       screenRoute(st, info, now);
+       roadColour(st);  // nexthud-aa
+       dotRoad(st);  // nexthud-aa
++      if (g_nameY)
++        roadName(st);  // nexthud-aa
+       if (g_gauge && g_routeArrow != 2)
+         drawGauges(st, true, g_blinkLit, now);
+       if (g_nextFoot)
+--- a/src/nexthudmtv.h
++++ b/src/nexthudmtv.h
+@@ -133,6 +133,24 @@
+ #include "nexthudtrack.h"  // nexthud-aa: the figures, the torque line, the notice of a new theme
+ // v1.2 beta (the driver): the info lines under the band (they were not drawn in this theme): the top one to the right edge under the
+ // gear (raised to row 38), the bottom one inside the turn signals' arrows; both fading out at their sides
++alignas(8) bool g_mtvWay = false;  // nexthud-aa: a route runs, though not shown
++// nexthud-aa: from 300 m on the turn in an info line's place: its arrow, distance and road; false: nothing to show
++bool mtvTurn(const State &st, int x, int w, int y) {
++  int dm = shownM(st);
++  if (!g_mtvWay || dm < 0 || dm > 300 || !st.distS[0])
++    return false;
++  alignas(8) char d[48];
++  snprintf(d, sizeof d, "%s%s", st.distS, unitName(st.units));
++  int a = hasDir(st) ? 24 : 0, dw = unitText(kSmall, 0, 0, d, kWhite, 256, false), rw = textWidth(kSmall, st.road), room = w - a - dw - 12;
++  rw = rw > room ? room : rw;
++  x += (w - a - dw - (rw > 0 ? 12 + rw : 0)) / 2;
++  if (a)
++    dirArrow(x + 17, y + footOf(kSmall), 18, st, kCyan);
++  unitText(kSmall, x + a, y, d, kWhite);
++  if (rw > 0)
++    textFit(kSmall, x + a + dw + 12, y, st.road, kWhite, rw);
++  return true;
++}
+ void mtvIdle(const State &st, const Info &in, u32 now) {
+   extern int g_rpm;
+   int target = g_rpm > 0 ? (g_rpm > 9999 ? 9999 : g_rpm) : 0;
+@@ -151,43 +169,49 @@
+   }
+   if (in.mtvBottom) {  // v1.3 beta (the driver): the gauge at the bottom (ending above row ~140, the HUD's sight there), the info
+     // lines at the top (inside the turn signals' arrows, which come to the top corners), the gear small under the gauge's right end
+-    mtvBand(g_mtvRpm, 78, 256);
+-    mtvFigures(g_mtvRpm, 78, shift, g_mtvOverLv);
++    mtvBand(g_mtvRpm, kMtvLow, 256);
++    mtvFigures(g_mtvRpm, kMtvLow, shift, g_mtvOverLv);
+     g_mtvOver = ovWas;
+-    mtvTorque(62, now);
++    mtvTorque(55, now);
+     u32 n;
+-    if (!warnLine(44, 178, 2)) {
++    bool warn = warnLine(44, 178, 0);
++    if (!warn && !mtvTurn(st, 44, 178, 1)) {
+       n = lineItems(st, in, 1, nullptr, nullptr);
+       g_noEnds = true;
+-      drawItems(n, in.mode[0], 44, 178, 0, 0, lineKey(st, in, 1), now);
++      drawItems(n, in.mode[0], 44, 178, 1, 0, lineKey(st, in, 1), now);
+       g_noEnds = false;
+       fadeSides(44, 178, 0, 30, 16);
+     }
+-    n = lineItems(st, in, 2, nullptr, nullptr);
+-    g_noEnds = true;
+-    drawItems(n, in.mode[1], 44, 178, 28, 0, lineKey(st, in, 2), now);
+-    g_noEnds = false;
+-    fadeSides(44, 178, 28, 28, 16);
+-    mtvGear(102, kMid);
++    if (!warn || !mtvTurn(st, 44, 178, 22)) {
++      n = lineItems(st, in, 2, nullptr, nullptr);
++      g_noEnds = true;
++      drawItems(n, in.mode[1], 44, 178, 22, 0, lineKey(st, in, 2), now);
++      g_noEnds = false;
++      fadeSides(44, 178, 22, 28, 16);
++    }
++    mtvGear(kMtvLow + 21, kMid);
+     return;
+   }
+   mtvBand(g_mtvRpm, kMtvTop, 256);
+   mtvFigures(g_mtvRpm, kMtvTop, shift, g_mtvOverLv);
+   g_mtvOver = ovWas;
+-  mtvTorque(70, now);
++  mtvTorque(74, now);
+   u32 n;
+-  if (!warnLine(20, 237, kInfoY)) {  // v1.5: the warning in the top line's place
++  bool warn = warnLine(20, 237, kInfoY + 2);
++  if (!warn && !mtvTurn(st, 20, 237, kInfoY + 2)) {  // v1.5: the warning in the top line's place
+     n = lineItems(st, in, 1, nullptr, nullptr);
+     g_noEnds = true;
+-    drawItems(n, in.mode[0], 20, 242, kInfoY, 0, lineKey(st, in, 1), now);
++    drawItems(n, in.mode[0], 20, 242, kInfoY + 2, 0, lineKey(st, in, 1), now);
++    g_noEnds = false;
++    fadeSides(20, 242, kInfoY + 2, 30, 16);
++  }
++  if (!warn || !mtvTurn(st, 50, 172, kSongY)) {
++    n = lineItems(st, in, 2, nullptr, nullptr);
++    g_noEnds = true;
++    drawItems(n, in.mode[1], 50, 172, kSongY, 0, lineKey(st, in, 2), now);
+     g_noEnds = false;
+-    fadeSides(20, 242, kInfoY, 30, 16);
++    fadeSides(50, 172, kSongY, 28, 16);
+   }
+-  n = lineItems(st, in, 2, nullptr, nullptr);
+-  g_noEnds = true;
+-  drawItems(n, in.mode[1], 50, 172, kSongY, 0, lineKey(st, in, 2), now);
+-  g_noEnds = false;
+-  fadeSides(50, 172, kSongY, 28, 16);
+   mtvGear(kMtvTop + 24, kMid);
+ }
+ 
+@@ -263,12 +287,12 @@
+     clear();
+     int rpm = f < 14 ? 7000 * kMtvUp[f] / 1000 : 7000 - (7000 - end) * kMtvDown[f - 14] / 1000;
+     u32 a = f < 7 ? (u32)(f + 1) * 256 / 7 : 256;
+-    mtvBand(rpm, g_mtvBottom ? 78 : kMtvTop, a);
++    mtvBand(rpm, g_mtvBottom ? kMtvLow : kMtvTop, a);
+     if (f >= 3)
+-      mtvFigures(rpm, g_mtvBottom ? 78 : kMtvTop, false, 256);
++      mtvFigures(rpm, g_mtvBottom ? kMtvLow : kMtvTop, false, 256);
+     if (f >= 3)
+       if (g_mtvBottom)
+-        mtvGear(102, kMid);
++        mtvGear(kMtvLow + 21, kMid);
+       else
+         mtvGear(kMtvTop + 24, kMid);  // v1.2 beta: where the idle screen has it
+     post(40);
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -127,7 +127,7 @@
+     113: "Keep where the car's warnings come",
+     # v1.7: the info lines, the car picture
+     114: 'Car picture',
+-    115: 'Usual: top line',
++    115: 'Usual',
+     116: 'Usual: bottom line',
+     117: 'From the front',
+     118: 'From the side',
+@@ -190,7 +190,7 @@
+     210: '› Next guidance',
+     211: 'Two lines (default)',
+     212: 'One line',
+-    213: 'Across (default)',
++    213: 'Across (no bottom info line)',
+     214: 'Upright',
+     215: 'Beta features',
+     216: '› Beta features',
+@@ -213,20 +213,23 @@
+     233: 'Sunset',
+     234: 'Street Brawler (dots)',
+     238: 'Save logs to USB',
++    251: '› Warnings',
++    252: 'Warnings',
++    253: 'Saira light',
+     205: 'Car data: gear, lamps, rpm (after a restart)',
+     120: 'Several: in turn',
+     121: 'Several: joined, scrolling',
+-    122: 'Date',
++    122: 'Date and time',
+     123: 'Time',
+     124: 'Song and artist',
+     125: 'Artist',
+     126: 'Place',
+-    127: 'Drive time',
++    127: 'Drive time and distance',
+     128: 'Distance driven',
+     # v2.1: the route's own lines, the speed warning
+     129: 'Screen info',
+     130: 'Route guidance',
+-    131: 'Route: top line',
++    131: 'During a route',
+     132: 'Route: bottom line',
+     133: 'Speed warning',
+     134: 'Street',
+@@ -240,10 +243,10 @@
+     141: '› Screen info',
+     142: '› Route guidance',
+     143: '› Speed warning',
+-    144: '› Usual: top line',
+-    145: '› Usual: bottom line',
+-    146: '› Route: top line',
+-    147: '› Route: bottom line',
++    144: '› Usual',
++    145: 'Bottom line (not with gauges across)',
++    146: '› During a route',
++    147: 'Top line',
+ }
+ LANGS = ['de', 'en-UK', 'en-US', 'es-ES', 'es-US', 'fr-CA', 'fr-FR', 'it', 'nl-NL', 'pt', 'ru']
+ # Chinese head units: simplified (zh-CN, zh: the files tangshijiao's build used, shown in an F35's menu) and traditional (zh-TW)
+@@ -375,7 +378,7 @@
+     112: '노래 제목 분리',
+     113: '순정 경고 위치 기록',
+     114: '차 그림',
+-    115: '평상시 윗줄',
++    115: '평상시',
+     116: '평상시 아랫줄',
+     117: '정면',
+     118: '옆모습',
+@@ -437,7 +440,7 @@
+     210: '› 다음 안내',
+     211: '두 줄 (기본)',
+     212: '한 줄',
+-    213: '가로로 보기 (기본)',
++    213: '가로 (아랫줄 정보 안 나옴)',
+     214: '세로로 보기',
+     215: '베타 기능',
+     216: '› 베타 기능',
+@@ -460,19 +463,22 @@
+     233: 'Sunset',
+     234: '거리의싸움꾼 (도트)',
+     238: 'USB에 로그 저장',
++    251: '› 경고',
++    252: '경고',
++    253: 'Saira 얇게',
+     205: '차량 데이터 받기 (재부팅 후 적용)',
+     120: '여러 개: 번갈아 보기',
+     121: '여러 개: 이어서 흐르기',
+-    122: '날짜',
++    122: '날짜 · 시간',
+     123: '시간',
+     124: '노래 · 가수',
+     125: '가수',
+     126: '지역',
+-    127: '주행시간',
++    127: '주행시간 · 주행거리',
+     128: '주행거리',
+     129: '화면 정보',
+     130: '길안내 방식',
+-    131: '길안내 중 윗줄',
++    131: '길안내 중',
+     132: '길안내 중 아랫줄',
+     133: '과속 경고',
+     134: '도로 이름',
+@@ -485,10 +491,10 @@
+     141: '› 화면 정보',
+     142: '› 길안내 방식',
+     143: '› 과속 경고',
+-    144: '› 평상시 윗줄',
+-    145: '› 평상시 아랫줄',
+-    146: '› 길안내 중 윗줄',
+-    147: '› 길안내 중 아랫줄',
++    144: '› 평상시',
++    145: '아랫줄 (기어 가로면 안 나옴)',
++    146: '› 길안내 중',
++    147: '윗줄',
+ }
+ TRANSLATED = {'zh-CN': ZH_HANS, 'zh': ZH_HANS, 'zh-TW': ZH_HANT, 'ko': KO, 'ko-KR': KO}
+ 
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -127,6 +127,7 @@
+       <raAction id="1093"/>
+       <raAction id="1143"/>
+       <hmiAction id="1154" target="1153"/>
++      <hmiAction id="1354" target="1356"/>
+       <raAction id="1145"/>
+       <raAction id="1146"/>
+       <raAction id="1147"/>
+@@ -141,9 +142,10 @@
+       <raAction id="1188"/>
+       <raAction id="1189"/>
+       <raAction id="1190"/>
+-      <raAction id="1211"/>
+-      <raAction id="1212"/>
+-      <raAction id="1213"/>
++      <raAction id="1357"/>
++      <raAction id="1358"/>
++      <raAction id="1359"/>
++      <raAction id="1360"/>
+       <hmiAction id="1223" target="1224"/>
+       <raAction id="1225"/>
+       <raAction id="1226"/>
+@@ -511,9 +513,10 @@
+       <raBoolModel id="1192"/>
+       <raBoolModel id="1193"/>
+       <raBoolModel id="1194"/>
+-      <raBoolModel id="1214"/>
+-      <raBoolModel id="1215"/>
+-      <raBoolModel id="1216"/>
++      <raBoolModel id="1361"/>
++      <raBoolModel id="1362"/>
++      <raBoolModel id="1363"/>
++      <raBoolModel id="1364"/>
+       <raBoolModel id="1228"/>
+       <raBoolModel id="1229"/>
+       <raBoolModel id="1230"/>
+@@ -622,6 +625,9 @@
+       <textIdModel id="1245" textId="216"><synonyms/></textIdModel>
+       <textIdModel id="1246" textId="217"><synonyms/></textIdModel>
+       <textIdModel id="1317" textId="238"><synonyms/></textIdModel>
++      <textIdModel id="1352" textId="251"><synonyms/></textIdModel>
++      <textIdModel id="1353" textId="252"><synonyms/></textIdModel>
++      <textIdModel id="1366" textId="253"><synonyms/></textIdModel>
+       <textIdModel id="1308" textId="234"><synonyms/></textIdModel>
+       <textIdModel id="1261" textId="218"><synonyms/></textIdModel>
+       <textIdModel id="1262" textId="219"><synonyms/></textIdModel>
+@@ -734,8 +740,7 @@
+           <button action="952" id="1116" model="954" text=""/>
+           <button action="1000" id="1014" model="1020" text=""/>
+           <button action="1223" id="1239" model="1232" text=""/>
+-          <button action="801" id="903" model="834" text=""/>
+-          <button action="1154" id="1167" model="1156" text=""/>
++          <button action="1354" id="1355" model="1352" text=""/>
+           <checkbox action="419" id="422" model="420" text="" textModel="421"/>
+           <button action="1240" id="1247" model="1245" text=""/>
+         </components>
+@@ -748,9 +753,9 @@
+       <hmiState id="700" text="Without a route" textModel="702">
+         <components>
+           <button action="703" id="904" model="835" text=""/>
+-          <button action="705" id="905" model="836" text=""/>
+           <button action="721" id="1117" model="837" text=""/>
+-          <button action="761" id="1118" model="838" text=""/>
++          <radiobutton action="501" id="606" model="505" text="" textModel="509"/>
++          <radiobutton action="502" id="607" model="506" text="" textModel="510"/>
+           <checkbox action="1102" id="1105" model="1103" text="" textModel="1104"/>
+         </components>
+       </hmiState>
+@@ -791,11 +796,12 @@
+       <hmiState id="1186" text="Number font" textModel="1195">
+         <components>
+           <radiobutton action="1187" id="1201" model="1191" text="" textModel="1197"/>
++          <radiobutton action="1360" id="1365" model="1364" text="" textModel="1366"/>
++          <radiobutton action="1357" id="1220" model="1361" text="" textModel="1217"/>
+           <radiobutton action="1188" id="1202" model="1192" text="" textModel="1198"/>
+           <radiobutton action="1189" id="1203" model="1193" text="" textModel="1199"/>
+-          <radiobutton action="1211" id="1220" model="1214" text="" textModel="1217"/>
+-          <radiobutton action="1212" id="1221" model="1215" text="" textModel="1218"/>
+-          <radiobutton action="1213" id="1222" model="1216" text="" textModel="1219"/>
++          <radiobutton action="1358" id="1221" model="1362" text="" textModel="1218"/>
++          <radiobutton action="1359" id="1222" model="1363" text="" textModel="1219"/>
+           <radiobutton action="1190" id="1204" model="1194" text="" textModel="1200"/>
+         </components>
+       </hmiState>
+@@ -837,30 +843,18 @@
+       </hmiState>
+       <hmiState id="720" text="Top info" textModel="722">
+         <components>
+-          <radiobutton action="723" id="908" model="727" text="" textModel="509"/>
+-          <radiobutton action="724" id="909" model="728" text="" textModel="510"/>
++          <button action="721" id="1350" model="838" text=""/>
+           <checkbox action="731" id="910" model="740" text="" textModel="749"/>
+-          <checkbox action="732" id="911" model="741" text="" textModel="750"/>
+           <checkbox action="733" id="912" model="742" text="" textModel="525"/>
+-          <checkbox action="734" id="913" model="743" text="" textModel="526"/>
+           <checkbox action="735" id="914" model="744" text="" textModel="527"/>
+           <checkbox action="737" id="916" model="746" text="" textModel="529"/>
+           <checkbox action="738" id="917" model="747" text="" textModel="530"/>
+-          <checkbox action="739" id="918" model="748" text="" textModel="531"/>
+-        </components>
+-      </hmiState>
+-      <hmiState id="760" text="Bottom info" textModel="762">
+-        <components>
+-          <radiobutton action="763" id="919" model="767" text="" textModel="509"/>
+-          <radiobutton action="764" id="920" model="768" text="" textModel="510"/>
++          <button action="721" id="1351" model="836" text=""/>
+           <checkbox action="771" id="921" model="780" text="" textModel="749"/>
+-          <checkbox action="772" id="922" model="781" text="" textModel="750"/>
+           <checkbox action="773" id="923" model="782" text="" textModel="525"/>
+-          <checkbox action="774" id="924" model="783" text="" textModel="526"/>
+           <checkbox action="775" id="925" model="784" text="" textModel="527"/>
+           <checkbox action="777" id="927" model="786" text="" textModel="529"/>
+           <checkbox action="778" id="928" model="787" text="" textModel="530"/>
+-          <checkbox action="779" id="929" model="788" text="" textModel="531"/>
+         </components>
+       </hmiState>
+       <hmiState id="800" text="Speed warning" textModel="802">
+@@ -891,26 +885,22 @@
+       </hmiState>
+       <hmiState id="490" text="Top line info" textModel="474">
+         <components>
+-          <radiobutton action="501" id="606" model="505" text="" textModel="509"/>
+-          <radiobutton action="502" id="607" model="506" text="" textModel="510"/>
++          <button action="703" id="905" model="838" text=""/>
+           <checkbox action="511" id="608" model="518" text="" textModel="525"/>
+-          <checkbox action="512" id="609" model="519" text="" textModel="526"/>
+           <checkbox action="513" id="610" model="520" text="" textModel="527"/>
+           <checkbox action="515" id="612" model="522" text="" textModel="529"/>
+           <checkbox action="516" id="613" model="523" text="" textModel="530"/>
+-          <checkbox action="517" id="614" model="524" text="" textModel="531"/>
+-        </components>
+-      </hmiState>
+-      <hmiState id="500" text="Bottom line info" textModel="476">
+-        <components>
+-          <radiobutton action="541" id="615" model="545" text="" textModel="509"/>
+-          <radiobutton action="542" id="616" model="546" text="" textModel="510"/>
++          <button action="703" id="1118" model="836" text=""/>
+           <checkbox action="551" id="617" model="558" text="" textModel="525"/>
+-          <checkbox action="552" id="618" model="559" text="" textModel="526"/>
+           <checkbox action="553" id="619" model="560" text="" textModel="527"/>
+           <checkbox action="555" id="621" model="562" text="" textModel="529"/>
+           <checkbox action="556" id="622" model="563" text="" textModel="530"/>
+-          <checkbox action="557" id="623" model="564" text="" textModel="531"/>
++        </components>
++      </hmiState>
++      <hmiState id="1356" text="Warnings" textModel="1353">
++        <components>
++          <button action="801" id="903" model="834" text=""/>
++          <button action="1154" id="1167" model="1156" text=""/>
+         </components>
+       </hmiState>
+     </hmiStates>

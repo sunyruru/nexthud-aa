@@ -1,0 +1,35 @@
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -5440,7 +5440,12 @@
+     g_now = nowMs(), neonCar(g_neonView, false);
+   return g_out.presentRaw(g_hud, ++seq);
+ }
++bool revNow() {  // nexthud-aa: R while an intro plays: it stops (the loop, which reads the car, waits for it)
++  carRead(nowMs());
++  return g_gear == 'R';
++}
+ void playFrontIntro(u32 &seq, bool rear = false) {
++  auto cyPost = [](u32 &s) { return nexthud::cyPost(s) && !revNow(); };
+   int phase = 0, travel = 0, shown = 0;
+   bool ok = true;
+   // v3.38 (the driver: "changed to neon, the basic theme showed and neon only at the end"): the entrance in the theme's look: neon
+@@ -6685,6 +6690,8 @@
+     bool notice = noticeUntil && (int)(noticeUntil - now) > 0;
+     if (!notice)
+       noticeUntil = 0;
++    if (g_gear == 'R')
++      replayAnim = 0;  // nexthud-aa: none over the reverse view
+     if (replayAnim && !notice && !st.warn && !(st.have && st.known)) {  // v2.8: the car picture was changed: play its entrance once (idle only)
+       if (g_mtv)
+         playMtvIntro(seq);  // v1.1 beta
+--- a/src/nexthudmtv.h
++++ b/src/nexthudmtv.h
+@@ -215,7 +215,7 @@
+   bool ok = true;
+   int shown = 0;
+   auto post = [&](u32 ms) {
+-    ok = g_out.presentRaw(g_hud, ++seq);
++    ok = g_out.presentRaw(g_hud, ++seq) && !revNow();  // nexthud-aa
+     alive(nowMs());
+     sleepMs(ms);
+     shown++;

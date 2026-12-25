@@ -1,0 +1,206 @@
+diff --git a/build.sh b/build.sh
+index aaca6e8..2467bb0 100755
+--- a/build.sh
++++ b/build.sh
+@@ -82,7 +82,7 @@ app = ET.fromstring(text[text.index('<pluginApps'):]).find('pluginApp')
+ # HUD type >" (120), "iDrive control >" (40), "Restart to apply" (9) (until 1.5.10 also "Restart CarPlay", 144); 41 only
+ # "Touchpad >" (43); 44 only "Enable touchpad" (7) and "Touchpad sensitivity >" (49): iDrive 6's own touchpad, set up in carplay.ini
+ # (1.5.0, issue #29)
+-keep_states = {20, 402, 407, 418, 480, 1153, 1169, 1186, 1224, 1241, 1250, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
++keep_states = {20, 402, 407, 418, 480, 1153, 1169, 1186, 1224, 1241, 1250, 1274, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
+ _ks = None  # G30-3.0: no 392 (Redraw after a warning); 402, 407 (Update from USB, Previous version)  # G30-1.0: Lane row from (175) on the first page; HUD info (283, 303, 323, 347); G30-2.0: no iDrive control (41, 44, 50)
+ keep_rows = {20: {8, 414, 1112, 9}}  # v3.17: the update rows and the debug log moved to Update and tools (1112 > 1111)  # v1.1: no Lane row from (174), no Lanes under the warning (369): NEXTHUD draws its own  # G30-3.9: NEXTHUD > (414); v1.0: no HUD info > (280)
+ _kr = None  # G30-3.0: rows 368, 369, 396, 391 gone; Update from USB (400), Previous version (405)  # G30-2.7: Lane position as before (396)  # G30-1.0: Lane row from > (174) and HUD debug log (108); G30-2.0: iDrive control > (40) gone
+diff --git a/plugin/CarPlayMenu.xml b/plugin/CarPlayMenu.xml
+index dac35de..e32ec2d 100644
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -158,6 +158,14 @@
+       <raAction id="1253"/>
+       <raAction id="1254"/>
+       <raAction id="1255"/>
++      <hmiAction id="1275" target="1274"/>
++      <raAction id="1277"/>
++      <raAction id="1278"/>
++      <raAction id="1279"/>
++      <raAction id="1280"/>
++      <raAction id="1281"/>
++      <raAction id="1282"/>
++      <raAction id="1283"/>
+       <raAction id="481"/>
+       <raAction id="482"/>
+       <raAction id="483"/>
+@@ -516,6 +524,13 @@
+       <raBoolModel id="1258"/>
+       <raBoolModel id="1259"/>
+       <raBoolModel id="1260"/>
++      <raBoolModel id="1284"/>
++      <raBoolModel id="1285"/>
++      <raBoolModel id="1286"/>
++      <raBoolModel id="1287"/>
++      <raBoolModel id="1288"/>
++      <raBoolModel id="1289"/>
++      <raBoolModel id="1290"/>
+       <raBoolModel id="488"/>
+       <raBoolModel id="505"/>
+       <raBoolModel id="506"/>
+@@ -612,6 +627,15 @@
+       <textIdModel id="1265" textId="222"><synonyms/></textIdModel>
+       <textIdModel id="1266" textId="223"><synonyms/></textIdModel>
+       <textIdModel id="1267" textId="224"><synonyms/></textIdModel>
++      <textIdModel id="1291" textId="225"><synonyms/></textIdModel>
++      <textIdModel id="1292" textId="226"><synonyms/></textIdModel>
++      <textIdModel id="1293" textId="227"><synonyms/></textIdModel>
++      <textIdModel id="1294" textId="228"><synonyms/></textIdModel>
++      <textIdModel id="1295" textId="229"><synonyms/></textIdModel>
++      <textIdModel id="1296" textId="230"><synonyms/></textIdModel>
++      <textIdModel id="1297" textId="231"><synonyms/></textIdModel>
++      <textIdModel id="1298" textId="232"><synonyms/></textIdModel>
++      <textIdModel id="1299" textId="233"><synonyms/></textIdModel>
+       <textIdModel id="509" textId="120"><synonyms/></textIdModel>
+       <textIdModel id="510" textId="121"><synonyms/></textIdModel>
+       <textIdModel id="525" textId="122"><synonyms/></textIdModel>
+@@ -749,6 +773,17 @@
+           <radiobutton action="1255" id="1272" model="1260" text="" textModel="1267"/>
+         </components>
+       </hmiState>
++      <hmiState id="1274" text="Road colour" textModel="1291">
++        <components>
++          <radiobutton action="1277" id="1300" model="1284" text="" textModel="1293"/>
++          <radiobutton action="1278" id="1301" model="1285" text="" textModel="1294"/>
++          <radiobutton action="1279" id="1302" model="1286" text="" textModel="1295"/>
++          <radiobutton action="1280" id="1303" model="1287" text="" textModel="1296"/>
++          <radiobutton action="1281" id="1304" model="1288" text="" textModel="1297"/>
++          <radiobutton action="1282" id="1305" model="1289" text="" textModel="1298"/>
++          <radiobutton action="1283" id="1306" model="1290" text="" textModel="1299"/>
++        </components>
++      </hmiState>
+       <hmiState id="1186" text="Number font" textModel="1195">
+         <components>
+           <radiobutton action="1187" id="1201" model="1191" text="" textModel="1197"/>
+@@ -780,6 +815,7 @@
+           <radiobutton action="1121" id="1123" model="1122" text="" textModel="1124"/>
+           <radiobutton action="1044" id="1163" model="1048" text="" textModel="1164"/>
+           <radiobutton action="1043" id="1307" model="1047" text="" textModel="1308"/>
++          <button action="1275" id="1276" model="1292" text=""/>
+           <button action="1249" id="1273" model="1262" text=""/>
+           <button action="1168" id="1182" model="1179" text=""/>
+           <button action="1185" id="1205" model="1196" text=""/>
+diff --git a/src/cpm.cpp b/src/cpm.cpp
+index 83fd3e0..8d8ca96 100644
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2116,7 +2116,7 @@ struct Tune {
+ inline int tuneCount(int t);
+ inline unsigned tuneAction(int t, int k);
+ inline unsigned tuneModel(int t, int k);
+-const int kTuneN = 24, kLaneTuneN = 4;  // nexthud-aa: +nexthud_font, nexthud_next  // v1.3 beta: +nexthud_mtv_gauge  // v1.1 beta: +nexthud_near  // v3.14: +nexthud_route_style  // v3.3: +nexthud_theme  // the first kLaneTuneN: Lane row tuning (its "Recommended settings" resets these only)  // v2.7: +nexthud_greet  // v2.9: +nexthud_gear_line
++const int kTuneN = 25, kLaneTuneN = 4;  // nexthud-aa: +nexthud_font, nexthud_next  // v1.3 beta: +nexthud_mtv_gauge  // v1.1 beta: +nexthud_near  // v3.14: +nexthud_route_style  // v3.3: +nexthud_theme  // the first kLaneTuneN: Lane row tuning (its "Recommended settings" resets these only)  // v2.7: +nexthud_greet  // v2.9: +nexthud_gear_line
+ const Tune kTunes[kTuneN] = {
+   // info15: a fifth choice, 1 = always and every junction's lanes, as TMAP shows them (rgkombi.cpp readTuning) (action 364, model 366)
+   { "kombi_lanes_within", 0, 205, 213, { 300, 500, 800, 0, 1 }, 2, "Lane row from", 364, 366 },
+@@ -2161,6 +2161,7 @@ const Tune kTunes[kTuneN] = {
+   // nexthud-aa: the guidance after the next one: 0 a second line, 1 in the same line, 2 off (NEXTHUD's own line)
+   { "nexthud_next", 0, 1225, 1228, { 0, 1, 2 }, 0, "NEXTHUD: next guidance", 0, 0, 3 },
+   { "nexthud_neon_style", 0, 1251, 1256, { 0, 1, 2, 3, 4 }, 0, "NEXTHUD: cyberpunk look", 1255, 1260 },  // nexthud-aa: nexthudcyber.h
++  { "nexthud_road_color", 0, 1277, 1284, { 0, 1, 2, 3, 4, 5, 6 }, 0, "NEXTHUD: road colour", 1281, 1288, 7 },  // nexthud-aa: nexthudroad.h
+ };
+ const int kTuneRedraw = 8;
+ inline int tuneCount(int t) {
+@@ -2516,6 +2517,13 @@ TUNE_STUB(23, 1)
+ TUNE_STUB(23, 2)
+ TUNE_STUB(23, 3)
+ TUNE_STUB(23, 4)
++TUNE_STUB(24, 0)  // nexthud-aa: the basic theme's road
++TUNE_STUB(24, 1)
++TUNE_STUB(24, 2)
++TUNE_STUB(24, 3)
++TUNE_STUB(24, 4)
++TUNE_STUB(24, 5)
++TUNE_STUB(24, 6)
+ TUNE_STUB(17, 0)  // v3.3: NEXTHUD HUD theme (AR carpet / neon)
+ TUNE_STUB(17, 1)
+ TUNE_STUB(17, 2)  // v3.4: the classic look
+@@ -3421,7 +3429,8 @@ bool appOnInit(bmw::PluginApp *self) {
+                                            { onTune200, onTune201, onTune202, onTune203 },
+                                            { onTune210, onTune211, onTune212, onTune213, onTune214, onTune215, onTune216 },
+                                            { onTune220, onTune221, onTune222 },
+-                                           { onTune230, onTune231, onTune232, onTune233, onTune234 } };
++                                           { onTune230, onTune231, onTune232, onTune233, onTune234 },
++                                           { onTune240, onTune241, onTune242, onTune243, onTune244, onTune245, onTune246 } };
+     for (int t = 0; t < kTuneN; t++)
+       for (int k = 0; k < tuneCount(t); k++) {
+         if (!tunes[t][k])
+diff --git a/src/nexthud.h b/src/nexthud.h
+index 2ac4280..5a074cd 100644
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -4392,6 +4392,7 @@ void drawRemBar(int remM, const char *num, const char *unit, int y) {
+   tx += text(kTiny, tx, y - 12, num, Rgb{ 175, 180, 190 });
+   text(kTiny, tx + 1, y - 12, unit, Rgb{ 120, 126, 138 });
+ }
++#include "nexthudroad.h"  // nexthud-aa: the basic theme's road in another colour
+ void screenRoute(const State &st, const Info &in, u32 now) {
+   if (g_routeArrow == 2) {  // v3.37: by the route style (the theme's by default)
+     screenCards(st, in, now);
+@@ -4427,7 +4428,7 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+   int yN = -6 + (g8 ? g8->y * (256 - kBk) >> 8 : 0);  // their top stays where it was
+   int foot = farNext ? 4 + footOf(kSmall) : yN + ((footOf(kBig) * kBk + 128) >> 8);
+   if (dirOn)
+-    dirArrow(kDR, foot, 21, st, accent());
++    dirArrow(kDR, foot, 21, st, roadAcc(accent()));
+   if (farNext) {
+     alignas(8) char nx[48];
+     snprintf(nx, sizeof nx, "%s %s%s", nextLabel(st), num, unitName(st.units));  // v3.52
+@@ -6122,6 +6123,7 @@ void run() {
+       g_dot = in.theme == 9;  // nexthud-aa
+       g_theme = g_dot ? 0 : in.theme;
+       cyberSet(g_theme, cfgNum("nexthud_neon_style", 0, 4));  // nexthud-aa
++      g_roadCol = cfgNum("nexthud_road_color", 0, 6);
+       g_mtv = in.mtv && !g_onCluster;
+       g_routeArrow = in.routeArrow != 255 ? in.routeArrow : in.theme == 1 || in.theme == 6 ? 1 : in.theme == 4 ? 2 : 0;  // v3.37
+       g_closeOn = in.close;  // v3.34: the close-up by the car picture
+@@ -6763,6 +6765,7 @@ void run() {
+     else if (st.have && st.known) {  // v1.4: a route stays a route under the warning (red arrow)
+       g_nextFoot = 0;
+       screenRoute(st, info, now);
++      roadColour(st);  // nexthud-aa
+       dotRoad(st);  // nexthud-aa
+       if (g_gauge && g_routeArrow != 2)
+         drawGauges(st, true, g_blinkLit, now);
+diff --git a/src/texts.py b/src/texts.py
+index cb83fa1..ddbb127 100644
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -202,6 +202,15 @@ TEXTS = {
+     222: 'C Flames',
+     223: 'D City at night',
+     224: 'E Neon (the first one)',
++    225: 'Road colour',
++    226: '› Road colour',
++    227: 'Sky (default)',
++    228: 'Ice White',
++    229: 'BMW Blue',
++    230: 'M Color',
++    231: 'Hot Pink',
++    232: 'ALPINA Green',
++    233: 'Sunset',
+     234: 'Street Brawler (dots)',
+     205: 'Car data: gear, lamps, rpm (after a restart)',
+     120: 'Several: in turn',
+@@ -439,6 +448,15 @@ KO = {
+     222: 'C 불꽃',
+     223: 'D 야간 도시',
+     224: 'E 네온 (원래 모습)',
++    225: '길 색 (기본 테마)',
++    226: '› 길 색 (기본 테마)',
++    227: 'Sky (기본)',
++    228: 'Ice White',
++    229: 'BMW Blue',
++    230: 'M Color',
++    231: 'Hot Pink',
++    232: 'ALPINA Green',
++    233: 'Sunset',
+     234: '거리의싸움꾼 (도트)',
+     205: '차량 데이터 받기 (재부팅 후 적용)',
+     120: '여러 개: 번갈아 보기',

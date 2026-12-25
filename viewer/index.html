@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexthud-aa 뷰어</title>
+<!-- SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+     The HUD picture is NEXTHUD's own drawing code (sim.wasm.js, simcore.js: github.com/G30-ID6/NEXTHUD tools/sim, unchanged).
+     Required Notice: Copyright 2026 nbtevo-carplay-advanced contributors
+     Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto) -->
+<style>
+:root{color-scheme:dark;--bg:#0b0f14;--panel:#121921;--line:#243241;--ink:#e6edf3;--sub:#93a3b1;--acc:#4fd6ea;--amb:#ff9a2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,"Malgun Gothic",sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:17px}
+header p{margin:4px 0 0;color:var(--sub);font-size:13px}
+main{display:grid;grid-template-columns:minmax(560px,1fr) minmax(380px,520px);gap:16px;padding:16px 20px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.hudbox{background:#000;border-radius:8px;display:flex;justify-content:center;padding:18px 0}
+canvas{width:554px;height:320px;image-rendering:pixelated;background:#000}
+.controls{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap}
+button{background:#1b2633;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--acc)}
+#now{color:var(--amb);font-weight:600}
+ol{margin:0;padding-left:22px}
+ol li{padding:3px 6px;border-radius:4px;cursor:pointer;color:var(--sub)}
+ol li.on{background:#173040;color:var(--ink);font-weight:600}
+h2{font-size:13px;margin:12px 0 6px;color:var(--acc)}
+h2:first-child{margin-top:0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+td{border-top:1px solid var(--line);padding:3px 6px;vertical-align:top}
+td:first-child{color:var(--sub);width:42%}
+pre{margin:0;white-space:pre-wrap;word-break:break-all;font:12px/1.45 ui-monospace,Consolas,monospace;color:#c9d6e2;max-height:260px;overflow:auto}
+.note{color:var(--sub);font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>nexthud-aa 뷰어: 안드로이드 오토 → nbt-aad → 어댑터 → NEXTHUD 그림</h1>
+  <p>가상 주행의 각 장면을 nbt-aad의 실제 계기판 화살표 코드가 KOMBI 프레임으로 만들고, 어댑터가 그 프레임을 해석해 상태 파일을 씁니다. 왼쪽 그림은 NEXTHUD의 차량용 그리기 코드가 그 상태 파일로 그린 HUD 화면(277×160)입니다.</p>
+</header>
+<main>
+  <section>
+    <div class="hudbox"><canvas id="hud" width="277" height="160" aria-label="HUD 화면"></canvas></div>
+    <div class="controls">
+      <button id="prev">◀ 이전</button>
+      <button id="play">⏸ 멈춤</button>
+      <button id="next">다음 ▶</button>
+      <button id="gear">기어: D</button>
+      <span id="now"></span>
+    </div>
+    <div class="panel"><h2>장면 (클릭해서 이동, 재생 중에는 4초마다 다음 장면)</h2><ol id="steps"></ol></div>
+    <p class="note" id="status">불러오는 중…</p>
+  </section>
+  <section class="panel">
+    <h2>어댑터가 해석한 값</h2>
+    <table id="dec"></table>
+    <h2>nbt-aad가 보낸 KOMBI 프레임 <span id="fn"></span></h2>
+    <pre id="frames"></pre>
+    <h2>nbt-aad 로그 (차에서 /dev/shmem/nbt-aad.log에 남는 줄)</h2>
+    <pre id="log"></pre>
+    <h2>NEXTHUD 상태 파일 (/dev/shmem/nexthud.state)</h2>
+    <pre id="state"></pre>
+  </section>
+</main>
+<script>
+// always the files as they are now (tools/host.sh scenario and tools/sim.sh rewrite them; a plain http.server lets the browser cache)
+for (const f of ['sim.wasm.js', 'simcore.js', 'scenario.js']) document.write('<script src="' + f + '?' + Date.now() + '"><\/script>');
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const S = window.SCENARIO;
+const DIRS = {1:'직진',2:'약간 왼쪽',3:'약간 오른쪽',4:'급좌회전',5:'급우회전',6:'좌회전',7:'우회전',8:'왼쪽 유턴',9:'오른쪽 유턴',10:'목적지 깃발',
+  14:'회전교차로(시계)',15:'회전교차로(반시계)',25:'고속도로 진입(왼쪽)',26:'고속도로 진입(오른쪽)',28:'출구(왼쪽)',29:'출구(오른쪽)',
+  32:'차로 변경(왼쪽)',33:'차로 변경(오른쪽)',37:'왼쪽 갈림길',38:'오른쪽 갈림길'};
+const UNITS = {0:'km',1:'mi',3:'m',4:'yd',5:'ft'};
+let cur = 0, playing = true, stepT = 0, sim = null, latest = null;
+const cv = $('hud'), ctx = cv.getContext('2d'), img = ctx.createImageData(277, 160);
+
+S.forEach((s, i) => { const li = document.createElement('li'); li.textContent = s.label; li.onclick = () => go(i); $('steps').appendChild(li); });
+
+function lanesText(l) {
+  if (!l) return '없음';
+  return l.split(' ').map(x => (DIRS[parseInt(x)] || x) + (x.endsWith('*') ? '(갈 차로)' : '')).join(' · ');
+}
+function show() {
+  const s = S[cur], d = s.dec;
+  [...$('steps').children].forEach((li, i) => li.classList.toggle('on', i === cur));
+  $('now').textContent = `${cur + 1} / ${S.length}: ${s.label}`;
+  const rows = [
+    ['경로', d.route ? '안내 중' : '없음'],
+    ['방향 (J29 enum)', d.dir < 0 ? '-' : `${d.dir} = ${DIRS[d.dir] || '?'}`],
+    ['거리 글자', d.dist ? `${d.dist} ${UNITS[d.unit] || ''}` : '-'],
+    ['빨간 막대', d.bar < 0 ? '-' : d.bar === 255 ? '숨김' : d.bar + ' %'],
+    ['도로명', d.road || '(없음)'],
+    ['차로 (왼쪽부터)', lanesText(d.lanes)],
+  ];
+  $('dec').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('fn').textContent = `(${s.frames.length}개)`;
+  $('frames').textContent = s.frames.join('\n') || '(없음)';
+  $('log').textContent = s.log.trim() || '(없음)';
+  $('state').textContent = s.state;
+}
+function go(i) { cur = (i + S.length) % S.length; stepT = performance.now(); show(); }
+$('prev').onclick = () => go(cur - 1);
+$('next').onclick = () => go(cur + 1);
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? '⏸ 멈춤' : '▶ 재생'; stepT = performance.now(); };
+
+// the car file (/dev/shmem/nexthud.car): in the car NEXTHUD's iDrive menu plugin writes it (src/cpm.cpp); without it, or in
+// P, NEXTHUD keeps its idle screen. Gear 4 = D, 3 = P (NEXTHUD's simulator values).
+let gear = 4;
+function carText() {
+  return `nexthud-car 1\ngtest 0\nturn 0 1\nhead 0 1\nbrights 0\nparking 0\ngear ${gear} ${gear}\nbrake 0 1\nmode 0 1\n` +
+    `pdcf 253 253 253 253 1\npdcr 253 253 253 253 1\npdcs 2 1\nrawf -\nrawr -\nraws -\nrawm -\nrawf2 -\nrawr2 -\n` +
+    `rawsh {"shiftIndicator":0}\nrawds -\nrpm 1500 1\ntorque 0 1\nrawe - | -\nrawm35 -\nend\n`;
+}
+$('gear').onclick = () => { gear = gear === 4 ? 3 : 4; $('gear').textContent = '기어: ' + (gear === 4 ? 'D' : 'P'); };
+// ---- live mode (index.html?live): the adapter running on this computer (tools/host.sh live) writes live/nexthud.state;
+// read every 250 ms. Its t= is the adapter's own clock: the file counts as fresh while t keeps changing (the adapter
+// rewrites it every second while nbt-aad is with it), else NEXTHUD gets a stale file and closes as in the car.
+const LIVE = new URLSearchParams(location.search).has('live');
+let liveState = '', liveT = null, liveTAt = 0, liveStep = '', liveLog = '';
+async function fetchText(p) { try { const r = await fetch(p + '?' + Date.now(), { cache: 'no-store' }); return r.ok ? await r.text() : ''; } catch (e) { return ''; } }
+async function livePoll() {
+  const s = await fetchText('live/nexthud.state');
+  if (/\nend\n?$/.test(s)) {
+    const t = (/^t=(\d+)$/m.exec(s) || [])[1];
+    if (t !== liveT) { liveT = t; liveTAt = performance.now(); }
+    liveState = s;
+  }
+  liveStep = (await fetchText('live/step.txt')).trim();
+  liveLog = (await fetchText('live/adapter.log')).trim().split('\n').slice(-14).join('\n');
+  showLive();
+  setTimeout(livePoll, 250);
+}
+function kvOf(s) { const o = {}; s.split('\n').forEach(l => { const k = l.indexOf('='); if (k > 0) o[l.slice(0, k)] = l.slice(k + 1); }); return o; }
+const ITYPES = {0:'각도대로',1:'좌회전',2:'우회전',3:'직진',4:'유턴',6:'회전교차로',9:'고속도로 진입',12:'도착',13:'왼쪽 유지',14:'오른쪽 유지',
+  22:'왼쪽 출구',23:'오른쪽 출구',47:'급좌회전',48:'급우회전',49:'약간 왼쪽',50:'약간 오른쪽'};
+const IUNITS = {0:'km',1:'mi',2:'m',3:'yd',4:'ft'};
+function showLive() {
+  const fresh = liveT !== null && performance.now() - liveTAt < 5000;
+  $('now').textContent = liveStep ? '드라이브: ' + liveStep : '';
+  const k = kvOf(liveState), nl = +k.nl || 0, lanes = [];
+  for (let i = 0; i < nl; i++) { const p = (k['lane' + i] || '').split(' '); lanes.push((p[0] === '2' ? '*' : '') + p[3] + '°'); }
+  const rows = [
+    ['상태 파일', liveState ? (fresh ? '갱신 중 (어댑터가 nbt-aad와 연결됨)' : '멈춤: 5초 넘게 그대로 (NEXTHUD가 닫음)') : '아직 없음'],
+    ['경로', k.have === '1' ? '안내 중' : '없음'],
+    ['회전 (iAP2 type, 각도)', k.have === '1' ? `${k.type} = ${ITYPES[k.type] || '?'}, ${k.angle}°` : '-'],
+    ['거리', k.have === '1' ? `${k.dist_s} ${IUNITS[k.units] || ''} (${k.dist} m)` : '-'],
+    ['도로명', k.road || '(없음)'],
+    ['차로 (왼쪽부터, * 갈 차로)', lanes.length ? lanes.join(' · ') : '없음'],
+  ];
+  $('dec').innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  $('frames').textContent = liveLog || '(로그 없음)';
+  $('state').textContent = liveState || '(없음)';
+}
+// the state file as the adapter wrote it, with t = the simulated head unit's clock (NEXTHUD drops a state older than 5 s)
+function stateNow(now) {
+  if (LIVE) {
+    const fresh = liveT !== null && performance.now() - liveTAt < 5000;
+    return liveState ? liveState.replace(/^t=\d+$/m, 't=' + (fresh ? Math.floor(now) : 1)) : 't=1\nhave=0\nend\n';
+  }
+  return S[cur].state.replace(/^t=\d+$/m, 't=' + Math.floor(now));
+}
+function onFrame(px) {
+  const d = img.data;
+  for (let i = 0; i < 277 * 160 * 4; i += 4) { d[i] = px[i + 2]; d[i + 1] = px[i + 1]; d[i + 2] = px[i]; d[i + 3] = 255; }
+  latest = new Uint8ClampedArray(d);
+}
+// Open or closed, from NEXTHUD's own log ("nexthud: open: the HUD is ours" / "nexthud: closed: <why>"): it sends a picture only
+// when it changes, and none while closed (the car's own HUD picture shows then), so the canvas alone would keep the last one.
+let hudOpen = false, closedWhy = '';
+const WHY = { 'off (menu)': '메뉴에서 꺼짐', 'a BMW route, no cancel': 'BMW 순정 내비 경로 안내 중',
+  'CarPlay gone (no state for 15 s)': '상태 파일이 15초 넘게 갱신되지 않음' };
+function onLog(line) {
+  if (line.includes('nexthud: open: the HUD is ours')) { hudOpen = true; closedWhy = ''; }
+  const m = /nexthud: closed: (.*?) \(route/.exec(line);
+  if (m) { hudOpen = false; closedWhy = WHY[m[1]] || m[1]; }
+}
+function drawClosed() {
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 277, 160);
+  ctx.fillStyle = '#7d8590'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('HUD 닫힘' + (closedWhy ? ': ' + closedWhy : ''), 138, 70);
+  ctx.fillText('(차에서는 순정 HUD 화면이 보임)', 138, 92);
+}
+async function loadWasm() {
+  const bin = Uint8Array.from(atob(window.SIM_WASM_GZ), c => c.charCodeAt(0));
+  const ds = new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(ds).arrayBuffer());
+}
+let lastReal = 0;
+function tick(ts) {
+  if (sim) {
+    if (!LIVE && playing && ts - stepT > 4000) go(cur + 1);
+    const dt = lastReal ? Math.min(1000, ts - lastReal) : 0;  // a background tab draws about once a second: keep real time
+    try { sim.advanceTo(sim.now + dt, now => { sim.setFile('/dev/shmem/nexthud.state', stateNow(now)); sim.setFile('/dev/shmem/nexthud.car', carText()); }); }
+    catch (e) { $('status').textContent = '그리기 코드 오류: ' + e.message; sim = null; }
+    if (!hudOpen) drawClosed();
+    else if (latest) { img.data.set(latest); ctx.putImageData(img, 0, 0); }
+  }
+  lastReal = ts;
+  setTimeout(() => tick(performance.now()), 50);  // a timer, not requestAnimationFrame: it keeps running in a background tab
+}
+(async () => {
+  try {
+    sim = new NexthudSim(await loadWasm(), { frame: onFrame, log: onLog });
+    sim.setFile('/dev/shmem/nexthud.state', stateNow(sim.now));
+    sim.setFile('/dev/shmem/nexthud.car', carText());
+    if (LIVE) {
+      document.querySelector('header h1').textContent = 'nexthud-aa 뷰어 (실시간): 실행 중인 어댑터의 상태 파일 → NEXTHUD 그림';
+      document.querySelector('header p').textContent = 'WSL에서 tools/host.sh live 를 실행하면, nbt-aad의 실제 TCP 클라이언트가 가상 주행을 어댑터로 보내고, 어댑터가 쓴 상태 파일(live/nexthud.state)을 0.25초마다 읽어 그립니다.';
+      ['prev', 'play', 'next'].forEach(id => $(id).style.display = 'none');
+      $('steps').parentElement.style.display = 'none';
+      $('dec').previousElementSibling.textContent = '상태 파일에 들어 있는 값';
+      $('frames').previousElementSibling.textContent = '어댑터 로그 (live/adapter.log, 마지막 14줄)';
+      $('log').previousElementSibling.style.display = $('log').style.display = 'none';
+      livePoll();
+    } else go(0);
+    $('status').textContent = `그리기 코드: NEXTHUD 시뮬레이터 (${window.SIM_VERSION}). ` + (LIVE ? '실시간 모드.' : `장면 ${S.length}개.`);
+    tick(performance.now());
+  } catch (e) { $('status').textContent = '불러오기 실패: ' + e.message; }
+})();
+</script>
+</body>
+</html>

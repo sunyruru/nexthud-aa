@@ -1,0 +1,212 @@
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -152,6 +152,7 @@
+       <raAction id="1207"/>
+       <hmiAction id="1240" target="1241"/>
+       <raAction id="1242"/>
++      <raAction id="1315"/>
+       <hmiAction id="1249" target="1250"/>
+       <raAction id="1251"/>
+       <raAction id="1252"/>
+@@ -519,6 +520,7 @@
+       <raBoolModel id="1103"/>
+       <raBoolModel id="1208"/>
+       <raBoolModel id="1243"/>
++      <raBoolModel id="1316"/>
+       <raBoolModel id="1256"/>
+       <raBoolModel id="1257"/>
+       <raBoolModel id="1258"/>
+@@ -619,6 +621,7 @@
+       <textIdModel id="1244" textId="215"><synonyms/></textIdModel>
+       <textIdModel id="1245" textId="216"><synonyms/></textIdModel>
+       <textIdModel id="1246" textId="217"><synonyms/></textIdModel>
++      <textIdModel id="1317" textId="238"><synonyms/></textIdModel>
+       <textIdModel id="1308" textId="234"><synonyms/></textIdModel>
+       <textIdModel id="1261" textId="218"><synonyms/></textIdModel>
+       <textIdModel id="1262" textId="219"><synonyms/></textIdModel>
+@@ -665,6 +668,7 @@
+           <button action="405" id="411" model="406" text=""/>
+           <checkbox action="108" id="111" model="109" text="" textModel="110"/>
+           <checkbox action="1207" id="1210" model="1208" text="" textModel="1209"/>
++          <checkbox action="1315" id="1318" model="1316" text="" textModel="1317"/>
+         </components>
+       </hmiState>
+       <hmiState id="175" text="Lane row from" textModel="177">
+--- a/plugin/boot.sh
++++ b/plugin/boot.sh
+@@ -131,6 +131,8 @@
+ # lives (only slow, its beat late): that one goes on, no second. Four times in a row (12 minutes without a beat): it hangs, it is
+ # ended and a new one starts. Any other run ends the old one first.
+ LSTALL=${CPM_LSTALL:-/dev/shmem/carplaymenu-usblog.stall}
++# nexthud-aa: only while the menu's "Save logs to USB" is on (its file), off unless switched on; the folder alone starts nothing
++LOGON=$D/nexthud_usblog
+ SKIPLOG=
+ if [ -z "$CPM_DIR" ] || [ -n "$CPM_USBLOG" ]; then
+   op=$(cat $LPID 2>/dev/null)
+@@ -175,6 +177,7 @@
+       hudnote() { ( echo "$1" > /dev/shmem/nexthud.test; sleep 6; [ "$(cat /dev/shmem/nexthud.test 2>/dev/null)" = "$1" ] && rm -f /dev/shmem/nexthud.test ) & }
+       PATH=/bin:/usr/bin:/sbin:/usr/sbin:/proc/boot:/opt/core/bin:/opt/car/bin:/usr/photon/bin:$PATH  # G30-3.9: uptime, hogs, ls
+       stick() {
++        [ -f $LOGON ] || return 1
+         for m in /mnt/* /fs/* /media/*; do
+           case "$m" in /fs/sda*|/fs/mmc*|/fs/etfs*) continue ;; esac
+           [ -d "$m" ] || continue
+@@ -182,6 +185,9 @@
+             [ -d "$c" ] && { echo "$c"; return 0; }
+           done
+         done
++        for m in /mnt/umass*; do  # nexthud-aa: none yet: made, on a USB stick only (anywhere else it could be the head unit's own disk)
++          [ -d "$m" ] && mkdir "$m/NEXTHUD_LOG" 2>/dev/null && { echo "$m/NEXTHUD_LOG"; return 0; }
++        done
+         return 1
+       }
+       # v1.0: the whole drive, and again when the stick comes back (a new folder each time)
+@@ -191,6 +197,10 @@
+           mine || exit 0
+           beat
+           U=$(stick) && break
++          if [ ! -f $LOGON ]; then  # nexthud-aa: off: only its file looked for, begun within 15 s
++            n=0; while [ $n -lt 4 ] && [ ! -f $LOGON ]; do sleep 15; n=$((n + 1)); done
++            n=0; continue
++          fi
+           n=$((n + 1)); if [ $n -lt 60 ]; then sleep 10; else sleep 60; fi
+         done
+         mine || exit 0
+@@ -225,7 +235,8 @@
+             i=100; UO=-U
+             while [ $i -lt 2100 ] && [ -d "$S" ] && mine; do  # v1.0: up to 2000 files (a long drive), as long as the stick is there
+               i=$((i + 1)); f=$S/kombi_$i.pcap
+-              $T -p -n $UO -s 1600 -c 20000 -i vlan73 -w "$f" host 160.48.199.96 < /dev/null > /dev/null 2>> "$S/tcpdump.err"
++              $T -p -n $UO -s 1600 -c 20000 -i vlan73 -w "$f" host 160.48.199.96 < /dev/null > /dev/null 2>> "$S/tcpdump.err" &
++              echo $! > $LPID.tcpdump; wait $!  # nexthud-aa: its pid, to end it when the log is switched off
+               r=$?
+               if [ $r != 0 ]; then
+                 echo "kombi_$i.pcap: tcpdump ended ($r) $(date 2>/dev/null)" >> "$S/tcpdump.err"
+@@ -340,6 +351,8 @@
+         # flush, and FAT kept the new size without the data). Also the install's own log (on the disk), its backups' operation logs,
+         # and a state snapshot (the update helper, the request, the running install, the plugin's ksh processes). Right when the
+         # stick is found, then every minute.
++        # nexthud-aa: put <file> <name>: a copy that failed (the stick full, pulled) is dropped: the last good one stays
++        put() { cp -f "$1" "$S/$2.new" 2>/dev/null || { rm -f "$S/$2.new" 2>/dev/null; return 1; }; }
+         copyall() {
+           [ -d "$S" ] || return
+           {
+@@ -356,19 +369,19 @@
+           for f in /dev/shmem/carplaymenu.log /dev/shmem/nexthud.log /dev/shmem/carplaymenu-routeguidance /dev/shmem/nexthud.state \
+                    /dev/shmem/nexthud.car /dev/shmem/kombi_alert.err /dev/shmem/kombi_cap.pcap.err /dev/shmem/kombi_cap.pcap.err.old \
+                    "$ULOG" "$ULOG.old" "$D/boot_pending" "$D/cluster" "$D/nexthud_fail.log" "$D/nexthud_looper.log"; do
+-            [ -f "$f" ] && cp -f "$f" "$S/${f##*/}.new" 2>/dev/null
++            [ -f "$f" ] && put "$f" "${f##*/}"
+             beat  # v3.77: alive while copying (the keeper started a second logger after 90 s without a beat: 2026-12-19 14:40 .. 14:47)
+           done
+           for b in $(ls -d /var/opt/carplay-advanced-backups/* /fs/sda1/opt/carplay-advanced-backups/* 2>/dev/null | tail -3); do
+-            [ -f "$b/operation.log" ] && cp -f "$b/operation.log" "$S/operation_${b##*/}.log.new" 2>/dev/null
++            [ -f "$b/operation.log" ] && put "$b/operation.log" "operation_${b##*/}.log"
+           done
+           flush
+           for f in "$S"/*.new; do [ -f "$f" ] && mv -f "$f" "${f%.new}" 2>/dev/null; done
+           flush; beat
+-          [ -f /var/iap/rghook.log ] && cp -f /var/iap/rghook.log "$S/rghook.log.new" 2>/dev/null
++          [ -f /var/iap/rghook.log ] && put /var/iap/rghook.log rghook.log
+           beat
+           r1=$(ls -l /var/iap/rghook.log.1 2>/dev/null)
+-          if [ -f /var/iap/rghook.log.1 ] && [ "$r1" != "$R1WAS" ]; then cp -f /var/iap/rghook.log.1 "$S/rghook.log.1.new" 2>/dev/null && R1WAS=$r1; fi
++          if [ -f /var/iap/rghook.log.1 ] && [ "$r1" != "$R1WAS" ]; then put /var/iap/rghook.log.1 rghook.log.1 && R1WAS=$r1; fi
+           beat; flush
+           for f in "$S"/*.new; do [ -f "$f" ] && mv -f "$f" "${f%.new}" 2>/dev/null; done
+           flush
+@@ -385,7 +398,16 @@
+           w=0
+           while [ $w -lt 12 ]; do
+             sleep 5; w=$((w + 1)); logreq
++            [ -f $LOGON ] || break
+           done
++          if [ ! -f $LOGON ] && [ -d "$S" ]; then  # nexthud-aa: switched off in the menu: the last copy, nothing open on the stick, then the word
++            [ -n "$CP" ] && { kill $CP; kill $(cat $LPID.tcpdump); } 2>/dev/null
++            CP=; sleep 1
++            echo "$(date 2>/dev/null): switched off in the menu: the last copy" >> $L
++            copyall
++            hudmsg "로그 저장 끝|USB 빼도 됩니다" 10
++            break
++          fi
+           t=$((t + 1)); beat
+           [ -d "$S" ] || break
+           # v1.9: a wake from standby (the minute took more than 5): this drive in a folder of its own (and its signal test)
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -157,6 +157,10 @@
+   while (s[n] && n < 320)
+     n++;
+   int fd = open(kLog, O_WRONLY | O_CREAT | O_APPEND, 0666);
++  if (fd >= 0 && lseek(fd, 0, 2 /* SEEK_END */) > 5 * 1024 * 1024) {  // nexthud-aa: it is in memory: over 5 MB from the start again (had no limit)
++    close(fd);
++    fd = open(kLog, O_WRONLY | O_CREAT | O_TRUNC, 0666);
++  }
+   if (fd >= 0) {
+     long w = write(fd, s, n);
+     (void)w;
+@@ -2179,7 +2183,7 @@
+   const char *label;
+   bool presentOn;
+ };
+-const int kFlipN = 26, kLaneFlipN = 5;  // v3.14: +nexthud_song_once  // v3.5: +nexthud_no_turn_rear  // the first kLaneFlipN: Lane row tuning (its "Recommended settings" resets these only)  // v2.9: +nexthud_legacy_route
++const int kFlipN = 27, kLaneFlipN = 5;  // v3.14: +nexthud_song_once  // v3.5: +nexthud_no_turn_rear  // the first kLaneFlipN: Lane row tuning (its "Recommended settings" resets these only)  // v2.9: +nexthud_legacy_route
+ alignas(8) const Flip kFlips[kFlipN] = {
+   { "kombi_lanes_single", 190, 192, "Shared lane arrows", false },
+   { "kombi_no_dist_sync", 194, 196, "Sync lane position", false },
+@@ -2209,6 +2213,7 @@
+   { "nexthud_song_once", 1102, 1103, "NEXTHUD: the song only 5 s when it changes", true },  // v3.14  // v3.5: on (no file) = the front car turns  // v2.9: on = the flat maneuver arrow instead of the AR road
+   { "nexthud_no_cds", 1207, 1208, "Car data (gear, lamps, rpm; after a restart)", false },  // v1.5
+   { "nexthud_aa_lanes", 1242, 1243, "NEXTHUD-AA beta: lanes off the screen (TMAP)", true },  // nexthud-aa: its adapter reads it once a second
++  { "nexthud_usblog", 1315, 1316, "NEXTHUD-AA: the logs to a USB stick", true },  // nexthud-aa: boot.sh's USB log looks at it
+ };
+ const unsigned kActTuneReset = 202;
+ const char *const kTuneOther[] = { "kombi_feed_ms", "kombi_feed_slow" };  // no menu row; "Recommended settings" removes it too
+@@ -2637,6 +2642,9 @@
+ bool onFlip25(void *, const bmw::Parcel &) {  // nexthud-aa: beta: the lanes off the screen
+   return setFlip(25);
+ }
++bool onFlip26(void *, const bmw::Parcel &) {  // nexthud-aa: the logs to a USB stick
++  return setFlip(26);
++}
+ bool onFlip7(void *, const bmw::Parcel &) {  // G30-2.7: Lane position as before
+   return setFlip(7);
+ }
+@@ -3440,7 +3448,7 @@
+         d.stub = tunes[t][k];
+         self->addHandler(tuneAction(t, k), d);
+       }
+-    static const Stub flips[kFlipN] = { onFlip0, onFlip1, onFlip2, onFlip3, onFlip4, onFlip5, onFlip6, onFlip7, onFlip8, onFlip9, onFlip10, onFlip11, onFlip12, onFlip13, onFlip14, onFlip15, onFlip16, onFlip17, onFlip18, onFlip19, onFlip20, onFlip21, onFlip22, onFlip23, onFlip24, onFlip25 };
++    static const Stub flips[kFlipN] = { onFlip0, onFlip1, onFlip2, onFlip3, onFlip4, onFlip5, onFlip6, onFlip7, onFlip8, onFlip9, onFlip10, onFlip11, onFlip12, onFlip13, onFlip14, onFlip15, onFlip16, onFlip17, onFlip18, onFlip19, onFlip20, onFlip21, onFlip22, onFlip23, onFlip24, onFlip25, onFlip26 };
+     for (int f = 0; f < kFlipN; f++) {
+       bmw::ActionDelegate d;
+       d.object = self;
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -59,7 +59,7 @@
+     n++;
+   alignas(8) char ts[24];
+   int tn = logStamp(ts);  // v3.6: every line with its time (KST, ms), to match a video or the KOMBI record
+-  int flags = g_logBytes > 1024 * 1024 ? 0x301 /* O_WRONLY | O_CREAT | O_TRUNC */ : 0x109 /* O_WRONLY | O_CREAT | O_APPEND */;
++  int flags = g_logBytes > 5 * 1024 * 1024 /* nexthud-aa: was 1 MB */ ? 0x301 /* O_WRONLY | O_CREAT | O_TRUNC */ : 0x109 /* O_WRONLY | O_CREAT | O_APPEND */;
+   if (flags == 0x301)
+     g_logBytes = 0;
+   int fd = open("/dev/shmem/nexthud.log", flags, 0666);
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -212,6 +212,7 @@
+     232: 'ALPINA Green',
+     233: 'Sunset',
+     234: 'Street Brawler (dots)',
++    238: 'Save logs to USB',
+     205: 'Car data: gear, lamps, rpm (after a restart)',
+     120: 'Several: in turn',
+     121: 'Several: joined, scrolling',
+@@ -458,6 +459,7 @@
+     232: 'ALPINA Green',
+     233: 'Sunset',
+     234: '거리의싸움꾼 (도트)',
++    238: 'USB에 로그 저장',
+     205: '차량 데이터 받기 (재부팅 후 적용)',
+     120: '여러 개: 번갈아 보기',
+     121: '여러 개: 이어서 흐르기',

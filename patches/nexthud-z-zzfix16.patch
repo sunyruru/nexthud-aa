@@ -1,0 +1,120 @@
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -1465,7 +1465,7 @@
+     }
+   }
+ }
+-void headFlash(int cx, int lx, int ly, int s, u32 e, int yMax) {
++void headFlash(int cx, int lx, int ly, int s, u32 e, int yMax, bool floor = true) {
+   if (!e)
+     return;
+   alignas(8) const Rgb haze = { 90, 150, 255 }, led = { 205, 232, 255 }, white = { 255, 255, 255 };
+@@ -1483,6 +1483,8 @@
+   int fw = s * 100 >> 8;
+   for (int sd = -1; sd <= 1; sd += 2)
+     fxDraw(kFxFlare, cx + sd * lx, ly, fw, fw, flare, e * 210 >> 8);
++  if (!floor)  // v1.6: the close-up has no floor in sight: the light carpet read as white lines behind the text
++    return;
+   int cyc = ly + (s * 73 >> 8) - 2;
+   cyc = cyc > 84 ? 84 : cyc;  // above the line of text under the car (row 92), also in the close-up
+   int cw = s * 392 >> 8;
+@@ -1663,7 +1665,7 @@
+   if (ft < 1600) {  // the headlights' flash: the lamps at 0.345 of the width out from the middle, 0.483 of the height up (kCloseOn)
+     int dh = (int)hud::udiv(pc.h * (u32)dw, pc.w);
+     int ly = bottom - (dh * 124 >> 8), lx = dw * 88 >> 8;
+-    headFlash(W / 2 + g_carDx, lx, ly, 256, fe, 91 - g_closeUp);  // v3.55
++    headFlash(W / 2 + g_carDx, lx, ly, 256, fe, 91 - g_closeUp, false);  // v3.55
+     g_fastUntil = g_smoothUntil = now + 200;
+   }
+ }
+@@ -2844,7 +2846,7 @@
+     case 50: case 14: case 53: case 23: turn = 45; return true;
+     case 51: case 3: case 5: case 0: turn = 0; break;
+     case 8: turn = (a ? a < 0 : lht) ? -45 : 45; return true;
+-    case 9: turn = lht ? 30 : -30; return true;
++    case 9: turn = !a ? 0 : a < 0 ? -45 : 45; return true;  // v1.6: an on-ramp by its angle (it was always to the left); none: straight on
+     case 4: case 18: case 26: return false;  // v1.0: U-turns as the flat picture (laid on the ground they came back over the text)
+     default:
+       if (st.type == 6 || st.type == 7 || st.type == 19 || (st.type >= 28 && st.type <= 46) || st.type == 10 || st.type == 11 ||
+@@ -5852,7 +5854,11 @@
+   // R, top right
+   int rw = textWidth(kSmall, "R");
+   (void)rw;  // v3.81 (the driver: "no box round R in reverse"): the letter alone
+-  textCentre(kNum, W - 28, 6, "R", white, 30);
++  {  // v1.6: the gear it is in (it said R in D too, with something near)
++    alignas(8) char gl[2] = { g_gear >= '1' && g_gear <= '8' ? (g_manual ? 'M' : 'D') : g_gear, 0 };
++    if (g_gear != '-')
++      textCentre(kNum, W - 28, 6, gl, white, 30);
++  }
+   if (best < 999) {
+     alignas(8) char num[8];
+     snprintf(num, sizeof num, "%d", best);
+@@ -6163,10 +6169,11 @@
+       st.have = 0, st.known = 0;  // v1.1 beta: route guidance not shown: the usual screen stays (the car's own warnings still come)
+     {  // v3.68 (the driver: "the guidance moves on before I have turned"): TMAP's next maneuver comes at 0 m, at the junction's entry
+        // (the 2026-12-19 log: the new maneuvers at 0 m, the turn itself still ahead): a turn passed within 40 m stays on the screen
+-       // (at 0 m) until the car's course has turned 60 % of it, 60 m are driven, or 12 s
++       // (at 0 m) until the car's course has turned 35 % of it, 28 m are driven, or 5 s of driving (v1.6)
+       alignas(8) static State prev, held;
+       alignas(8) static bool havePrev = false, holding = false;
+-      alignas(8) static int c0 = -1, need = 0;
++      alignas(8) static int c0 = -1, need = 0, lim = 28;
++      alignas(8) static u32 tStill = 0, tSeen = 0;  // the standing time of the hold, not counted
+       alignas(8) static u32 tHold = 0, mm0 = 0;
+       // v3.76 (the 2026-12-19 14:43 drive: TMAP's 0 m came after the right turn was made, the course already north; the hold measured
+       // from there, saw 21 degrees and kept the passed turn 150 m, 19 s: "after the first right turn no route"): the turn measured from
+@@ -6189,6 +6196,10 @@
+           int pt = 0;
+           bool pu = false;
+           bool pk = turnOf(prev, pt, pu);
++          if (prev.type == 4 || prev.type == 18 || prev.type == 26)  // v1.6: a U-turn too
++            pk = pu = true;
++          if (prev.type == 6 || prev.type == 7 || prev.type == 19 || (prev.type >= 28 && prev.type <= 46))  // v1.6: a roundabout too
++            pk = true, pu = false, pt = 120;  // let go at 42 degrees (over the bend into it), else by the metres and the time below
+           int pm = metersOf(prev.distS, prev.dist, prev.units), nm = metersOf(st.distS, st.dist, st.units);
+           int a = pu ? 180 : pt < 0 ? -pt : pt;
+           if (pk && a >= 30 && pm >= 0 && pm <= 50 && nm > pm) {
+@@ -6197,7 +6208,11 @@
+             tHold = now ? now : 1;
+             mm0 = distMm;
+             c0 = cApproach >= 0 ? cApproach : st.course >= 0 ? st.course : prev.course;
+-            need = a * 7 / 10;  // v3.76: 70 % of the turn from the approach (v3.73: 80 % from the 0 m point)
++            need = a * 35 / 100;  // v1.6: 35 % (the GPS course follows late, so ~70 % is really made)
++            need = need < 18 ? 18 : need;  // over the course's own jitter
++            lim = nm / 2 < 28 ? nm / 2 : 28;  // at most 28 m, half the way to a turn close behind
++            tStill = 0;
++            tSeen = now;
+             if (c0 >= 0 && st.course >= 0) {  // already turned (TMAP late): no hold
+               int d0 = st.course - c0;
+               d0 = d0 > 180 ? d0 - 360 : d0 < -180 ? d0 + 360 : d0;
+@@ -6209,6 +6224,7 @@
+                      holding ? "held" : "already made, not held", c0, st.course);
+             logLine(m);
+           }
++          cApproach = -1;  // v1.6: this turn's approach only (kept, a turn close behind was taken as already made and not held)
+         }
+         if (!holding) {
+           prev = st;
+@@ -6228,8 +6244,11 @@
+         }
+         u32 drv = (distMm - mm0) / 1000u;
+         g_turned = turned >= 0 ? turned : (int)(drv * 3 > 90 ? 90 : drv * 3);
+-        // v3.76: the turn made, or 60 m / 15 s at most (v3.73's 150 m, 25 s kept a made turn far too long)
+-        bool done = !rt || (turned >= 0 && turned >= need) || drv >= 60 || now - tHold >= 15000;
++        // v1.6: the turn made, else the metres (lim) or 5 s of driving
++        if (st.speed >= 0 && st.speed < 20)
++          tStill += now - tSeen;
++        tSeen = now;
++        bool done = !rt || (turned >= 0 && turned >= need) || drv >= (u32)lim || now - tHold - tStill >= 5000 || now - tHold >= 60000;
+         if (done) {
+           holding = false;
+           prev = st;
+@@ -6704,7 +6723,7 @@
+           nearOn = best < 90 && (sp < 0 || sp < 120);
+       }
+       g_carDx = g_gauge == 1 && g_closeOn ? -18 : info.gearLine == 3 && !info.side ? (g_closeOn ? 24 : 12) : 0;  // v1.3 beta: the turns and the reverse fades too
+-      bool rev = !testing && (g_gear == 'R' || nearOn);
++      bool rev = !testing && (g_gear == 'R' || (nearOn && g_gear != 'P'));  // v1.6: parked (P) with something near: not kept on
+       if (rev != revOn) {
+         // the plain screen's front car (not the side or the rear view, not the AR bumper, no route, no warning) turns round first
+         bool frontCar = !info.side && !info.rear && g_theme != 6 && !g_dot && !g_mtv && !(st.have && st.known) && !shown;

@@ -1,0 +1,24 @@
+diff --git a/src/cpm.cpp b/src/cpm.cpp
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2142,7 +2142,7 @@
+   // 2 the car's, else the cameras (three rows)
+   { "nexthud_rtop_mode", 0, 723, 727, { 0, 1, 2, 3 }, 0, "NEXTHUD: route top line, several" },
+   { "nexthud_rbot_mode", 0, 763, 767, { 0, 1, 2, 3 }, 1, "NEXTHUD: route bottom line, several" },
+-  { "nexthud_speed_src", 0, 803, 807, { 0, 1, 2, 3 }, 0, "NEXTHUD: speed warning" },
++  { "nexthud_speed_src", 0, 803, 807, { 0, 1, 2, 3 }, 2, "NEXTHUD: speed warning" },  // nexthud-aa: both unless chosen (was 0, the car's)
+   { "nexthud_greet", 0, 960, 965, { 0, 1, 5, 7 }, 0, "NEXTHUD: greeting phrase" },  // v2.9: 0 random (of 8), else a fixed phrase (1 행복한 하루, 5 풀악셀 안전, 7 GOOD VIBES)
+   { "nexthud_gear_line", 0, 1001, 1005, { 0, 1, 2, 3 }, 0, "NEXTHUD: gear row" },   // v2.9: 0 off, 1 top line, 2 bottom line; v3.3: 3 a column left
+   // v1.1 beta: the cards theme (4, action 1043) gone from the menu (a kept 4 draws the basic theme); 1044 (was AR, 6) = 8 M TrackView
+diff --git a/src/nexthud.h b/src/nexthud.h
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -5808,7 +5808,7 @@
+       }
+       in.rmode[0] = (u8)cfgNum("nexthud_rtop_mode", 0, 1);
+       in.rmode[1] = (u8)cfgNum("nexthud_rbot_mode", 1, 1);
+-      in.speedSrc = (u8)cfgNum("nexthud_speed_src", 0, 2);
++      in.speedSrc = (u8)cfgNum("nexthud_speed_src", 2, 2);  // nexthud-aa: both unless chosen (was 0)
+       in.learn = !cfgHas("nexthud_no_learn");
+       u32 rs = cfgNum("nexthud_route_style", 0, 9);  // v3.14: route guidance: 0 the theme's, 1 the KOMBI's own arrows
+       in.routeHide = rs == 9;  // v1.1 beta: not shown: the usual screen stays during a route

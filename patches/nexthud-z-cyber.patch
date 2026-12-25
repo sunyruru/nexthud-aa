@@ -1,0 +1,469 @@
+diff --git a/build.sh b/build.sh
+index ad02611..aaca6e8 100755
+--- a/build.sh
++++ b/build.sh
+@@ -82,7 +82,7 @@ app = ET.fromstring(text[text.index('<pluginApps'):]).find('pluginApp')
+ # HUD type >" (120), "iDrive control >" (40), "Restart to apply" (9) (until 1.5.10 also "Restart CarPlay", 144); 41 only
+ # "Touchpad >" (43); 44 only "Enable touchpad" (7) and "Touchpad sensitivity >" (49): iDrive 6's own touchpad, set up in carplay.ini
+ # (1.5.0, issue #29)
+-keep_states = {20, 402, 407, 418, 480, 1153, 1169, 1186, 1224, 1241, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
++keep_states = {20, 402, 407, 418, 480, 1153, 1169, 1186, 1224, 1241, 1250, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
+ _ks = None  # G30-3.0: no 392 (Redraw after a warning); 402, 407 (Update from USB, Previous version)  # G30-1.0: Lane row from (175) on the first page; HUD info (283, 303, 323, 347); G30-2.0: no iDrive control (41, 44, 50)
+ keep_rows = {20: {8, 414, 1112, 9}}  # v3.17: the update rows and the debug log moved to Update and tools (1112 > 1111)  # v1.1: no Lane row from (174), no Lanes under the warning (369): NEXTHUD draws its own  # G30-3.9: NEXTHUD > (414); v1.0: no HUD info > (280)
+ _kr = None  # G30-3.0: rows 368, 369, 396, 391 gone; Update from USB (400), Previous version (405)  # G30-2.7: Lane position as before (396)  # G30-1.0: Lane row from > (174) and HUD debug log (108); G30-2.0: iDrive control > (40) gone
+diff --git a/plugin/CarPlayMenu.xml b/plugin/CarPlayMenu.xml
+index ad779a4..a33f363 100644
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -152,6 +152,12 @@
+       <raAction id="1207"/>
+       <hmiAction id="1240" target="1241"/>
+       <raAction id="1242"/>
++      <hmiAction id="1249" target="1250"/>
++      <raAction id="1251"/>
++      <raAction id="1252"/>
++      <raAction id="1253"/>
++      <raAction id="1254"/>
++      <raAction id="1255"/>
+       <raAction id="481"/>
+       <raAction id="482"/>
+       <raAction id="483"/>
+@@ -505,6 +511,11 @@
+       <raBoolModel id="1103"/>
+       <raBoolModel id="1208"/>
+       <raBoolModel id="1243"/>
++      <raBoolModel id="1256"/>
++      <raBoolModel id="1257"/>
++      <raBoolModel id="1258"/>
++      <raBoolModel id="1259"/>
++      <raBoolModel id="1260"/>
+       <raBoolModel id="488"/>
+       <raBoolModel id="505"/>
+       <raBoolModel id="506"/>
+@@ -593,6 +604,13 @@
+       <textIdModel id="1244" textId="215"><synonyms/></textIdModel>
+       <textIdModel id="1245" textId="216"><synonyms/></textIdModel>
+       <textIdModel id="1246" textId="217"><synonyms/></textIdModel>
++      <textIdModel id="1261" textId="218"><synonyms/></textIdModel>
++      <textIdModel id="1262" textId="219"><synonyms/></textIdModel>
++      <textIdModel id="1263" textId="220"><synonyms/></textIdModel>
++      <textIdModel id="1264" textId="221"><synonyms/></textIdModel>
++      <textIdModel id="1265" textId="222"><synonyms/></textIdModel>
++      <textIdModel id="1266" textId="223"><synonyms/></textIdModel>
++      <textIdModel id="1267" textId="224"><synonyms/></textIdModel>
+       <textIdModel id="509" textId="120"><synonyms/></textIdModel>
+       <textIdModel id="510" textId="121"><synonyms/></textIdModel>
+       <textIdModel id="525" textId="122"><synonyms/></textIdModel>
+@@ -721,6 +739,15 @@
+           <radiobutton action="1227" id="1238" model="1230" text="" textModel="1235"/>
+         </components>
+       </hmiState>
++      <hmiState id="1250" text="Cyberpunk look" textModel="1261">
++        <components>
++          <radiobutton action="1251" id="1268" model="1256" text="" textModel="1263"/>
++          <radiobutton action="1252" id="1269" model="1257" text="" textModel="1264"/>
++          <radiobutton action="1253" id="1270" model="1258" text="" textModel="1265"/>
++          <radiobutton action="1254" id="1271" model="1259" text="" textModel="1266"/>
++          <radiobutton action="1255" id="1272" model="1260" text="" textModel="1267"/>
++        </components>
++      </hmiState>
+       <hmiState id="1186" text="Number font" textModel="1195">
+         <components>
+           <radiobutton action="1187" id="1201" model="1191" text="" textModel="1197"/>
+@@ -751,6 +778,7 @@
+           <radiobutton action="1042" id="1062" model="1046" text="" textModel="1052"/>
+           <radiobutton action="1121" id="1123" model="1122" text="" textModel="1124"/>
+           <radiobutton action="1044" id="1163" model="1048" text="" textModel="1164"/>
++          <button action="1249" id="1273" model="1262" text=""/>
+           <button action="1168" id="1182" model="1179" text=""/>
+           <button action="1185" id="1205" model="1196" text=""/>
+           <checkbox action="1070" id="1072" model="1071" text="" textModel="1073"/>
+diff --git a/src/cpm.cpp b/src/cpm.cpp
+index 89b1cfb..49e01a3 100644
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2116,7 +2116,7 @@ struct Tune {
+ inline int tuneCount(int t);
+ inline unsigned tuneAction(int t, int k);
+ inline unsigned tuneModel(int t, int k);
+-const int kTuneN = 23, kLaneTuneN = 4;  // nexthud-aa: +nexthud_font, nexthud_next  // v1.3 beta: +nexthud_mtv_gauge  // v1.1 beta: +nexthud_near  // v3.14: +nexthud_route_style  // v3.3: +nexthud_theme  // the first kLaneTuneN: Lane row tuning (its "Recommended settings" resets these only)  // v2.7: +nexthud_greet  // v2.9: +nexthud_gear_line
++const int kTuneN = 24, kLaneTuneN = 4;  // nexthud-aa: +nexthud_font, nexthud_next  // v1.3 beta: +nexthud_mtv_gauge  // v1.1 beta: +nexthud_near  // v3.14: +nexthud_route_style  // v3.3: +nexthud_theme  // the first kLaneTuneN: Lane row tuning (its "Recommended settings" resets these only)  // v2.7: +nexthud_greet  // v2.9: +nexthud_gear_line
+ const Tune kTunes[kTuneN] = {
+   // info15: a fifth choice, 1 = always and every junction's lanes, as TMAP shows them (rgkombi.cpp readTuning) (action 364, model 366)
+   { "kombi_lanes_within", 0, 205, 213, { 300, 500, 800, 0, 1 }, 2, "Lane row from", 364, 366 },
+@@ -2160,6 +2160,7 @@ const Tune kTunes[kTuneN] = {
+   { "nexthud_font", 0, 1187, 1191, { 0, 4, 5, 2, 3, 6, 7 }, 0, "NEXTHUD: number font", 1211, 1214, 7 },
+   // nexthud-aa: the guidance after the next one: 0 a second line, 1 in the same line, 2 off (NEXTHUD's own line)
+   { "nexthud_next", 0, 1225, 1228, { 0, 1, 2 }, 0, "NEXTHUD: next guidance", 0, 0, 3 },
++  { "nexthud_neon_style", 0, 1251, 1256, { 0, 1, 2, 3, 4 }, 0, "NEXTHUD: cyberpunk look", 1255, 1260 },  // nexthud-aa: nexthudcyber.h
+ };
+ const int kTuneRedraw = 8;
+ inline int tuneCount(int t) {
+@@ -2510,6 +2511,11 @@ TUNE_STUB(21, 6)
+ TUNE_STUB(22, 0)  // nexthud-aa: the guidance after the next one
+ TUNE_STUB(22, 1)
+ TUNE_STUB(22, 2)
++TUNE_STUB(23, 0)  // nexthud-aa: the cyberpunk theme's look
++TUNE_STUB(23, 1)
++TUNE_STUB(23, 2)
++TUNE_STUB(23, 3)
++TUNE_STUB(23, 4)
+ TUNE_STUB(17, 0)  // v3.3: NEXTHUD HUD theme (AR carpet / neon)
+ TUNE_STUB(17, 1)
+ TUNE_STUB(17, 2)  // v3.4: the classic look
+@@ -3414,7 +3420,8 @@ bool appOnInit(bmw::PluginApp *self) {
+                                            { onTune190, onTune191, onTune192, onTune193 },
+                                            { onTune200, onTune201, onTune202, onTune203 },
+                                            { onTune210, onTune211, onTune212, onTune213, onTune214, onTune215, onTune216 },
+-                                           { onTune220, onTune221, onTune222 } };
++                                           { onTune220, onTune221, onTune222 },
++                                           { onTune230, onTune231, onTune232, onTune233, onTune234 } };
+     for (int t = 0; t < kTuneN; t++)
+       for (int k = 0; k < tuneCount(t); k++) {
+         if (!tunes[t][k])
+diff --git a/src/nexthud.h b/src/nexthud.h
+index aff4ec8..a33c6db 100644
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -329,7 +329,7 @@ struct Rgb {
+ alignas(8) const Rgb kWhite = { 240, 240, 240 }, kCyan = { 79, 214, 234 }, kAmber = { 242, 180, 60 }, kGrey = { 120, 120, 120 },
+           kRoad = { 70, 70, 70 }, kRed = { 229, 65, 61 }, kDark = { 20, 20, 20 };
+ // v3.3: the neon theme's colours (synthwave: magenta and cyan)
+-alignas(8) const Rgb kNeonPink = { 255, 60, 200 }, kNeonCyan = { 40, 240, 255 }, kNeonViolet = { 150, 70, 255 };
++alignas(8) Rgb kNeonPink = { 255, 60, 200 }, kNeonCyan = { 40, 240, 255 }, kNeonViolet = { 150, 70, 255 };
+ // v3.44 (the driver: "a rich red, neon-like"): sport's neon red (the car and the close-up), its deeper glow; the other modes' cool halo
+ alignas(8) const Rgb kSkyBlue = { 120, 198, 255 };  // v3.47: eco pro's colour
+ alignas(8) const Rgb kNeonRed = { 236, 96, 112 }, kNeonRedDeep = { 196, 70, 88 }, kHaloCool = { 190, 220, 255 };  // v3.47 (the driver: "too red"): softer (was 255, 46, 84 / 220, 20, 60)
+@@ -915,8 +915,12 @@ u32 routeItems(const State &st, const Info &in, int line, const char *street, co
+ // on its own) or joined with " · " and scrolling as one when too long. key: what keeps the scroll going while the line's texts change
+ // (the clock): the song and the place, not the time
+ // v3.3 neon: the info lines' white in cyan, their amber in pink
++extern int g_cyber;  // nexthud-aa: the cyberpunk theme's look (nexthudcyber.h)
++bool neonOwn();
+ inline Rgb themeCol(Rgb c) {
+-  if (g_theme != 1)
++  if (g_cyber && c.r == kCyan.r && c.g == kCyan.g && c.b == kCyan.b)
++    return kWhite;
++  if (!neonOwn())
+     return c;
+   if (c.r == kWhite.r && c.g == kWhite.g && c.b == kWhite.b)
+     return kNeonCyan;
+@@ -1684,6 +1688,7 @@ alignas(8) static u8 g_haloMap[W * H], g_haloTmp[W * H];
+ alignas(8) static const Pic *g_haloPic = nullptr;
+ alignas(8) static int g_haloX = -9999, g_haloY = -9999;
+ void neonHaloC(const Pic &pc, int x0, int y0, u32 now, Rgb ca, Rgb cb, u32 k256);
++#include "nexthudcyber.h"  // nexthud-aa: the cyberpunk theme's looks
+ void neonHalo(const Pic &pc, int x0, int y0, u32 now) { neonHaloC(pc, x0, y0, now, kNeonPink, kNeonCyan, 256); }
+ // v3.44: the halo in any two colours (left to right) at k256 of its strength
+ void neonHaloC(const Pic &pc, int x0, int y0, u32 now, Rgb ca, Rgb cb, u32 k256) {
+@@ -1763,12 +1768,14 @@ void screenIdle(const State &st, const Info &in, u32 now) {
+     // v3.2: the turn signal on the car itself (the driver's drawings: left, right, hazard), lit / not every 350 ms; with the headlights
+     // on, the lit car with the amber over it
+     const Pic *pc = &kCarOff140;  // v3.56: unlit; its lamps over it (frontLamps)
+-    if (g_theme == 1) {  // v3.13 neon: a pink floor light under it and a cyan one nearer
++    if (neonOwn()) {  // v3.13 neon: a pink floor light under it and a cyan one nearer
+       floorGlow(kCarBottom - 1, 96, kNeonPink, 150);
+       floorGlow(kCarBottom - 2, 60, kNeonCyan, 70);
+     } else if (g_theme == 0)
+       floorGlow(kCarBottom - 1, 90, modeKind(g_driveMode) == 1 ? kNeonRedDeep : modeKind(g_driveMode) == 2 ? kSkyBlue : kCyan, 90);  // v3.13 carpet: a soft cyan floor light (v3.44: red in sport)
+-    if (g_theme == 1)
++    if (g_cyber)
++      picture(*pc, (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY);  // nexthud-aa: its colours in cyCar
++    else if (g_theme == 1)
+     {
+       neonHalo(kCarOff140, (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY, now);  // v3.37: its halo under it
+       pictureTint(*pc, (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY, kNeonCyan);  // v3.3 neon: the car in cyan (its lamps keep their colour)
+@@ -1801,6 +1808,8 @@ void screenIdle(const State &st, const Info &in, u32 now) {
+     frontLamps(sigPic140(g_turnNow && g_blinkLit ? g_turnNow : 0), (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY, (int)kCarOff140.w, (int)kCarOff140.h, 91);  // v3.56
+     g_carSignal = true;  // the car shows the turn signal: no arrows at the edges
+   }
++  if (g_cyber)
++    cyCar(true, !in.side && !in.rear && !g_rotRear);  // nexthud-aa
+   // v3.44 (the driver: "in sport, the rpm and the torque in every theme"): the sport panel in the info lines' place
+   if (!in.greet && modeKind(g_driveMode) == 1 && !warnOn() && !g_gauge && !g_onCluster) {  // v1.5: under a warning the lines (the warning's text in them)
+     sportPanelAA(now);
+@@ -2263,7 +2272,7 @@ alignas(8) int g_roadHalf = kRoadHalf;
+ alignas(8) int g_roadBottom = kSafeBottom;
+ // v1.4: the arrow's colour: cyan, or red in its blink under the car's speed warning during a route
+ alignas(8) Rgb g_arrowCol = { 79, 214, 234 };  // v1.0 AR: the road fills the picture under the distance (82 rows, past both sides)
+-alignas(8) static int g_roadX = 138;
++alignas(8) int g_roadX = 138;
+ alignas(8) int g_inv[513];  // 65536 / z64, z64 32..512
+ void invInit() {
+   for (int z = 32; z <= 512; z++) {
+@@ -2543,10 +2552,10 @@ void roadLine(int ua, int za, int ub, int zb, int hw, u32 a16) {
+ }
+ void drawRoad(int n, const bool *take, int zEnd, int zCross = 0, bool stop = false, u32 now = 0) {
+   n = n < 1 ? 3 : n > 8 ? 8 : n;
+-  if (g_theme == 1) {  // v3.3 neon: the horizon line and the grid across the road, coming on towards the car (a step every 500 ms)
++  if (g_theme == 1 && g_cyber < 2) {  // v3.3 neon: the horizon line and the grid across the road, coming on towards the car (a step every 500 ms)
+     // v3.13: the horizon a glowing line, brightest in the middle, a pink haze over it; the grid's lines faint at the sides and far
+     // off (they ran across the whole picture, over the text), and lines out to the horizon on both sides of the road
+-    for (int x = 8; x < W - 7; x++) {  // v3.23: inside the HUD's sight
++    for (int x = g_cyber ? W : 8; x < W - 7; x++) {  // v3.23: inside the HUD's sight
+       int dx = x - W / 2, f = 19321 - dx * dx;  // 139 px
+       u32 m = f > 0 ? (u32)(f * 200 / 19321) + 40u : 40u;
+       blend256(x, kHorizon, kNeonPink, m);
+@@ -2604,6 +2613,12 @@ void drawRoad(int n, const bool *take, int zEnd, int zCross = 0, bool stop = fal
+       if (uu + 110 < -256 || uu > 256)
+         gQuad(uu, zCross - 4, uu + 110, zCross - 4, uu + 110, zCross + 4, uu, zCross + 4, g_theme == 1 ? kNeonPink : kRoad, 16);
+   }
++  if (g_cyber == 4)  // nexthud-aa: the city: more lights beside the road
++    for (int k = 1; k <= 2; k++)
++      for (int sg = -1; sg <= 1; sg += 2)
++        roadLine(sg * (256 + k * 90), 256, sg * (256 + k * 90), 2000, 5 - k, 16u - (u32)k * 4);
++  if (g_cyber)
++    cyRoad();
+ }
+ 
+ // the arrow on the ground: up its lane to the turn, round, out, and its head. v1.0 AR: the shaft dim, chevrons on it marching on
+@@ -3859,6 +3874,7 @@ int g_laneHalfU = 0;  // v3.50: half the width of the lanes the darts go up (roa
+ void straightChevrons(u32 now, int scale = 256) {  // v3.43: scale (x256): smaller when there are several lanes to take
+   ModeLook ml = arrowLook();
+   g_fastUntil = now + 400;
++  g_cyA = 256;
+   // v3.44 (the driver chose B of the drafts: v3.43's stream looked "creepy", four overlapping, eight with two lanes): three a lane,
+   // far apart (none over another), one place every 1.5 s, 30 px half-width near .. 12 far, fading in near and out far
+   u32 ph = now % 1500u * 256u / 1500u;  // 0 .. 255 through a cycle
+@@ -3914,7 +3930,8 @@ void straightChevrons(u32 now, int scale = 256) {  // v3.43: scale (x256): small
+     int hs = h8 * 110 >> 8;  // half its length up the road: flatter than the turn's (no overlap with the next)
+     int lift8, sh;
+     chevFloat(h8 * 2, p, now, lift8, sh);
+-    disc8(cx, gy, (h8 * 9 >> 3) * sh >> 8, (h8 >> 2) * sh >> 8, ml.glow, (a * (lit ? 6u : 3u) >> 4) * (u32)sh >> 8);  // its light on the ground
++    if (!g_cyber)
++      disc8(cx, gy, (h8 * 9 >> 3) * sh >> 8, (h8 >> 2) * sh >> 8, ml.glow, (a * (lit ? 6u : 3u) >> 4) * (u32)sh >> 8);  // its light on the ground
+     int sweep = lit ? (p - 256) * (hs * 2) >> 8 : -1;
+     g_chevLean = lean;
+     chevronTall(cx + ((hs + 4) * lean >> 10), gy - hs - lift8 - 4, h8, 2, ml, a, lit, sweep, 110);
+@@ -4002,6 +4019,10 @@ void dartFill(int cx, int cy, int hs, int vs, int nal, int dir, int grow, const
+ // outer edge, and on the lit (front) one a band of light sweeping from tip to back. Its reflection on the ground (squashed, faint)
+ // with a small light, both fading as it rises (shadow: 256 on the ground).
+ void chevronTall(int cx, int cy, int h8, int dir, const ModeLook &ml, u32 a, bool lit, int sweep, int lenQ) {  // h8: half its height; lenQ: its length / 256
++  if (g_cyber) {  // nexthud-aa
++    cyChev(cx, cy, h8, dir, g_arrowCol.r == kRed.r && g_arrowCol.g == kRed.g, a * g_cyA >> 4);
++    return;
++  }
+   alignas(8) const Rgb white = { 246, 250, 255 };
+   int hs = h8 * lenQ >> 8, vs = h8;     // half width 0.64 of the half height (the photo's 80 x 125); straight on: flatter
+   int nal = -(hs * 66 >> 8);            // the notch 0.37 of the width from the tip
+@@ -4065,7 +4086,7 @@ void standChevrons(int turn, int zTurn, int dm, u32 now) {
+   int nD = ang >= 60 ? 5 : 3;
+   if (nD == 5 && h8 > 26 * 8)
+     h8 = 26 * 8;
+-  int gap8 = h8 * 12 >> 3;  // centre to centre; v1.1 beta (the driver: "a little narrower"): 12 / 8 (was 15 / 8), the row 0.8 as wide
++  int gap8 = h8 * (g_cyber ? 14 : 12) >> 3;  // centre to centre; v1.1 beta (the driver: "a little narrower"): 12 / 8 (was 15 / 8), the row 0.8 as wide
+   ModeLook ml = arrowLook();
+   int cx8 = (W / 2 + g_chevDx) * 8, cy8 = (50 + ease * 26 / 300) * 8;        // the row's middle
+   {  // v3.74: the row fitted between the distance's line (row 40) and the lane marks (4 px clear), smaller if it must be
+@@ -4079,7 +4100,7 @@ void standChevrons(int turn, int zTurn, int dm, u32 now) {
+       room = 8 * 8;
+     if (2 * ext > room) {
+       h8 = (int)hud::udiv((u32)h8 * (u32)room, (u32)(2 * ext));
+-      gap8 = h8 * 12 >> 3;
++      gap8 = h8 * (g_cyber ? 14 : 12) >> 3;
+       ext = h8 * 266 >> 8;
+     }
+     if (cy8 + ext > lim8)
+@@ -4088,7 +4109,8 @@ void standChevrons(int turn, int zTurn, int dm, u32 now) {
+       cy8 = top + ext;
+   }
+   int ph = (int)(now % 1200u);  // the light: dart 0, 1, 2 .. in turn (each 200 ms), then a pause; one constant (two picked by nD became a division call)
+-  disc8(cx8, cy8 + h8 + 6 * 8, gap8 * (nD == 5 ? 3 : 2), h8 >> 2, ml.glow, a * 2 >> 4);  // their light on the ground
++  if (!g_cyber)
++    disc8(cx8, cy8 + h8 + 6 * 8, gap8 * (nD == 5 ? 3 : 2), h8 >> 2, ml.glow, a * 2 >> 4);  // their light on the ground
+   for (int k = 0; k < nD; k++) {
+     // v3.74: the row level (side by side towards the turn's side), each dart pointing the turn's way (a diagonal row ran into the
+     // lane marks and had to shrink); v3.76: each floats up and down 3 px (1.6 s, a little after the one before: a slow wave)
+@@ -4101,6 +4123,8 @@ void standChevrons(int turn, int zTurn, int dm, u32 now) {
+     dk = dk < 0 ? -dk : dk;
+     u32 ak = a * (u32)(dk == 0 ? 16 : dk == 1 ? (nD == 5 ? 11 : 9) : 5) >> 4;
+     ak = ak > 16 ? 16 : ak;
++    if (g_cyber)
++      ak = a, g_cyA = cyPulse(nD == 5 ? k : k + 1);
+     int sweep = lit ? (ph - k * 200) * (h8 * 3 >> 1) / 200 : -1;
+     g_chevF[0] = fx, g_chevF[1] = fy;
+     chevronTall(x8, y8, lit ? h8 * 266 >> 8 : h8, 3, ml, ak, lit, sweep, lenQ);
+@@ -4403,14 +4427,14 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+       snprintf(nx, sizeof nx, "%s%s", num, unitName(st.units));
+     alignas(8) char fr[48];
+     int at = unitAt(nx, fr, sizeof fr);
+-    w = text(kSmall, kDL, 4, fr, g_theme == 1 ? kNeonCyan : kWhite);
+-    w += text(kSmall, kDL + w, 4, nx + at, g_theme == 1 ? kNeonPink : kUnit);
++    w = text(kSmall, kDL, 4, fr, neonOwn() ? kNeonCyan : kWhite);
++    w += text(kSmall, kDL + w, 4, nx + at, neonOwn() ? kNeonPink : kUnit);
+   } else {
+-    if (g_theme == 1)  // v3.3 neon: the distance in cyan with a pink glow
++    if (neonOwn())  // v3.3 neon: the distance in cyan with a pink glow
+       for (int k = 0; k < 4; k++)
+         textSmall(kBig, kDL + (k == 0 ? -1 : k == 1 ? 1 : 0), yN + (k == 2 ? -1 : k == 3 ? 1 : 0), num, kNeonPink, kBk, kBs);
+-    w = textSmall(kBig, kDL, yN, num, g_theme == 1 ? kNeonCyan : kWhite, kBk, kBs);
+-    uw = text(kSmall, kDL + w + 1, foot - footOf(kSmall), unitName(unitsShown), g_theme == 1 ? kNeonPink : kUnit);
++    w = textSmall(kBig, kDL, yN, num, neonOwn() ? kNeonCyan : kWhite, kBk, kBs);
++    uw = text(kSmall, kDL + w + 1, foot - footOf(kSmall), unitName(unitsShown), neonOwn() ? kNeonPink : kUnit);
+   }
+   if (nextOn && two)
+     g_nextFoot = foot + 16;  // drawn over the large picture (drawNext)
+@@ -4519,6 +4543,8 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+   // painted"): in the floating style no road and no junction under the darts
+   if (!(known && !uturn && g_routeArrow == 1))
+     drawRoad(n, take, known || arrive ? zTurn : 1280, known && turn && !uturn ? zTurn : 0, arrive, now);  // v1.5: a turn: the junction
++  else if (g_cyber && !laneInfo)
++    cyGround(now);  // nexthud-aa
+   else {
+     // v1.1 beta (the driver: "show the lanes under the floating ones", then "the lanes and the arrows must not overlap"): the lanes
+     // and edges, no junction, only below kFloatRoadTop (coming out of the dark over 8 rows); the darts kept above it
+@@ -4578,6 +4604,7 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+               g_laneHalfU = 256 * kInvN[n] >> 12;  // v3.50: each in its own lane
+               straightChevrons(now, sc);
+             }
++          cyArrowsDone();
+           return;
+         }
+       }
+@@ -4586,6 +4613,7 @@ void screenRoute(const State &st, const Info &in, u32 now) {
+       standChevrons(turn, zTurn, dm, now);
+     else
+       straightChevrons(now);
++    cyArrowsDone();
+     return;
+   }
+   int u0 = 0, hw = 56, li = -1;  // no lane information: the middle (v3.7: 56, was 76: the carpet filled the road's bottom)
+@@ -4672,7 +4700,7 @@ void drawRear(int sig, u32 a16) {
+   }
+   const Pic &pc = *kRearPic[0][0];  // v3.62: unlit; its lamps over it as clean shapes (rearLamps)
+   int x = (W - (int)pc.w) / 2 + g_carDx;
+-  if (g_theme == 1)
++  if (neonOwn())
+     pictureTint(pc, x, kCarY, kNeonCyan);
+   else
+     picture(pc, x, kCarY);
+@@ -5319,12 +5347,18 @@ void closeWhy(const char *why, const State &st) {
+ }
+ 
+ void neonHalo(const Pic &pc, int x0, int y0, u32 now);
++bool cyPost(u32 &seq) {  // nexthud-aa: a frame of the greeting or of the car turning round
++  if (g_cyber)
++    g_now = nowMs(), cyCar(false, false);
++  return g_out.presentRaw(g_hud, ++seq);
++}
+ void playFrontIntro(u32 &seq, bool rear = false) {
+   int phase = 0, travel = 0, shown = 0;
+   bool ok = true;
+   // v3.38 (the driver: "changed to neon, the basic theme showed and neon only at the end"): the entrance in the theme's look: neon
+   // cyan (its lamps keep theirs), its halo as it settles
+-  bool neon = g_theme == 1;
++  bool neon = neonOwn();
++  g_cyK = 256;  // nexthud-aa: the whole size while it drives in
+   g_tintOn = neon || g_closeOn;  // v3.38: the close-up theme's entrance in the drive mode's colour too
+   g_tint = neon ? kNeonCyan : g_closeTint;
+   // v1.1 beta (the driver: the drawings changed as it came to face him): the drive and the turn from tables (nexthudart.h
+@@ -5339,7 +5373,7 @@ void playFrontIntro(u32 &seq, bool rear = false) {
+       rearTurnCar(i - 1 < kRTFrames ? i - 1 : kRTFrames - 1, kIntroPathX[f], phase, 16);  // v3.5: the rear greeting
+     else
+       introCar(i, kIntroPathX[f], phase, 16);
+-    ok = g_out.presentRaw(g_hud, ++seq);
++    ok = cyPost(seq);
+     alive(nowMs());
+     sleepMs(40);
+     shown++;
+@@ -5355,7 +5389,7 @@ void playFrontIntro(u32 &seq, bool rear = false) {
+         neonHalo(kCarOff140, (W - (int)kCarOff140.w) / 2, kCarY, nowMs());
+       pictureA(kCarOff140, (W - (int)kCarOff140.w) / 2, kCarY, false, (u32)(4 * k));
+     }
+-    ok = g_out.presentRaw(g_hud, ++seq);
++    ok = cyPost(seq);
+     alive(nowMs());
+     sleepMs(40);
+     shown++;
+@@ -5371,7 +5405,7 @@ void playFrontIntro(u32 &seq, bool rear = false) {
+     picture(kCarOff140, (W - (int)kCarOff140.w) / 2, kCarY);  // its LED lines lit by headFlash
+     int x0 = (W - (int)kCarOff140.w) / 2;
+     headFlash(x0 + (int)(kCarOff140.w >> 1), (int)kCarOff140.w * 86 >> 8, kCarY + (int)kCarOff140.h - ((int)kCarOff140.h * 124 >> 8), 150, fe, 91);
+-    ok = g_out.presentRaw(g_hud, ++seq);
++    ok = cyPost(seq);
+     alive(nowMs());
+     sleepMs(40);
+     shown++;
+@@ -5385,7 +5419,7 @@ void playFrontIntro(u32 &seq, bool rear = false) {
+         neonHalo(kCarOff140, (W - (int)kCarOff140.w) / 2, kCarY, nowMs());
+       picture(kFlash[k] ? kCarOn140 : kCarOff140, (W - (int)kCarOff140.w) / 2, kCarY);
+     }
+-    ok = g_out.presentRaw(g_hud, ++seq);
++    ok = cyPost(seq);
+     alive(nowMs());
+     sleepMs(120);
+     shown++;
+@@ -5402,7 +5436,7 @@ void playFrontIntro(u32 &seq, bool rear = false) {
+       clear();
+       floorGlow(bottom - 1, 90 - (54 * e >> 8), g_closeOn ? modeLook().glow : kCyan, 60);
+       pictureScaled(rp, W / 2, bottom, dw, g_closeOn ? 1 : 0, g_closeOn ? closeTint(nowMs()) : kWhite, false);
+-      ok = g_out.presentRaw(g_hud, ++seq);
++      ok = cyPost(seq);
+       alive(nowMs());
+       sleepMs(40);
+       shown++;
+@@ -5413,6 +5447,7 @@ void playFrontIntro(u32 &seq, bool rear = false) {
+   logLine(b);
+   g_tintOn = g_closeOn;  // v3.38: the neon look of the entrance ends with it (the close-up theme keeps its mode colour)
+   g_tint = g_closeTint;
++  g_cyK = 215, g_cyFrom = nowMs();
+ }
+ 
+ // v3.17: the AR theme's greeting: no car driving in. Its plain screen (the bumper in the drive mode's colours, its glow, the mode's name)
+@@ -5463,7 +5498,7 @@ void playRot(u32 &seq, int from, int to) {
+         rotFrame(n, h ? 11 : 6);
+       } else
+         rotFrame(n);
+-      if (!g_out.presentRaw(g_hud, ++seq))
++      if (!cyPost(seq))
+         return;
+       alive(nowMs());
+       sleepMs(30);
+@@ -6070,6 +6105,7 @@ void run() {
+       in.greet = info.greet;
+       info = in;
+       g_theme = in.theme;
++      cyberSet(g_theme, cfgNum("nexthud_neon_style", 0, 4));  // nexthud-aa
+       g_mtv = in.mtv && !g_onCluster;
+       g_routeArrow = in.routeArrow != 255 ? in.routeArrow : in.theme == 1 || in.theme == 6 ? 1 : in.theme == 4 ? 2 : 0;  // v3.37
+       g_closeOn = in.close;  // v3.34: the close-up by the car picture
+@@ -6726,6 +6762,7 @@ void run() {
+       arriveSide(g_arrSt, 0, now);  // v3.43: the route ended at the destination: "도착" for 3 s
+     else {
+       screenIdle(st, info, now);
++      g_heavy = g_cyber != 0;  // nexthud-aa: its effects 12 times a second
+       if (g_gauge && !g_mtv)
+         drawGauges(st, false, false, now);
+     }
+diff --git a/src/texts.py b/src/texts.py
+index f69477b..c74c4f4 100644
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -195,6 +195,13 @@ TEXTS = {
+     215: 'Beta features',
+     216: '› Beta features',
+     217: 'TMAP lanes (read off the screen)',
++    218: 'Cyberpunk look',
++    219: '› Cyberpunk look',
++    220: 'A Lightning (default)',
++    221: 'B Hologram',
++    222: 'C Flames',
++    223: 'D City at night',
++    224: 'E Neon (the first one)',
+     205: 'Car data: gear, lamps, rpm (after a restart)',
+     120: 'Several: in turn',
+     121: 'Several: joined, scrolling',
+@@ -424,6 +431,13 @@ KO = {
+     215: '베타 기능',
+     216: '› 베타 기능',
+     217: '티맵 차로 표시 (화면 읽기)',
++    218: '사이버펑크 하위 테마',
++    219: '› 사이버펑크 하위 테마',
++    220: 'A 번개 (기본)',
++    221: 'B 홀로그램',
++    222: 'C 불꽃',
++    223: 'D 야간 도시',
++    224: 'E 네온 (원래 모습)',
+     205: '차량 데이터 받기 (재부팅 후 적용)',
+     120: '여러 개: 번갈아 보기',
+     121: '여러 개: 이어서 흐르기',

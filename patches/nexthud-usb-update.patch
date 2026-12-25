@@ -1,0 +1,196 @@
+--- a/plugin/restart.sh
++++ b/plugin/restart.sh
+@@ -89,4 +89,8 @@
+   log "libcpreboot.so missing: not rebooted; restart the head unit to apply"
+ fi
+ rm -f $RUNNING
++# nexthud-aa: still running: said on the HUD (NEXTHUD opens it again 60 s after its quit), for 5 minutes
++m='재시작이 안 됐습니다|볼륨 버튼을 30초 누르세요'
++echo "$m" > /dev/shmem/nexthud.note
++( sleep 300; [ "$(cat /dev/shmem/nexthud.note 2>/dev/null)" = "$m" ] && rm -f /dev/shmem/nexthud.note ) > /dev/null 2>&1 < /dev/null &
+ exit 0
+--- a/plugin/update.sh
++++ b/plugin/update.sh
+@@ -10,16 +10,21 @@
+ # links made again with its boot.sh, then the head unit restarts (restart.sh). Nothing outside the plugin folder is changed: the
+ # menu settings stay, and the boot hook in /bin/start_screen.sh is the same line in every version. A version that needs more than
+ # the plugin folder is installed with G30 HUD Installer. Each step goes to /dev/shmem/carplaymenu.log.
++# nexthud-aa (patches/nexthud-usb-update.patch): the nexthud-aa package instead of NEXTHUD's patch: the stick's folder
++# nexthud-aa/plugin (the zip's "USB" folder), its files as they are installed (no cluster or HUD-only staging: the package is
++# already the HUD-only plugin), its version in nexthud-aa.version, the backups beside tools/unit.sh's (/var/opt/nexthud-aa-backups).
++# Since 0.3.0: the steps on the HUD (1/3 to 3/3), 5 s of the last one before the restart (restart.sh clears the HUD at once), and
++# $D/nexthud-update (the old version, the new one, the line for the HUD) for boot.sh, which says after the restart how it ended.
+ R=/var/opt/hmi/data/rw
+ [ -d $R ] || R=/fs/sda1/opt/hmi/data/ID5
+ P=$R/Plugins/CarPlayMenu
+ D=$R/carplaymenu
+-BACKUPS=/var/opt/carplay-advanced-backups
+-[ -d /var/opt ] || BACKUPS=/fs/sda1/opt/carplay-advanced-backups
++BACKUPS=/var/opt/nexthud-aa-backups
++[ -d /var/opt ] || BACKUPS=/fs/sda1/opt/nexthud-aa-backups
+ LOG=/dev/shmem/carplaymenu.log
+ RUNNING=/dev/shmem/carplaymenu-updating
+-FILES_FULL='CarPlayMenu.manifest CarPlayMenu.xml CarPlayMenu_ALL_Texts.zip libCarPlayMenu.so librghook.so librghook-kombi.so librghook-most.so librghook-both.so libcppinch.so libcpreboot.so libcpprobe.so boot.sh restart.sh update.sh version'
+-FILES_HUD='CarPlayMenu.manifest CarPlayMenu-hud.xml CarPlayMenu_ALL_Texts.zip libCarPlayMenu-hud.so librghook.so librghook-kombi.so librghook-most.so librghook-both.so libcpprobe.so libcpreboot.so boot.sh restart.sh update.sh version'
++FILES_FULL='CarPlayMenu.manifest CarPlayMenu.xml CarPlayMenu_ALL_Texts.zip libCarPlayMenu.so libcpprobe.so libcpreboot.so libnexthud-aa.so nbt-env.sh boot.sh restart.sh update.sh version hud_only nexthud-aa.version LICENSE NOTICE-nexthud-aa'  # tools/unit.sh FILES
++FILES_HUD=$FILES_FULL
+ ULOG=$D/update.log  # v3.28: on the disk too (the /dev/shmem log is gone after a restart or a power cut)
+ log() { echo "CarPlayMenu: update.sh: $*" >> $LOG; [ -n "$OPLOG" ] && echo "$*" >> "$OPLOG"
+   echo "$(date '+%m-%d %H:%M:%S' 2>/dev/null) update.sh: $*" >> "$ULOG" 2>/dev/null; return 0; }
+@@ -31,7 +36,7 @@
+   ( sleep ${2:-8}; [ "$(cat /dev/shmem/nexthud.note 2>/dev/null)" = "$1" ] && rm -f /dev/shmem/nexthud.note ) > /dev/null 2>&1 &
+ }
+ TITLE="USB 설치"; [ "$1" = back ] && TITLE="이전 버전으로"
+-fail() { log "NOT DONE: $*"; note "$TITLE|실패: ${HUDWHY:-기록을 확인하세요}" 12; [ -n "$STAGE" ] && [ -d "$STAGE" ] && rm -rf "$STAGE"; rm -f $RUNNING; exit 1; }
++fail() { log "NOT DONE: $*"; note "$TITLE|실패: ${HUDWHY:-기록을 확인하세요}" 12; [ -n "$STAGE" ] && [ -d "$STAGE" ] && rm -rf "$STAGE"; rm -f $RUNNING "$D/nexthud-update"; exit 1; }
+ 
+ # v1.3 beta (a forum post: an install failed after ~70 updates, the head unit's disk full of backups): the free space and the backups
+ # freekb DIR: the free KB of DIR's partition in $fk (empty: unknown); df, else libcpprobe.so's CPM_DF (statvfs)
+@@ -77,8 +82,10 @@
+ echo $$ > $RUNNING
+ STAGE=
+ [ -d "$P" ] && [ -f "$P/CarPlayMenu.manifest" ] || fail "no plugin folder at $P"
+-cur=$(cat "$P/version" 2>/dev/null); [ -n "$cur" ] || cur='before G30-3.0'
++cur=$(cat "$P/nexthud-aa.version" 2>/dev/null); cur=${cur%%,*}; [ -n "$cur" ] || cur='nexthud-aa (no version)'
+ log "$ACTION: running version $cur"
++keep="(${cur#nexthud-aa } 유지)"
++note "$TITLE|1/3 확인하는 중" 0
+ 
+ # ---- the folder to put in place -----------------------------------------------------------------------------------------------
+ SRC=
+@@ -91,8 +98,8 @@
+     for m in /mnt/* /fs/* /media/*; do
+       case "$m" in /fs/sda*|/fs/mmc*|/fs/etfs*) continue ;; esac
+       [ -d "$m" ] || continue
+-      for c in "$m"/nbtevo-carplay-advanced/plugin "$m"/*/nbtevo-carplay-advanced/plugin; do
+-        [ -f "$c/CarPlayMenu.manifest" ] && [ -f "$c/librghook-kombi.so" ] && echo "$c"
++      for c in "$m"/nexthud-aa/plugin "$m"/*/nexthud-aa/plugin; do
++        [ -f "$c/CarPlayMenu.manifest" ] && [ -f "$c/libnexthud-aa.so" ] && echo "$c"
+       done
+     done > $SCAN.tmp 2>/dev/null
+     mv -f $SCAN.tmp $SCAN
+@@ -116,44 +123,46 @@
+   # the sticks: /mnt/umass* on hu-omap (where NBT-AAD USB Tools finds them on these units); G30-3.3: every folder of /mnt, /fs and
+   # /media is looked at (the first real try will show where this unit puts them). The same patch seen twice (one stick under two
+   # names) counts once.
+-  for c in $(cat $SCAN 2>/dev/null); do
++  [ -f $SCAN ] || : > $SCAN
++  while IFS= read -r c; do   # a line each: a folder's name can hold a space ("USB에 복사")
+     {
+-      if [ -n "$SRC" ] && diff "$c/librghook-kombi.so" "$SRC/librghook-kombi.so" > /dev/null 2>&1 \
++      if [ -n "$SRC" ] && diff "$c/libnexthud-aa.so" "$SRC/libnexthud-aa.so" > /dev/null 2>&1 \
+          && diff "$c/libCarPlayMenu.so" "$SRC/libCarPlayMenu.so" > /dev/null 2>&1; then
+         log "the same patch again at $c: counted once"
+         continue
+       fi
+-      n=$((n + 1)); SRC=$c; log "found on the USB stick: $c ($(cat "$c/version" 2>/dev/null))"
++      n=$((n + 1)); SRC=$c; log "found on the USB stick: $c ($(cat "$c/nexthud-aa.version" 2>/dev/null))"
+     }
+-  done
++  done < $SCAN
+   rm -f $SCAN
+   if [ "$n" -eq 0 ]; then
+     for m in /mnt /fs /media; do log "$m: $(ls $m 2>/dev/null | tr '\n' ' ')"; done
+-    HUDWHY="USB에 패치 폴더가 없습니다"
+-    fail "no patch on a USB stick (unpack G30_HUD_Patch_*.zip onto the stick: nbtevo-carplay-advanced/plugin)"
++    HUDWHY="nexthud-aa 폴더 없음"
++    fail "no package on a USB stick (copy the zip's USB folder onto the stick: nexthud-aa/plugin)"
+   fi
+-  HUDWHY="USB에 서로 다른 패치 $n개"
++  HUDWHY="다른 버전 ${n}개가 있음"
+   [ "$n" -eq 1 ] || fail "$n different patches on the USB stick: leave only the one to install"
+-  new=$(cat "$SRC/version" 2>/dev/null)
+-  HUDWHY="버전 파일이 없는 패치"
+-  case "$new" in G30-*) ;; *) fail "the patch on the stick has no G30 version file (version): not one of these G30 patches" ;; esac
++  new=$(cat "$SRC/nexthud-aa.version" 2>/dev/null); new=${new%%,*}
++  HUDWHY="버전 파일 없음"
++  case "$new" in nexthud-aa*) ;; *) fail "the package on the stick has no nexthud-aa.version: not a nexthud-aa package" ;; esac
+   if [ -f "$P/hud_only" ]; then FILES=$FILES_HUD; else FILES=$FILES_FULL; fi
+-  HUDWHY="USB의 패치 파일이 빠짐 ($cur 유지)"
++  HUDWHY="파일 빠짐 $keep"
+   for f in $FILES; do
+     [ -s "$SRC/$f" ] || fail "$f missing or empty on the stick: the stick's copy is incomplete"
+   done
+-  note "$TITLE|찾음: ${new#G30-NEXTHUD-} 복사 중" 0
++  fin="업데이트 완료: ${new#nexthud-aa }"
+ else
+   for b in $(ls -d "$BACKUPS"/*/plugin 2>/dev/null); do   # in name order: the date first, so the last is the newest
+     b=${b%/plugin}
+-    [ -f "$b/COMMITTED" ] && [ -f "$b/plugin/CarPlayMenu.manifest" ] && [ -f "$b/plugin/libCarPlayMenu.so" ] \
+-      && [ -f "$b/plugin/librghook.so" ] && [ -f "$b/plugin/boot.sh" ] && SRC=$b/plugin
++    # whole without COMMITTED too (the power cut right after the switch): the folder was moved here in one go, not copied
++    [ ! -f "$b/ROLLBACK_FAILED" ] && [ -f "$b/plugin/CarPlayMenu.manifest" ] && [ -f "$b/plugin/libCarPlayMenu.so" ] \
++      && [ -f "$b/plugin/libnexthud-aa.so" ] && [ -f "$b/plugin/boot.sh" ] && SRC=$b/plugin
+   done
+   HUDWHY="이전 버전이 없습니다"
+   [ -n "$SRC" ] || fail "no earlier version in $BACKUPS"
+-  new=$(cat "$SRC/version" 2>/dev/null); [ -n "$new" ] || new='before G30-3.0'
++  new=$(cat "$SRC/nexthud-aa.version" 2>/dev/null); new=${new%%,*}; [ -n "$new" ] || new='nexthud-aa (no version)'
+   log "the version before: $SRC ($new)"
+-  note "$TITLE|${new#G30-NEXTHUD-} 복사 중" 0
++  fin="되돌리기 완료: ${new#nexthud-aa }"
+   FILES=
+   for f in "$SRC"/*; do [ -f "$f" ] && [ ! -L "$f" ] && FILES="$FILES ${f##*/}"; done
+ fi
+@@ -169,12 +178,14 @@
+   prune_backups 1 "$KEEPDIR"
+   freekb "${BACKUPS%/*}"; nbackups
+   log "space after removing old backups: ${fk:-unknown} KB free; backups: $nb"
+-  HUDWHY="저장 공간 부족 ($cur 유지)"
++  HUDWHY="공간 부족 $keep"
+   [ -n "$fk" ] && [ "$fk" -lt "$NEED" ] && fail "not enough space on ${BACKUPS%/*}: $fk KB free, $NEED KB needed"
+ fi
+ 
+ # ---- staged and compared in a new backup folder -----------------------------------------------------------------------------
+-HUDWHY="복사 실패 ($cur 유지)"
++HUDWHY="복사 실패 $keep"
++note "$TITLE|2/3 복사 중: ${new#nexthud-aa }" 0
++{ echo "$cur"; echo "$new"; echo "$fin"; } > "$D/nexthud-update" 2>/dev/null
+ mkdir -p "$BACKUPS" || fail "cannot make $BACKUPS"
+ stamp=$(date '+%Y%m%d-%H%M%S' 2>/dev/null); [ -n "$stamp" ] || stamp=00000000-000000
+ BACKUP=$BACKUPS/$stamp-$$-$ACTION
+@@ -189,21 +200,6 @@
+   diff "$SRC/$f" "$STAGE/$f" > /dev/null 2>&1 || fail "the copy of $f differs"
+ done
+ if [ "$ACTION" = usb ]; then
+-  # as the installer: the route guidance for this car's cluster as librghook.so, the HUD-only menu under the plugin's names
+-  cl=$(cat "$D/cluster" 2>/dev/null)
+-  if [ -f "$P/hud_only" ]; then
+-    case "$cl" in most) RG=librghook-most.so ;; both) RG=librghook-both.so ;; *) RG=librghook-kombi.so ;; esac
+-  else
+-    case "$cl" in kombi|both) RG=librghook-kombi.so ;; *) RG=librghook.so ;; esac
+-  fi
+-  if [ "$RG" != librghook.so ]; then
+-    cp "$SRC/$RG" "$STAGE/librghook.so" 2>/dev/null && diff "$SRC/$RG" "$STAGE/librghook.so" > /dev/null 2>&1 || fail "cannot stage $RG"
+-  fi
+-  log "cluster ${cl:-most}: $RG as librghook.so"
+-  if [ -f "$P/hud_only" ]; then
+-    mv "$STAGE/libCarPlayMenu-hud.so" "$STAGE/libCarPlayMenu.so" && mv "$STAGE/CarPlayMenu-hud.xml" "$STAGE/CarPlayMenu.xml" \
+-      && echo 1 > "$STAGE/hud_only" || fail "cannot stage the HUD-only menu"
+-  fi
+   [ -f "$P/build.tab" ] && { cp "$P/build.tab" "$STAGE/build.tab" || fail "cannot keep build.tab"; }
+ fi
+ ksh -n "$STAGE/boot.sh" > /dev/null 2>&1 || fail "the new boot.sh does not parse"
+@@ -214,6 +210,7 @@
+ log "staged and compared: $nf files"
+ 
+ # ---- the switch ------------------------------------------------------------------------------------------------------------------
++note "$TITLE|3/3 바꾸는 중" 0
+ mv "$P" "$BACKUP/plugin" || fail "cannot move the running folder to the backup"
+ if ! mv "$STAGE" "$P"; then
+   mv "$BACKUP/plugin" "$P" && fail "cannot put the new folder in place: the running one put back"
+@@ -223,10 +220,13 @@
+ fi
+ STAGE=
+ echo 'File transaction completed.' > "$BACKUP/COMMITTED"
++# back to a version from before 0.2 (its adapter only listens): nbt-aad's guidance straight to the KOMBI again
++[ ! -f "$P/nbt-env.sh" ] && [ -f "$BACKUP/plugin/nbt-env.sh" ] && ksh "$BACKUP/plugin/nbt-env.sh" off >> $LOG 2>&1
+ ksh "$P/boot.sh" > /dev/null 2>&1 || log "boot.sh failed: the links are made again at the next boot"
+ prune_backups 2  # v1.3 beta: the newest two backups stay (this one and the one before)
+ log "DONE: $new in place (the earlier one in $BACKUP/plugin); restarting the head unit"
+-note "$TITLE|완료: ${new#G30-NEXTHUD-} · 재시작합니다" 0
++note "$TITLE|완료. 1분쯤 화면이 꺼집니다" 60   # gone when NEXTHUD opens again after a restart that did not come
++sleep 5
+ rm -f "$D/boot_pending"   # a restart asked for, not a failed boot (boot.sh's bootloop guard)
+ rm -f $RUNNING
+ exec ksh "$P/restart.sh"

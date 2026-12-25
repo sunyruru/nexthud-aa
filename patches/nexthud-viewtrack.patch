@@ -1,0 +1,190 @@
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2240,7 +2240,7 @@ void cfgPath(const char *name, char *buf, unsigned cap) {
+ // the radio button for the setting's file: none = the default; a value of no button (written by hand) = none lit
+ const int kTuneTheme = 17, kTuneRoute = 18;
+ // v3.37 (the driver: "the route arrows follow the theme, set apart too; a theme change changes them"): the theme's route style
+-inline u32 themeRoute(u32 theme) { return theme == 1 || theme == 6 ? 6u : theme == 4 ? 7u : 5u; }
++inline u32 themeRoute(u32 theme) { return theme == 1 || theme == 6 ? 6u : theme == 4 ? 7u : theme == 8 ? 9u : 5u; }  // nexthud-aa: M TrackView: none, its gauge stays
+ int tuneLevel(int t);
+ int routeLevel() {
+   char p[128];
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -5928,6 +5928,7 @@ void run() {
+   info.learn = true;
+   u32 greetUntil = 0, tLegacy = 0;  // v1.0: the greeting line until then (set at the first open of a boot)
+   bool rolling = false, introOn = true, introDone = false, dbg = false;
++  u32 noticeUntil = 0;  // nexthud-aa: a new theme: its name and its route style for 5 s
+   int replayAnim = 0;  // v2.8: 0 none, 1 side drive-in, 2 front turn-in: set on a car-picture change, played once
+   int placeIdx = -1;
+   u32 tPlace = 0, tDist = 0, distMm = 0;  // v1.0: the place looked up every 5 s; the distance from the GPS speed
+@@ -5995,6 +5996,8 @@ void run() {
+       if (cfgRead && (in.side != info.side || in.rear != info.rear || in.close != info.close || in.theme != info.theme || in.mtv != info.mtv) &&
+           !cfgHas("nexthud_no_intro"))  // v1.1 beta: "show the intro" off: none on a theme change either  // v2.9: the car picture was changed: its entrance again (v3.38: and the theme, in its own look)
+         replayAnim = in.side ? 1 : in.rear ? 3 : 2;
++      if (cfgRead && (in.theme != info.theme || in.mtv != info.mtv))
++        noticeUntil = now + 5000 ? now + 5000 : 1;
+       in.greetId = (u8)cfgNum("nexthud_greet", 0, 8);  // v2.9: 0 random, 1..8 a fixed phrase
+       changed = changed || in.greetId != info.greetId || in.gearLine != info.gearLine;
+       if (cfgRead && in.greetId != info.greetId) {  // v2.8: the greeting phrase was changed: show it at once for 4 s
+@@ -6012,7 +6015,7 @@ void run() {
+       in.speedSrc = (u8)cfgNum("nexthud_speed_src", 2, 2);  // nexthud-aa: both unless chosen (was 0)
+       in.learn = !cfgHas("nexthud_no_learn");
+       u32 rs = cfgNum("nexthud_route_style", 0, 9);  // v3.14: route guidance: 0 the theme's, 1 the KOMBI's own arrows
+-      in.routeHide = rs == 9;  // v1.1 beta: not shown: the usual screen stays during a route
++      in.routeHide = rs == 9 || (!rs && in.mtv);  // nexthud-aa: M TrackView's own  // v1.1 beta: not shown: the usual screen stays during a route
+       in.legacyRoute = rs == 1;
+       in.routeArrow = rs == 5 ? 0 : rs == 6 ? 1 : rs == 7 ? 2 : 255;  // v3.37: 5 basic (carpet), 6 floating, 7 cards; else the theme's
+       in.songOnce = cfgHas("nexthud_song_once");  // v2.9: the flat maneuver arrow instead of the AR road
+@@ -6502,7 +6505,10 @@ void run() {
+     } else
+       info.greet = nullptr;
+     g_now = now;
+-    if (replayAnim && !st.warn && !(st.have && st.known)) {  // v2.8: the car picture was changed: play its entrance once (idle only)
++    bool notice = noticeUntil && (int)(noticeUntil - now) > 0;
++    if (!notice)
++      noticeUntil = 0;
++    if (replayAnim && !notice && !st.warn && !(st.have && st.known)) {  // v2.8: the car picture was changed: play its entrance once (idle only)
+       if (g_mtv)
+         playMtvIntro(seq);  // v1.1 beta
+       else if (g_theme == 6)
+@@ -6778,6 +6784,10 @@ void run() {
+           drawBlink(true, low);
+       }
+     }
++    if (notice && !g_w.on && !testing && !noting && !revOn) {  // nothing else meanwhile; the theme's entrance after it
++      clear();
++      themeNotice(info.routeHide, info.legacyRoute);
++    }
+     u32 h = hash();
+     if ((int)(now - g_fastUntil) < 0)
+       drawTimed(nowMs() - tDraw0, now);  // v3.52: the streams' frames only (the still screens cost next to nothing)
+--- a/src/nexthudcds.h
++++ b/src/nexthudcds.h
+@@ -371,6 +371,7 @@ alignas(8) int g_pdcF[6] = { -1, -1, -1, -1, -1, -1 }, g_pdcR[6] = { -1, -1, -1,
+ alignas(8) int g_pdcStatus = -1, g_pdcN = 0;
+ alignas(8) int g_rpm = -1, g_torque = -1;  // v3.21: engine.RPMSpeed, engine.torque (-1 not received)
+ alignas(8) bool g_torqueOk = false;
++alignas(8) bool g_torqueCame = false;  // nexthud-aa: the car has sent one (its count, the line's second number)
+ alignas(8) u32 g_gtStart = 0;  // v3.50: the gear lever test's start (CLOCK_MONOTONIC ms, the car file's "gtest"), 0 none  // v3.36: the torque came (a value of -1 is a value)
+ 
+ // read the car file (every 100 ms), set g_gear / g_lights, log what changed (the first 60 changes)
+@@ -403,6 +404,7 @@ void carRead(u32 now) {
+     alignas(8) int tq[2] = { 0, 0 };
+     g_torque = carNums(b, "torque", tq, 1) ? tq[0] : -1;
+     g_torqueOk = carNums(b, "torque", tq, 1);
++    g_torqueCame = carNums(b, "torque", tq, 2) && tq[1] > 0;
+   }
+   {  // v3.18: the parking sensors, every change logged (the first 400: units, no-object values, update rate)
+     alignas(8) int pf[7] = { -1, -1, -1, -1, -1, -1, 0 }, pr[7] = { -1, -1, -1, -1, -1, -1, 0 }, ps[2] = { -1, 0 };
+--- a/src/nexthudmtv.h
++++ b/src/nexthudmtv.h
+@@ -23,13 +23,14 @@ void fadeSides(int x, int w, int y, int h, int fw) {
+ }
+ void mtvGear(int gy, const Font &f = kBig, int right = 258);
+ 
++#include "nexthudgmtv.h"  // nexthud-aa: kMtv7: the band without its figures, to 7000 rpm
+ // ---- idle: the rev band and the gear ---------------------------------------------------------------------------------------------
+ alignas(8) int g_mtvRpm = 0;
+ alignas(8) bool g_mtvBottom = false;  // v1.3 beta: the gauge at the bottom (the intro's band sweep ends where the idle screen has it)
+ // the light's colour by the engine speed (the driver: "the gauge's colour changing with the rpm"): light blue, white, yellow, orange,
+ // red; mode 1: the whole lit part by the engine speed, 2: each part by its own place on the band (zones)
+ alignas(8) int g_mtvColMode = 2;  // v1.2 beta: the driver chose the zones (B)
+-alignas(8) static const short kMtvColRpm[5] = { 0, 3000, 5000, 6000, 6800 };
++alignas(8) static const short kMtvColRpm[5] = { 0, 3000, 5000, 6000, 6500 };
+ alignas(8) static const u8 kMtvCol[5][3] = { { 150, 200, 255 }, { 255, 255, 255 }, { 255, 222, 80 }, { 255, 140, 30 }, { 255, 45, 30 } };
+ void mtvTint(int rpm, int *c) {
+   int k = 0;
+@@ -71,7 +72,8 @@ void mtvOverStep(bool over, u32 now) {
+ }
+ // the band lit to rpm (0 .. 9999), faded by a256 (0 .. 256), its top-left at (10, y0)
+ void mtvBand(int rpm, int y0, u32 a256) {
+-  const MtvBand &b = kMtvBand;
++  const MtvBand &b = kMtv7;  // nexthud-aa
++  rpm = rpm > 7000 ? 7000 : rpm;
+   int r8 = rpm * 131 >> 12;  // rpm / 31.25: the map's scale (32 = 1000 rpm)
+   alignas(8) int tw[3] = { 256, 256, 256 };
+   if (g_mtvColMode == 1)
+@@ -128,6 +130,7 @@ void mtvGear(int gy, const Font &f, int right) {
+   if (g[0])
+     text(f, x + w1 + 2, gy, g, kWhite);
+ }
++#include "nexthudtrack.h"  // nexthud-aa: the figures, the torque line, the notice of a new theme
+ // v1.2 beta (the driver): the info lines under the band (they were not drawn in this theme): the top one to the right edge under the
+ // gear (raised to row 38), the bottom one inside the turn signals' arrows; both fading out at their sides
+ void mtvIdle(const State &st, const Info &in, u32 now) {
+@@ -139,27 +142,39 @@ void mtvIdle(const State &st, const Info &in, u32 now) {
+     g_mtvRpm = target;
+   if (g_mtvRpm != was)
+     g_fastUntil = now + 200;  // 40 ms frames while the needle moves
++  bool shift = g_mtvRpm >= 6500;  // nexthud-aa: red, blinking quickly (the speeding's red breathes slowly)
+   mtvOverStep(mtvSpeeding(st.speed), now);  // v1.4: red while speeding
++  int ovWas = g_mtvOver;
++  if (shift) {
++    g_mtvOver = 256, g_mtvOverLv = (now / 120) & 1 ? 90 : 256;
++    g_fastUntil = now + 40;
++  }
+   if (in.mtvBottom) {  // v1.3 beta (the driver): the gauge at the bottom (ending above row ~140, the HUD's sight there), the info
+     // lines at the top (inside the turn signals' arrows, which come to the top corners), the gear small under the gauge's right end
+     mtvBand(g_mtvRpm, 78, 256);
++    mtvFigures(g_mtvRpm, 78, shift, g_mtvOverLv);
++    g_mtvOver = ovWas;
++    mtvTorque(62, now);
+     u32 n;
+     if (!warnLine(44, 178, 2)) {
+       n = lineItems(st, in, 1, nullptr, nullptr);
+       g_noEnds = true;
+-      drawItems(n, in.mode[0], 44, 178, 2, 0, lineKey(st, in, 1), now);
++      drawItems(n, in.mode[0], 44, 178, 0, 0, lineKey(st, in, 1), now);
+       g_noEnds = false;
+-      fadeSides(44, 178, 2, 30, 16);
++      fadeSides(44, 178, 0, 30, 16);
+     }
+     n = lineItems(st, in, 2, nullptr, nullptr);
+     g_noEnds = true;
+-    drawItems(n, in.mode[1], 44, 178, 31, 0, lineKey(st, in, 2), now);
++    drawItems(n, in.mode[1], 44, 178, 28, 0, lineKey(st, in, 2), now);
+     g_noEnds = false;
+-    fadeSides(44, 178, 31, 28, 16);
++    fadeSides(44, 178, 28, 28, 16);
+     mtvGear(102, kMid);
+     return;
+   }
+-  mtvBand(g_mtvRpm, 20, 256);
++  mtvBand(g_mtvRpm, kMtvTop, 256);
++  mtvFigures(g_mtvRpm, kMtvTop, shift, g_mtvOverLv);
++  g_mtvOver = ovWas;
++  mtvTorque(70, now);
+   u32 n;
+   if (!warnLine(20, 237, kInfoY)) {  // v1.5: the warning in the top line's place
+     n = lineItems(st, in, 1, nullptr, nullptr);
+@@ -173,7 +188,7 @@ void mtvIdle(const State &st, const Info &in, u32 now) {
+   drawItems(n, in.mode[1], 50, 172, kSongY, 0, lineKey(st, in, 2), now);
+   g_noEnds = false;
+   fadeSides(50, 172, kSongY, 28, 16);
+-  mtvGear(38);
++  mtvGear(kMtvTop + 24, kMid);
+ }
+ 
+ // ---- intro -------------------------------------------------------------------------------------------------------------------------
+@@ -246,14 +261,16 @@ void playMtvIntro(u32 &seq) {
+   int end = g_rpm > 0 ? (g_rpm > 9999 ? 9999 : g_rpm) : 750;
+   for (int f = 0; f < 28 && ok; f++) {
+     clear();
+-    int rpm = f < 14 ? 8000 * kMtvUp[f] / 1000 : 8000 - (8000 - end) * kMtvDown[f - 14] / 1000;
++    int rpm = f < 14 ? 7000 * kMtvUp[f] / 1000 : 7000 - (7000 - end) * kMtvDown[f - 14] / 1000;
+     u32 a = f < 7 ? (u32)(f + 1) * 256 / 7 : 256;
+-    mtvBand(rpm, g_mtvBottom ? 78 : 20, a);
++    mtvBand(rpm, g_mtvBottom ? 78 : kMtvTop, a);
++    if (f >= 3)
++      mtvFigures(rpm, g_mtvBottom ? 78 : kMtvTop, false, 256);
+     if (f >= 3)
+       if (g_mtvBottom)
+         mtvGear(102, kMid);
+       else
+-        mtvGear(38);  // v1.2 beta: where the idle screen has it
++        mtvGear(kMtvTop + 24, kMid);  // v1.2 beta: where the idle screen has it
+     post(40);
+   }
+   g_mtvRpm = end;

@@ -1,0 +1,77 @@
+--- a/plugin/boot.sh
++++ b/plugin/boot.sh
+@@ -351,12 +351,47 @@
+         # flush, and FAT kept the new size without the data). Also the install's own log (on the disk), its backups' operation logs,
+         # and a state snapshot (the update helper, the request, the running install, the plugin's ksh processes). Right when the
+         # stick is found, then every minute.
++        # nexthud-aa: what a picture depends on: our version, each setting with its value (the first line), nbt-aad's sound settings
++        facts() {
++          echo "== NEXTHUD-AA: $(cat $PL/nexthud-aa.version 2>/dev/null)"
++          echo "== settings"
++          for f in "$D"/*; do
++            case "$f" in *.log|*.old) continue ;; esac
++            [ -f "$f" ] || continue
++            v=; IFS= read -r v < "$f"; [ ${#v} -gt 200 ] && v="(${#v} letters)"
++            echo "${f##*/}=$v"
++          done
++          na=/opt/aa; nd=/var/opt/aa; ne=$na; np=com.github.sq00ky.android-auto  # by hand or an NBTApps package, as tools/unit.sh
++          if [ -f /var/opt/nbtapp/apps/$np/nbt-aad ]; then na=/var/opt/nbtapp/apps/$np; nd=/var/opt/nbtapp/data/$np; ne=$nd; fi
++          echo "== nbt-aad: $(ls -l $na/nbt-aad 2>/dev/null)"
++          for f in native-audio nav-prompt-mix speech-bt; do
++            if [ -f $nd/$f ] || [ -f $na/$f ]; then echo "$f=on"; else echo "$f=off"; fi
++          done
++          grep -e NBT_AUDIO -e NBT_SPEECH -e NBT_GUIDANCE $ne/nbt-aad.env 2>/dev/null
++        }
++        # nexthud-aa: a program of the head unit crashed (a new core or watchdog report): 21 s later the unit restarted (2026-12-25), so
++        # its system log and ours go to the stick at once. The lines that may hold the Wi-Fi password are left out
++        crashes() { ls -l /var/dump/ /var/dumps/ /fs/sda1/dump/ 2>/dev/null | grep -e '\.core' -e wd_err; }
++        crashed() {  # is there one that was not there before?
++          now=$(crashes); new=; oifs=$IFS; IFS='
++'
++          for l in $now; do case "$CRASHES" in *"$l"*) ;; *) new=1 ;; esac; done
++          IFS=$oifs; CRASHES=$now; [ -n "$new" ]
++        }
++        slog() {  # slog <name>: 4 s at most
++          sloginfo > /dev/shmem/nexthud-aa.slog 2>/dev/null & sp=$!
++          w1=0; while [ $w1 -lt 4 ] && kill -0 $sp 2>/dev/null; do sleep 1; w1=$((w1 + 1)); done
++          kill -9 $sp 2>/dev/null
++          grep -v -i -e passphrase -e password -e passwd -e psk -e wpa /dev/shmem/nexthud-aa.slog > "$S/sloginfo_$1.txt" 2>/dev/null
++          rm -f /dev/shmem/nexthud-aa.slog; flush; beat
++        }
+         # nexthud-aa: put <file> <name>: a copy that failed (the stick full, pulled) is dropped: the last good one stays
+         put() { cp -f "$1" "$S/$2.new" 2>/dev/null || { rm -f "$S/$2.new" 2>/dev/null; return 1; }; }
+         copyall() {
+           [ -d "$S" ] || return
+           {
+             echo "== state $(date 2>/dev/null) ($(cat $PL/version 2>/dev/null))"
++            facts  # nexthud-aa
+             echo "== update helper pid $(cat $HPID 2>/dev/null)"; h=$(cat $HPID 2>/dev/null); [ -n "$h" ] && pidin -p "$h" 2>&1 | lim 5
+             echo "== request: $(cat $REQ 2>/dev/null || echo none); running install: $(cat /dev/shmem/carplaymenu-updating 2>/dev/null || echo none)"
+             echo "== note on the HUD: $(cat /dev/shmem/nexthud.note 2>/dev/null || echo none)"
+@@ -387,6 +422,7 @@
+           flush
+         }
+         R1WAS=
++        NCRASH=0; CRASHES=$(crashes)  # nexthud-aa
+         fkey() { set -- "${1##*/}" $(ls -l "$1" 2>/dev/null); FS=$6; FK="$1 $6 $7 $8 $9"; case "$FS" in ''|*[!0-9]*) FS=0 ;; esac; }  # v1.5
+         DSEEN='|'; [ -f "$U/dumps_seen.txt" ] && while IFS= read -r l; do DSEEN="$DSEEN$l|"; done < "$U/dumps_seen.txt"
+         copyall
+@@ -398,6 +434,10 @@
+           w=0
+           while [ $w -lt 12 ]; do
+             sleep 5; w=$((w + 1)); logreq
++            if crashed && [ $NCRASH -lt 5 ]; then  # nexthud-aa: then the minute's copy at once, with the dump; 5 times a folder at most
++              NCRASH=$((NCRASH + 1)); echo "$(date 2>/dev/null): a new crash dump: the logs at once ($NCRASH)" >> $L
++              slog ${NCRASH}a; copyall; SLOGB=${NCRASH}b; break
++            fi
+             [ -f $LOGON ] || break
+           done
+           if [ ! -f $LOGON ] && [ -d "$S" ]; then  # nexthud-aa: switched off in the menu: the last copy, nothing open on the stick, then the word
+@@ -454,6 +494,7 @@
+             beat
+           done
+           copyall  # v3.28: every log, safely (copied as .new, flushed, then put in place)
++          [ -n "$SLOGB" ] && slog $SLOGB; SLOGB=  # nexthud-aa: once more: who asked for the restart
+           s0=$SECONDS  # v1.9: from here (a sample or the signal test takes minutes of its own)
+         done
+         [ -n "$CP" ] && kill $CP 2>/dev/null

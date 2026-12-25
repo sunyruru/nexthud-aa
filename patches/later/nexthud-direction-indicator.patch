@@ -1,0 +1,37 @@
+diff -ruN a/src/nexthud.h b/src/nexthud.h
+--- a/src/nexthud.h	2026-12-21 16:55:27.000000000 +0900
++++ b/src/nexthud.h	2026-12-22 03:19:43.019093074 +0900
+@@ -4102,21 +4102,28 @@
+   bool nearEnd = remM >= 0 && remM <= 60;
+   bool farNext = !nearEnd && !arrT && shownM(st) > kFarTurnM;
+   int unitsShown = st.units;
++  // nexthud-aa (the driver: "the direction indicator is the main one, the AR one only helps; two areas, two names"): in the floating
++  // style the direction indicator, the maneuver's flat picture (as the cards' screen: roundabouts, a turn after a turn), 56 x 28 px
++  // at the top left, the distance after it; the floating darts under it are the AR direction indicator
++  bool dirInd = g_routeArrow == 1 && st.have && st.known && !nearEnd;
++  const int kIL = kRL + (dirInd ? 62 : 0);
++  if (dirInd)
++    shapeBox(st, kRL, 5, 56, accent());
+   if (nearEnd)
+     snprintf(num, sizeof num, "%d", remM), unitsShown = 2;
+   int w = 0, uw = 0;
+   if (farNext) {
+     alignas(8) char nx[48];
+     snprintf(nx, sizeof nx, "%s %s%s", nextLabel(st), num, unitName(st.units));  // v3.52
+-    w = text(kSmall, kRL, 4, nx, g_theme == 1 ? kNeonCyan : kWhite);
++    w = text(kSmall, kIL, 4, nx, g_theme == 1 ? kNeonCyan : kWhite);
+   } else {
+     if (g_theme == 1)  // v3.3 neon: the distance in cyan with a pink glow
+       for (int k = 0; k < 4; k++)
+-        text(kBig, kRL + (k == 0 ? -1 : k == 1 ? 1 : 0), -6 + (k == 2 ? -1 : k == 3 ? 1 : 0), num, kNeonPink);
+-    w = text(kBig, kRL, -6, num, g_theme == 1 ? kNeonCyan : kWhite);
+-    uw = text(kSmall, kRL + w + 1, 10, unitName(unitsShown), g_theme == 1 ? kNeonPink : kWhite);
++        text(kBig, kIL + (k == 0 ? -1 : k == 1 ? 1 : 0), -6 + (k == 2 ? -1 : k == 3 ? 1 : 0), num, kNeonPink);
++    w = text(kBig, kIL, -6, num, g_theme == 1 ? kNeonCyan : kWhite);
++    uw = text(kSmall, kIL + w + 1, 10, unitName(unitsShown), g_theme == 1 ? kNeonPink : kWhite);
+   }
+-  int rx = kRL + w + uw + 12;  // the right line: from after the distance to the right edge
++  int rx = kIL + w + uw + 12;  // the right line: from after the distance to the right edge
+   rx = rx < 110 ? 110 : rx;
+   int cw = kRR - rx;
+   alignas(8) static char rem[48], street[160];

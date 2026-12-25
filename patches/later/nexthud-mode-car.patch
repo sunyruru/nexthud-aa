@@ -1,0 +1,61 @@
+diff -ruN a/src/nexthud.h b/src/nexthud.h
+--- a/src/nexthud.h	2026-12-21 16:55:27.000000000 +0900
++++ b/src/nexthud.h	2026-12-22 04:12:12.013011256 +0900
+@@ -536,6 +536,26 @@
+       blend(x0 + (int)x, y0 + (int)y, rgb, 16);
+     }
+ }
++// nexthud-aa (the driver: "the whole car red is too much: the grille only, hot pink in sport, a deeper blue in eco; keep the colour
++// sweep"): the basic theme's front car (kCarOff140, 140 x 89) white in every mode, its kidney grille (the box measured on the picture)
++// in the mode's accent; on a mode change the grille's colour opens out from the middle as the whole car's did (sweepMix, R the reach)
++alignas(8) const Rgb kAccentSport = { 255, 79, 160 }, kAccentEco = { 61, 139, 255 };  // hot pink, cobalt: bright enough on the glass
++inline Rgb sweepMix(int sx, Rgb nw, Rgb old, int R, u32 v);  // below
++void pictureGrille(const Pic &pc, int x0, int y0, Rgb nw, Rgb old, int R) {
++  alignas(8) static const short kBox[4] = { 38, 39, 102, 58 };  // x0, y0, x1, y1 in the picture
++  picture(pc, x0, y0);
++  for (int y = kBox[1]; y <= kBox[3] && y < (int)pc.h; y++)
++    for (int x = kBox[0]; x <= kBox[2] && x < (int)pc.w; x++) {
++      u32 i = picIdx(pc, (u32)x, (u32)y);
++      if (!i)
++        continue;
++      const u8 *c = pc.pal + i * 4;
++      if (isLamp(c))
++        continue;
++      u32 v = c[0] > c[1] ? (c[0] > c[2] ? c[0] : c[2]) : (c[1] > c[2] ? c[1] : c[2]);
++      blend(x0 + x, y0 + y, R >= 100000 ? Rgb{ (u8)(nw.r * v >> 8), (u8)(nw.g * v >> 8), (u8)(nw.b * v >> 8) } : sweepMix(x0 + x, nw, old, R, v), 16);
++    }
++}
+ // v3.44: a picture during the mode colour's change: each line in the colour by its column (sweepMix), its lamps their own
+ void pictureSweep(const Pic &pc, int x0, int y0, Rgb nw, Rgb old, int R);
+ // UTF-8 -> code point; s moves on
+@@ -1667,7 +1687,7 @@
+       floorGlow(kCarBottom - 1, 96, kNeonPink, 150);
+       floorGlow(kCarBottom - 2, 60, kNeonCyan, 70);
+     } else if (g_theme == 0)
+-      floorGlow(kCarBottom - 1, 90, modeKind(g_driveMode) == 1 ? kNeonRedDeep : modeKind(g_driveMode) == 2 ? kSkyBlue : kCyan, 90);  // v3.13 carpet: a soft cyan floor light (v3.44: red in sport)
++      floorGlow(kCarBottom - 1, 90, modeKind(g_driveMode) == 1 ? kAccentSport : modeKind(g_driveMode) == 2 ? kAccentEco : kCyan, 90);  // nexthud-aa: the accents  // v3.13 carpet: a soft cyan floor light (v3.44: red in sport)
+     if (g_theme == 1)
+     {
+       neonHalo(kCarOff140, (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY, now);  // v3.37: its halo under it
+@@ -1683,7 +1703,7 @@
+       alignas(8) static u32 bt = 0;
+       alignas(8) static bool binit = false;
+       bool eco = modeKind(g_driveMode) == 2;
+-      Rgb want = sport ? kNeonRed : eco ? kSkyBlue : white;  // v3.47: eco pro sky blue
++      Rgb want = sport ? kAccentSport : eco ? kAccentEco : white;  // nexthud-aa: the grille's accent (v3.47: eco pro sky blue)
+       if (!binit)
+         binit = true, bc = want;
+       if (want.r != bc.r || want.g != bc.g || want.b != bc.b)
+@@ -1691,10 +1711,10 @@
+       u32 el = bt ? now - bt : 99999u;
+       // v3.45 (the driver: "remove the neon effect"): no halo round the basic theme's car (v3.44's), the colours and the change stay
+       if (el < 1400) {
+-        pictureSweep(*pc, cx0, kCarY, bc, bo, sweepReach(el));
++        pictureGrille(*pc, cx0, kCarY, bc, bo, sweepReach(el));  // nexthud-aa: the grille only
+         g_fastUntil = g_smoothUntil = now + 200;
+       } else if (sport || eco)
+-        pictureTint(*pc, cx0, kCarY, sport ? kNeonRed : kSkyBlue);
++        pictureGrille(*pc, cx0, kCarY, bc, bc, 100000);  // nexthud-aa: the grille only
+       else
+         picture(*pc, cx0, kCarY);
+     }

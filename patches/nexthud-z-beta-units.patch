@@ -1,0 +1,272 @@
+--- a/build.sh
++++ b/build.sh
+@@ -82,7 +82,7 @@ app = ET.fromstring(text[text.index('<pluginApps'):]).find('pluginApp')
+ # HUD type >" (120), "iDrive control >" (40), "Restart to apply" (9) (until 1.5.10 also "Restart CarPlay", 144); 41 only
+ # "Touchpad >" (43); 44 only "Enable touchpad" (7) and "Touchpad sensitivity >" (49): iDrive 6's own touchpad, set up in carplay.ini
+ # (1.5.0, issue #29)
+-keep_states = {20, 402, 407, 418, 480, 1153, 1169, 1186, 1224, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
++keep_states = {20, 402, 407, 418, 480, 1153, 1169, 1186, 1224, 1241, 490, 500, 700, 710, 720, 760, 800, 950, 1010, 1050, 1111}  # v3.17: Update and tools (1111)  # v3.3: HUD theme (1050)  # v2.9: Gear row (1010)  # v2.7: Greeting phrase (950)  # v2.1: Without a route / During a route (its Top / Bottom info), Speed warning  # v1.7: NEXTHUD's Car picture (480), Top / Bottom line info (490, 500); no old HUD info pages (283, 303, 323, 347: no row led there since v1.0)  # v1.1: no Lane row from (175)  # G30-3.9: NEXTHUD (418)
+ _ks = None  # G30-3.0: no 392 (Redraw after a warning); 402, 407 (Update from USB, Previous version)  # G30-1.0: Lane row from (175) on the first page; HUD info (283, 303, 323, 347); G30-2.0: no iDrive control (41, 44, 50)
+ keep_rows = {20: {8, 414, 1112, 9}}  # v3.17: the update rows and the debug log moved to Update and tools (1112 > 1111)  # v1.1: no Lane row from (174), no Lanes under the warning (369): NEXTHUD draws its own  # G30-3.9: NEXTHUD > (414); v1.0: no HUD info > (280)
+ _kr = None  # G30-3.0: rows 368, 369, 396, 391 gone; Update from USB (400), Previous version (405)  # G30-2.7: Lane position as before (396)  # G30-1.0: Lane row from > (174) and HUD debug log (108); G30-2.0: iDrive control > (40) gone
+--- a/plugin/CarPlayMenu.xml
++++ b/plugin/CarPlayMenu.xml
+@@ -150,6 +150,8 @@
+       <raAction id="1227"/>
+       <raAction id="1102"/>
+       <raAction id="1207"/>
++      <hmiAction id="1240" target="1241"/>
++      <raAction id="1242"/>
+       <raAction id="481"/>
+       <raAction id="482"/>
+       <raAction id="483"/>
+@@ -502,6 +504,7 @@
+       <raBoolModel id="1230"/>
+       <raBoolModel id="1103"/>
+       <raBoolModel id="1208"/>
++      <raBoolModel id="1243"/>
+       <raBoolModel id="488"/>
+       <raBoolModel id="505"/>
+       <raBoolModel id="506"/>
+@@ -587,6 +590,9 @@
+       <textIdModel id="1234" textId="212"><synonyms/></textIdModel>
+       <textIdModel id="1235" textId="192"><synonyms/></textIdModel>
+       <textIdModel id="1209" textId="205"><synonyms/></textIdModel>
++      <textIdModel id="1244" textId="215"><synonyms/></textIdModel>
++      <textIdModel id="1245" textId="216"><synonyms/></textIdModel>
++      <textIdModel id="1246" textId="217"><synonyms/></textIdModel>
+       <textIdModel id="509" textId="120"><synonyms/></textIdModel>
+       <textIdModel id="510" textId="121"><synonyms/></textIdModel>
+       <textIdModel id="525" textId="122"><synonyms/></textIdModel>
+@@ -684,6 +690,12 @@
+           <button action="801" id="903" model="834" text=""/>
+           <button action="1154" id="1167" model="1156" text=""/>
+           <checkbox action="419" id="422" model="420" text="" textModel="421"/>
++          <button action="1240" id="1247" model="1245" text=""/>
++        </components>
++      </hmiState>
++      <hmiState id="1241" text="Beta features" textModel="1244">
++        <components>
++          <checkbox action="1242" id="1248" model="1243" text="" textModel="1246"/>
+         </components>
+       </hmiState>
+       <hmiState id="700" text="Without a route" textModel="702">
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -154,7 +154,7 @@ const char *const kRestart = "/dev/shmem/carplaymenu-restart";   // restart requ
+ 
+ void logLine(const char *s) {
+   int n = 0;
+-  while (s[n] && n < 240)
++  while (s[n] && n < 320)
+     n++;
+   int fd = open(kLog, O_WRONLY | O_CREAT | O_APPEND, 0666);
+   if (fd >= 0) {
+@@ -2177,7 +2177,7 @@ struct Flip {  // on = no file (presentOn: on = the file, off by default; 1.6.5-
+   const char *label;
+   bool presentOn;
+ };
+-const int kFlipN = 25, kLaneFlipN = 5;  // v3.14: +nexthud_song_once  // v3.5: +nexthud_no_turn_rear  // the first kLaneFlipN: Lane row tuning (its "Recommended settings" resets these only)  // v2.9: +nexthud_legacy_route
++const int kFlipN = 26, kLaneFlipN = 5;  // v3.14: +nexthud_song_once  // v3.5: +nexthud_no_turn_rear  // the first kLaneFlipN: Lane row tuning (its "Recommended settings" resets these only)  // v2.9: +nexthud_legacy_route
+ alignas(8) const Flip kFlips[kFlipN] = {
+   { "kombi_lanes_single", 190, 192, "Shared lane arrows", false },
+   { "kombi_no_dist_sync", 194, 196, "Sync lane position", false },
+@@ -2206,6 +2206,7 @@ alignas(8) const Flip kFlips[kFlipN] = {
+   { "nexthud_no_turn_rear", 1070, 1071, "NEXTHUD: turn signal: the car turns to its rear", false },
+   { "nexthud_song_once", 1102, 1103, "NEXTHUD: the song only 5 s when it changes", true },  // v3.14  // v3.5: on (no file) = the front car turns  // v2.9: on = the flat maneuver arrow instead of the AR road
+   { "nexthud_no_cds", 1207, 1208, "Car data (gear, lamps, rpm; after a restart)", false },  // v1.5
++  { "nexthud_aa_lanes", 1242, 1243, "NEXTHUD-AA beta: lanes off the screen (TMAP)", true },  // nexthud-aa: its adapter reads it once a second
+ };
+ const unsigned kActTuneReset = 202;
+ const char *const kTuneOther[] = { "kombi_feed_ms", "kombi_feed_slow" };  // no menu row; "Recommended settings" removes it too
+@@ -2619,6 +2620,9 @@ bool onFlip23(void *, const bmw::Parcel &) {  // v3.14: NEXTHUD: the song only 5
+ bool onFlip24(void *, const bmw::Parcel &) {  // v1.5: the car data on / off (after a restart)
+   return setFlip(24);
+ }
++bool onFlip25(void *, const bmw::Parcel &) {  // nexthud-aa: beta: the lanes off the screen
++  return setFlip(25);
++}
+ bool onFlip7(void *, const bmw::Parcel &) {  // G30-2.7: Lane position as before
+   return setFlip(7);
+ }
+@@ -2717,7 +2721,7 @@ void *coreThread(void *) {
+ // are looked up at run time (dlsym): a firmware without them only logs it, and the plugin still loads (a missing symbol would make
+ // the HMI refuse the whole plugin). The values go to /dev/shmem/nexthud.car, which NEXTHUD (in mm-ipod) reads. File
+ // nexthud_no_cds in the settings folder turns it off.
+-alignas(8) const char *const kCdsProps[18] = { "controls.turnSignal", "controls.headlights", "controls.lights", "driving.gear",
++alignas(8) const char *const kCdsProps[19] = { "controls.turnSignal", "controls.headlights", "controls.lights", "driving.gear",
+                                             "driving.brakeContact", "driving.mode",
+                                             // v3.18: the parking sensors (the reverse view): each side's six zones, and their status
+                                             "sensors.PDCRangeFront", "sensors.PDCRangeRear", "sensors.PDCStatus",
+@@ -2735,15 +2739,17 @@ alignas(8) const char *const kCdsProps[18] = { "controls.turnSignal", "controls.
+                                             "driving.speedActual",
+                                             // nexthud-aa: the car's GPS position (latitude, longitude): with Android Auto no GPS
+                                             // sentences go to an iPhone (rghook.c nmea_scan), so the adapter takes them from here
+-                                            "navigation.GPSPosition" };  // v3.82: the car's own speed, km/h
+-enum { kCdsTurn, kCdsHead, kCdsLights, kCdsGear, kCdsBrake, kCdsMode, kCdsPdcF, kCdsPdcR, kCdsPdcS, kCdsRpm, kCdsTorque, kCdsMode35, kCdsPdcF2, kCdsPdcR2, kCdsShift, kCdsStyle, kCdsSpeed, kCdsGps, kCdsN, kCdsCand0 = kCdsN, kCdsFast0 = kCdsN };  // v1.5: no candidates
++                                            "navigation.GPSPosition",
++                                            // nexthud-aa: the units set in the car (sportTorque, sportPower: M TrackView's torque line)
++                                            "vehicle.units" };  // v3.82: the car's own speed, km/h
++enum { kCdsTurn, kCdsHead, kCdsLights, kCdsGear, kCdsBrake, kCdsMode, kCdsPdcF, kCdsPdcR, kCdsPdcS, kCdsRpm, kCdsTorque, kCdsMode35, kCdsPdcF2, kCdsPdcR2, kCdsShift, kCdsStyle, kCdsSpeed, kCdsGps, kCdsUnits, kCdsN, kCdsCand0 = kCdsN, kCdsFast0 = kCdsN };  // v1.5: no candidates
+ // v3.50: the gear lever test (menu Update and tools): its start (CLOCK_MONOTONIC ms, 0 none), in the car file for NEXTHUD's steps;
+ // 5 s to get ready, seven steps of 15 s, 5 s "done" (nexthud.h kGtTotal; v3.72: S and M only)
+ const u32 kGtTotal = 115000;
+ alignas(8) u32 g_gtStart = 0;
+ alignas(8) u32 g_cdsLogMs[40];  // v3.66: 40 (37 values)  // v3.50: each value's last logged time (the fast ones once a second)
+ alignas(8) bool g_gtSummed = true;
+-alignas(8) char g_cdsVal[kCdsN][160];
++alignas(8) char g_cdsVal[kCdsN][256];  // nexthud-aa: 256 (was 160; the units about 180), as CarEv's
+ alignas(8) u32 g_cdsCount[kCdsN];
+ struct CdsDelegate {  // bmw::Delegate<bool, const bmw::BasicString<unsigned short>&, void, void, void>: object + stub
+   void *object;
+@@ -2883,7 +2889,7 @@ void cdsWrite() {
+                    "pdcf %s %u\npdcr %s %u\npdcs %d %u\n"
+                    // v3.20: the raw values as they came (the first drive's car log was empty; v3.19's front / rear and mode never came)
+                    "rawf %.70s\nrawr %.70s\nraws %.50s\nrawm %.50s\nrawf2 %.90s\nrawr2 %.90s\nrawsh %.50s\nrawds %.50s\n"  // v3.37: the second pair; v3.38: the shift indicator
+-                   "rpm %d %u\ntorque %d %u\nrawe %.60s | %.60s\nrawm35 %.60s\ncspeed %d %u\ncgps %.120s\nend\n",  // v3.21; v3.82: the car's speed
++                   "rpm %d %u\ntorque %d %u\nunits %d %d\nrawe %.60s | %.60s\nrawm35 %.60s\ncspeed %d %u\ncgps %.120s\nend\n",  // v3.21; v3.82: the car's speed
+                    g_gtStart, turnOut(hud::nowMs()), g_cdsCount[kCdsTurn] + (g_hazLatch ? 1000000u : 0u), cdsNum(g_cdsVal[kCdsHead], "headlights"),
+                    g_cdsCount[kCdsHead], cdsNum(g_cdsVal[kCdsLights], "brights"), cdsNum(g_cdsVal[kCdsLights], "parking"),
+                    cdsNum(g_cdsVal[kCdsGear], "gear"), g_cdsCount[kCdsGear], cdsAny(g_cdsVal[kCdsBrake]), g_cdsCount[kCdsBrake],
+@@ -2895,7 +2901,8 @@ void cdsWrite() {
+                    g_cdsVal[kCdsPdcR2][0] ? g_cdsVal[kCdsPdcR2] : "-", g_cdsVal[kCdsShift][0] ? g_cdsVal[kCdsShift] : "-",
+                    g_cdsVal[kCdsStyle][0] ? g_cdsVal[kCdsStyle] : "-",
+                    cdsAny(g_cdsVal[kCdsRpm]), g_cdsCount[kCdsRpm],
+-                   cdsAny(g_cdsVal[kCdsTorque]), g_cdsCount[kCdsTorque], g_cdsVal[kCdsRpm][0] ? g_cdsVal[kCdsRpm] : "-",
++                   cdsAny(g_cdsVal[kCdsTorque]), g_cdsCount[kCdsTorque], cdsNum(g_cdsVal[kCdsUnits], "sportTorque"), cdsNum(g_cdsVal[kCdsUnits], "sportPower"),
++                   g_cdsVal[kCdsRpm][0] ? g_cdsVal[kCdsRpm] : "-",
+                    g_cdsVal[kCdsTorque][0] ? g_cdsVal[kCdsTorque] : "-", g_cdsVal[kCdsMode35][0] ? g_cdsVal[kCdsMode35] : "-",
+                    cdsNum(g_cdsVal[kCdsSpeed], "speedActual"), g_cdsCount[kCdsSpeed],
+                    g_cdsVal[kCdsGps][0] ? g_cdsVal[kCdsGps] : "-");
+@@ -2927,7 +2934,7 @@ void cdsWrite() {
+ // ring (no file, no log), our own thread (carThread) does the rest, and it kicks the Loopers every 2 s.
+ struct CarEv {
+   u32 seq, i, ms, n;  // seq: the ticket + 1 once whole
+-  char v[160];
++  char v[256];
+ };
+ const u32 kRing = 128;
+ alignas(8) CarEv g_ring[kRing];
+@@ -3005,7 +3012,7 @@ bool carTake(u32 i, u32 now, const char *nv, u32 n) {
+   }
+   if (want) {
+     g_cdsLogMs[i] = now;
+-    alignas(8) char b[240];
++    alignas(8) char b[320];
+     snprintf(b, sizeof b, "CarPlayMenu: t=%u.%u CDS %s #%u = %s", now / 1000, now % 1000 / 100, kCdsProps[i], c, d);  // v3.50: the time
+     logLine(b);
+   }
+@@ -3417,7 +3424,7 @@ bool appOnInit(bmw::PluginApp *self) {
+         d.stub = tunes[t][k];
+         self->addHandler(tuneAction(t, k), d);
+       }
+-    static const Stub flips[kFlipN] = { onFlip0, onFlip1, onFlip2, onFlip3, onFlip4, onFlip5, onFlip6, onFlip7, onFlip8, onFlip9, onFlip10, onFlip11, onFlip12, onFlip13, onFlip14, onFlip15, onFlip16, onFlip17, onFlip18, onFlip19, onFlip20, onFlip21, onFlip22, onFlip23, onFlip24 };
++    static const Stub flips[kFlipN] = { onFlip0, onFlip1, onFlip2, onFlip3, onFlip4, onFlip5, onFlip6, onFlip7, onFlip8, onFlip9, onFlip10, onFlip11, onFlip12, onFlip13, onFlip14, onFlip15, onFlip16, onFlip17, onFlip18, onFlip19, onFlip20, onFlip21, onFlip22, onFlip23, onFlip24, onFlip25 };
+     for (int f = 0; f < kFlipN; f++) {
+       bmw::ActionDelegate d;
+       d.object = self;
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -340,6 +340,7 @@ alignas(8) u8 g_routeArrow = 0;  // v3.37: the route's arrows (menu 길안내 
+ // nexthud-aa: the gauges (nexthudgauge.h): 0 none, 1 at the sides, 2 the bar at the left and along the bottom; now, and the menu's
+ alignas(8) int g_gauge = 0;
+ alignas(8) int g_gaugeSet = 0;
++alignas(8) bool g_onCluster = false;  // nexthud-aa: the cluster shows our picture itself (over its rev counter), not the HUD: no rpm drawn
+ alignas(8) int g_chevDx = 0;  // the darts that much to the right
+ alignas(8) int g_dR = 28;     // the direction arrows' right end, and the distances' left
+ alignas(8) int g_dL = 34;
+@@ -1677,7 +1678,7 @@ void closeCar(u32 now) {
+     g_closeFlashT = now ? now : 1;  // v3.37: arrived: the headlights flash
+   drawClose(g_closeK, now);
+ }
+-void sportPanel(u32 now);               // v3.21: below
++void sportPanelAA(u32 now);             // nexthud-aa: nexthudsport.h, in place of sportPanel  // v3.21: below
+ // v3.37 (the driver: "the neon theme: a halo round the car"): the car's lines blurred (11 x 11 box, made once for its place) as a glow
+ // under them, pink fading to cyan across and breathing slowly (3 s)
+ alignas(8) static u8 g_haloMap[W * H], g_haloTmp[W * H];
+@@ -1802,8 +1803,8 @@ void screenIdle(const State &st, const Info &in, u32 now) {
+     g_carSignal = true;  // the car shows the turn signal: no arrows at the edges
+   }
+   // v3.44 (the driver: "in sport, the rpm and the torque in every theme"): the sport panel in the info lines' place
+-  if (!in.greet && modeKind(g_driveMode) == 1 && !warnOn() && !g_gauge) {  // v1.5: under a warning the lines (the warning's text in them)
+-    sportPanel(now);
++  if (!in.greet && modeKind(g_driveMode) == 1 && !warnOn() && !g_gauge && !g_onCluster) {  // v1.5: under a warning the lines (the warning's text in them)
++    sportPanelAA(now);
+     return;
+   }
+   if (g_theme == 4) {  // v3.8: the cards theme's own plain screen (v3.10: the fighter jet's gone)
+@@ -5736,6 +5737,7 @@ void pdcArc(bool front, int zone, int v, u32 now) {
+ }
+ #include "nexthudmtv.h"  // v1.1 beta: the M TrackView theme
+ #include "nexthudgauge.h"
++#include "nexthudsport.h"  // nexthud-aa: the sport screen
+ void screenReverse(u32 now) {
+   alignas(8) const Rgb white = { 255, 255, 255 }, grey = { 150, 156, 166 }, floor = { 40, 110, 200 };
+   // v3.57: a cool floor light under the car, and a faint scan running out from the rear bumper every 1.6 s
+@@ -5977,6 +5979,16 @@ void run() {
+       in.turnRear = !cfgHas("nexthud_no_turn_rear");  // v3.5: on by default
+       in.wheels = in.side;  // v2.7: the side view always rolls its wheels
+       in.gearLine = (u8)cfgNum("nexthud_gear_line", 2, 3);  // nexthud-aa: 3 at the sides, 2 (and the old 1; none yet) along the bottom, 0 off
++#ifdef NEXTHUD_SIM
++      bool onCluster = cfgHas("sim_cluster");
++#else
++      bool onCluster = g_ss.sink == kClusterSink;  // nexthud-aa: drain() keeps it
++#endif
++      if (onCluster != g_onCluster)
++        logLine(onCluster ? "nexthud: shown in the cluster: gauges as if off" : "nexthud: shown in the HUD: gauges as set");
++      g_onCluster = onCluster;
++      if (onCluster)
++        in.gearLine = 0;
+       g_nextMode = (int)cfgNum("nexthud_next", 0, 2);
+       g_gaugeSet = in.gearLine == 3 ? 1 : in.gearLine ? 2 : 0;
+       in.gearLine = in.gearLine ? 4 : 0;  // the gear is drawn with the gauges (4: no row or column of NEXTHUD's)
+@@ -6045,7 +6057,7 @@ void run() {
+       in.greet = info.greet;
+       info = in;
+       g_theme = in.theme;
+-      g_mtv = in.mtv;
++      g_mtv = in.mtv && !g_onCluster;
+       g_routeArrow = in.routeArrow != 255 ? in.routeArrow : in.theme == 1 || in.theme == 6 ? 1 : in.theme == 4 ? 2 : 0;  // v3.37
+       g_closeOn = in.close;  // v3.34: the close-up by the car picture
+       g_gearColOn = in.gearLine == 3;
+--- a/src/nexthudcds.h
++++ b/src/nexthudcds.h
+@@ -371,6 +371,7 @@ alignas(8) int g_pdcF[6] = { -1, -1, -1, -1, -1, -1 }, g_pdcR[6] = { -1, -1, -1,
+ alignas(8) int g_pdcStatus = -1, g_pdcN = 0;
+ alignas(8) int g_rpm = -1, g_torque = -1;  // v3.21: engine.RPMSpeed, engine.torque (-1 not received)
+ alignas(8) bool g_torqueOk = false;
++alignas(8) int g_unit[2] = { -1, -1 };  // nexthud-aa: the car's own units: sportTorque, sportPower (-1 not received)
+ alignas(8) bool g_torqueCame = false;  // nexthud-aa: the car has sent one (its count, the line's second number)
+ alignas(8) u32 g_gtStart = 0;  // v3.50: the gear lever test's start (CLOCK_MONOTONIC ms, the car file's "gtest"), 0 none  // v3.36: the torque came (a value of -1 is a value)
+ 
+@@ -405,6 +406,8 @@ void carRead(u32 now) {
+     g_torque = carNums(b, "torque", tq, 1) ? tq[0] : -1;
+     g_torqueOk = carNums(b, "torque", tq, 1);
+     g_torqueCame = carNums(b, "torque", tq, 2) && tq[1] > 0;
++    if (!carNums(b, "units", g_unit, 2))
++      g_unit[0] = g_unit[1] = -1;
+   }
+   {  // v3.18: the parking sensors, every change logged (the first 400: units, no-object values, update rate)
+     alignas(8) int pf[7] = { -1, -1, -1, -1, -1, -1, 0 }, pr[7] = { -1, -1, -1, -1, -1, -1, 0 }, ps[2] = { -1, 0 };
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -192,6 +192,9 @@ TEXTS = {
+     212: 'One line',
+     213: 'Across (default)',
+     214: 'Upright',
++    215: 'Beta features',
++    216: '› Beta features',
++    217: 'TMAP lanes (read off the screen)',
+     205: 'Car data: gear, lamps, rpm (after a restart)',
+     120: 'Several: in turn',
+     121: 'Several: joined, scrolling',
+@@ -418,6 +421,9 @@ KO = {
+     212: '한 줄',
+     213: '가로로 보기 (기본)',
+     214: '세로로 보기',
++    215: '베타 기능',
++    216: '› 베타 기능',
++    217: '티맵 차로 표시 (화면 읽기)',
+     205: '차량 데이터 받기 (재부팅 후 적용)',
+     120: '여러 개: 번갈아 보기',
+     121: '여러 개: 이어서 흐르기',

@@ -1,0 +1,69 @@
+NEXTHUD-AA  Troubleshooting (one page, works without internet)
+
+First of all, whatever the problem
+  Menu [6] Save diagnostics > send the one file "NEXTHUD-AA diagnostics ....txt" from the desktop
+  (Nothing changes in the car. Wi-Fi passwords, Bluetooth addresses, the VIN and the car's position are left out.)
+
+
+1. No connection
+  "The head unit cannot be reached"
+     1) Unplug and plug both ends of the cable, engine running, wait 1 minute
+     2) Connect the laptop to a phone hotspot or USB tethering > Bavarian program > Enable SSH > try again
+        Enabling SSH needs internet. Every restart of the head unit switches SSH off.
+     3) Still nothing: Start > ncpa.cpl > if Ethernet is "Disabled", right-click > Enable
+  Bavarian program: "Can't connect to the server" (os error 11001)
+     The laptop has no internet. Check the hotspot or USB tethering
+
+
+2. The install stops or fails
+  "Sending 3/17" stays on the same number for more than a minute
+     Check the cable. It tries twice more by itself. Closing the window at this step changes nothing in the car.
+  "The connection to the head unit was lost" during Install
+     Do not restart. Connect again after a minute and look at "This car now": installed = done, not installed = rolled back
+  "ROLLBACK INCOMPLETE"
+     Do not restart the head unit. Send a photo of the window and the file from [6]
+  "There is no nbt-aad in the car and none downloaded on this laptop"
+     With internet, run "01_Prepare.cmd", answer the question with Enter, then try again. NEXTHUD-AA alone can go in first.
+
+
+3. Installed, but nothing on the HUD (restart, start a route in Android Auto, then [2] Status)
+  Work through the lines marked [!] from the top.
+  The program that reads the guidance / NEXTHUD is not running
+     Restart the head unit (menu [7], or hold the volume button about 30 s). Still so after the restart: [6]
+  In Android Auto > Settings > Cluster & HUD, check 'Show navigation in HUD/gauge cluster'
+     Check it there, in iDrive
+  Set Cluster map profile to Off
+     Same page > Cluster map profile > Off
+  No car data
+     Restart, look again after 2 to 3 minutes. Still none: [6]
+  No guidance read
+     Start a route in Android Auto, then look again. No arrow on HUD and cluster with NEXTHUD off either: it is nbt-aad's setting or version (1.9.133)
+     Android Auto installed with NbtApps: update it in the NbtApps app on the phone (no need to remove it)
+  The guidance of nbt-aad does not go through NEXTHUD (the HUD keeps changing to Android Auto's arrows)
+     Install again with [1] and restart the head unit
+  HUD off (the arrows of Android Auto itself)
+     All above [OK]: [3] HUD on
+  All [OK] but the HUD is empty
+     Is the factory HUD switched on in iDrive? If so: [6]
+
+  The RPM bar or the M TrackView gauge alone is missing
+     Hidden on purpose while the picture is on the instrument cluster. Set the HUD settings in iDrive back.
+  Android Auto does not connect to the phone
+     Phone hotspot off > delete the Bluetooth pairing on both sides and pair again > iDrive settings of the phone: Audio checked, Apps not checked
+  No Android Auto or NEXTHUD menu in iDrive
+     If [2] Status says "Coding needed", the car needs coding: 3000 HMI, REMOTE_HMI to aktiv (guide, chapter 1)
+
+
+4. Dark or strange screen after a restart
+  1) Hold the volume button about 30 s to restart once more
+  2) No change: enable SSH with the Bavarian program, then "03_Repair.cmd" > y > restart
+     It only takes out the lines NEXTHUD-AA added to the start file and to nbt-aad's settings file. nbt-aad stays.
+  3) SSH cannot be enabled: leave everything as it is and ask for help
+  The head unit restarts by itself while driving, when a direction is spoken
+     In Android Auto > Settings > Audio (not confirmed to help): "Prompts on car radio (BT, beta)" on? Switch it off.
+     "Use Native Audio instead of Bluetooth" on? Switch "Nav prompts mixed into Music" on too.
+
+
+5. Back to how it was
+  Only Android Auto's own HUD: iDrive > NEXTHUD Settings > NEXTHUD > uncheck "NEXTHUD on" (no restart, about 10 s)
+  Menu [5] Uninstall > y > restart. The car is as before the install; Android Auto stays.

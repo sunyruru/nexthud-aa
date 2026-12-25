@@ -1,0 +1,195 @@
+--- a/src/cpm.cpp
++++ b/src/cpm.cpp
+@@ -2164,7 +2164,7 @@
+   { "nexthud_font", 0, 1187, 1191, { 0, 4, 5, 2, 3, 6, 7 }, 0, "NEXTHUD: number font", 1211, 1214, 7 },
+   // nexthud-aa: the guidance after the next one: 0 a second line, 1 in the same line, 2 off (NEXTHUD's own line)
+   { "nexthud_next", 0, 1225, 1228, { 0, 1, 2 }, 0, "NEXTHUD: next guidance", 0, 0, 3 },
+-  { "nexthud_neon_style", 0, 1251, 1256, { 0, 1, 2, 3, 4 }, 0, "NEXTHUD: cyberpunk look", 1255, 1260 },  // nexthud-aa: nexthudcyber.h
++  { "nexthud_neon_style", 0, 1251, 1256, { 4, 3, 0, 2, 1 }, 0, "NEXTHUD: cyberpunk look", 1255, 1260 },  // nexthud-aa: nexthudcyber.h (cyberSet); neon first, and the default
+   { "nexthud_road_color", 0, 1277, 1284, { 0, 1, 2, 3, 4, 5, 6 }, 0, "NEXTHUD: road colour", 1281, 1288, 7 },  // nexthud-aa: nexthudroad.h
+ };
+ const int kTuneRedraw = 8;
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -332,6 +332,7 @@
+           kRoad = { 70, 70, 70 }, kRed = { 229, 65, 61 }, kDark = { 20, 20, 20 };
+ // v3.3: the neon theme's colours (synthwave: magenta and cyan)
+ alignas(8) Rgb kNeonPink = { 255, 60, 200 }, kNeonCyan = { 40, 240, 255 }, kNeonViolet = { 150, 70, 255 };
++alignas(8) const Rgb kNeonCar = { 84, 140, 235 };  // nexthud-aa: the neon look's car, arriving and from above (neonCar)
+ // v3.44 (the driver: "a rich red, neon-like"): sport's neon red (the car and the close-up), its deeper glow; the other modes' cool halo
+ alignas(8) const Rgb kSkyBlue = { 120, 198, 255 };  // v3.47: eco pro's colour
+ alignas(8) const Rgb kNeonRed = { 236, 96, 112 }, kNeonRedDeep = { 196, 70, 88 }, kHaloCool = { 190, 220, 255 };  // v3.47 (the driver: "too red"): softer (was 255, 46, 84 / 220, 20, 60)
+@@ -1795,18 +1796,11 @@
+     // v3.2: the turn signal on the car itself (the driver's drawings: left, right, hazard), lit / not every 350 ms; with the headlights
+     // on, the lit car with the amber over it
+     const Pic *pc = &kCarOff140;  // v3.56: unlit; its lamps over it (frontLamps)
+-    if (neonOwn()) {  // v3.13 neon: a pink floor light under it and a cyan one nearer
+-      floorGlow(kCarBottom - 1, 96, kNeonPink, 150);
+-      floorGlow(kCarBottom - 2, 60, kNeonCyan, 70);
+-    } else if (g_theme == 0)
++    if (g_theme == 0)
+       floorGlow(kCarBottom - 1, 90, modeKind(g_driveMode) == 1 ? kNeonRedDeep : modeKind(g_driveMode) == 2 ? kSkyBlue : kCyan, 90);  // v3.13 carpet: a soft cyan floor light (v3.44: red in sport)
+-    if (g_cyber)
+-      picture(*pc, (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY);  // nexthud-aa: its colours in cyCar
+-    else if (g_theme == 1)
+-    {
+-      neonHalo(kCarOff140, (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY, now);  // v3.37: its halo under it
+-      pictureTint(*pc, (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY, kNeonCyan);  // v3.3 neon: the car in cyan (its lamps keep their colour)
+-    } else {
++    if (g_theme == 1)
++      picture(*pc, (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY);  // nexthud-aa: its colours in cyCar, neonCar
++    else {
+       // v3.44 (the driver: "the basic theme's car a rich neon red in sport; in the other modes its colour as it is with a slight
+       // neon-like halo"): sport the neon red with a red halo, else white with a faint cool halo
+       bool sport = modeKind(g_driveMode) == 1;
+@@ -1832,11 +1826,14 @@
+       else
+         picture(*pc, cx0, kCarY);
+     }
+-    frontLamps(sigPic140(g_turnNow && g_blinkLit ? g_turnNow : 0), (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY, (int)kCarOff140.w, (int)kCarOff140.h, 91);  // v3.56
++    if (!neonOwn())  // nexthud-aa: neonCar's own
++      frontLamps(sigPic140(g_turnNow && g_blinkLit ? g_turnNow : 0), (W - (int)kCarOff140.w) / 2 + g_carDx, kCarY, (int)kCarOff140.w, (int)kCarOff140.h, 91);  // v3.56
+     g_carSignal = true;  // the car shows the turn signal: no arrows at the edges
+   }
+   if (g_cyber)
+     cyCar(true, !in.side && !in.rear && !g_rotRear);  // nexthud-aa
++  else if (neonOwn())
++    neonCar(g_rotRear ? 2 : 1, true);
+   // v3.44 (the driver: "in sport, the rpm and the torque in every theme"): the sport panel in the info lines' place
+   if (!in.greet && modeKind(g_driveMode) == 1 && !warnOn() && !g_gauge && !g_onCluster) {  // v1.5: under a warning the lines (the warning's text in them)
+     sportPanelAA(now);
+@@ -4361,7 +4358,7 @@
+   int cx = xShown >> 4;
+   if (cx != cxT)
+     g_fastUntil = now + 300;
+-  Rgb tint = g_theme == 1 ? kNeonCyan : g_theme == 6 ? modeLook().a : kWhite;
++  Rgb tint = neonOwn() ? kNeonCar : g_theme == 1 ? kNeonCyan : g_theme == 6 ? modeLook().a : kWhite;
+   disc8(cx * 8, G * 8, dw * 4, 3 * 8, col, 3);  // its light on the ground
+   // v3.73 (the driver: "the wheels roll backwards"): the step by the distance driven (it was by the distance left: backwards)
+   pictureScaled(*kSide[(u32)((kArrSideM * 1000 - dmm) / 400) & 3], cx, G + 1, dw, g_theme == 1 || g_theme == 6, tint, left);  // v3.38: a wheel step every 0.4 m
+@@ -4789,11 +4786,9 @@
+   }
+   const Pic &pc = *kRearPic[0][0];  // v3.62: unlit; its lamps over it as clean shapes (rearLamps)
+   int x = (W - (int)pc.w) / 2 + g_carDx;
+-  if (neonOwn())
+-    pictureTint(pc, x, kCarY, kNeonCyan);
+-  else
+-    picture(pc, x, kCarY);
+-  rearLamps(sig, x, kCarY);
++  picture(pc, x, kCarY);
++  if (!neonOwn())  // nexthud-aa: neonCar's own
++    rearLamps(sig, x, kCarY);
+ }
+ // v3.5: one step of the front car's turn to its rear (0 the front .. 18 the rear): 1 .. 8 the greeting's 10 .. 80 degrees, 9 the
+ // side view, 10 .. 17 the rear sheet's 100 .. 170 degrees; all standing on row 90, in the middle
+@@ -5439,6 +5434,8 @@
+ bool cyPost(u32 &seq) {  // nexthud-aa: a frame of the greeting or of the car turning round
+   if (g_cyber)
+     g_now = nowMs(), cyCar(false, false);
++  else if (neonOwn())
++    g_now = nowMs(), neonCar(g_neonView, false);
+   return g_out.presentRaw(g_hud, ++seq);
+ }
+ void playFrontIntro(u32 &seq, bool rear = false) {
+@@ -5446,7 +5443,8 @@
+   bool ok = true;
+   // v3.38 (the driver: "changed to neon, the basic theme showed and neon only at the end"): the entrance in the theme's look: neon
+   // cyan (its lamps keep theirs), its halo as it settles
+-  bool neon = neonOwn();
++  bool neon = false;  // nexthud-aa: neonCar (cyPost)
++  g_neonView = 0;
+   g_cyK = 256;  // nexthud-aa: the whole size while it drives in
+   g_tintOn = neon || g_closeOn;  // v3.38: the close-up theme's entrance in the drive mode's colour too
+   g_tint = neon ? kNeonCyan : g_closeTint;
+@@ -5493,7 +5491,10 @@
+       neonHalo(kCarOff140, (W - (int)kCarOff140.w) / 2, kCarY, nowMs());
+     picture(kCarOff140, (W - (int)kCarOff140.w) / 2, kCarY);  // its LED lines lit by headFlash
+     int x0 = (W - (int)kCarOff140.w) / 2;
+-    headFlash(x0 + (int)(kCarOff140.w >> 1), (int)kCarOff140.w * 86 >> 8, kCarY + (int)kCarOff140.h - ((int)kCarOff140.h * 124 >> 8), 150, fe, 91);
++    if (neonOwn())  // nexthud-aa: its own lamps flash, and stay on
++      g_neonView = 1, g_neonE = fe > 256 ? 256 : fe > 60 + (u32)f * 5 ? fe : 60 + (u32)f * 5;
++    else
++      headFlash(x0 + (int)(kCarOff140.w >> 1), (int)kCarOff140.w * 86 >> 8, kCarY + (int)kCarOff140.h - ((int)kCarOff140.h * 124 >> 8), 150, fe, 91);
+     ok = cyPost(seq);
+     alive(nowMs());
+     sleepMs(40);
+@@ -5536,7 +5537,7 @@
+   logLine(b);
+   g_tintOn = g_closeOn;  // v3.38: the neon look of the entrance ends with it (the close-up theme keeps its mode colour)
+   g_tint = g_closeTint;
+-  g_cyK = 215, g_cyFrom = nowMs();
++  g_cyK = 215, g_cyFrom = nowMs(), g_neonE = 256;
+ }
+ 
+ // v3.17: the AR theme's greeting: no car driving in. Its plain screen (the bumper in the drive mode's colours, its glow, the mode's name)
+@@ -5577,6 +5578,7 @@
+ 
+ // v3.5: the front car turns to its rear (to 18) or back to the front (to 0): 30 ms a step, the end pictures faded in over two
+ void playRot(u32 &seq, int from, int to) {
++  g_neonView = 0;  // nexthud-aa
+   int step = to > from ? 1 : -1;
+   for (int k = from; k != to; k += step) {
+     int n = k + step;
+@@ -5808,7 +5810,7 @@
+   if (a16 < 16)
+     pictureA(pc, x, y, false, a16);
+   else if (g_theme == 1)
+-    pictureTint(pc, x, y, kNeonCyan);
++    pictureTint(pc, x, y, neonOwn() ? kNeonCar : kNeonCyan);
+   else if (g_theme == 6)
+     pictureTint(pc, x, y, modeLook().a);
+   else
+@@ -6197,7 +6199,7 @@
+       info = in;
+       g_dot = in.theme == 9;  // nexthud-aa
+       g_theme = g_dot ? 0 : in.theme;
+-      cyberSet(g_theme, cfgNum("nexthud_neon_style", 0, 4));  // nexthud-aa
++      cyberSet(g_theme, cfgNum("nexthud_neon_style", 4, 4));  // nexthud-aa
+       g_roadCol = cfgNum("nexthud_road_color", 0, 6);
+       g_mtv = in.mtv && !g_onCluster;
+       g_routeArrow = in.routeArrow != 255 ? in.routeArrow : in.theme == 1 || in.theme == 6 ? 1 : in.theme == 4 ? 2 : 0;  // v3.37
+@@ -6859,7 +6861,7 @@
+       arriveSide(g_arrSt, 0, now);  // v3.43: the route ended at the destination: "도착" for 3 s
+     else {
+       screenIdle(st, info, now);
+-      g_heavy = g_cyber != 0;  // nexthud-aa: its effects 12 times a second
++      g_heavy = g_theme == 1;  // nexthud-aa: its effects 12 times a second
+       if (g_gauge && !g_mtv)
+         drawGauges(st, false, false, now);
+     }
+--- a/src/texts.py
++++ b/src/texts.py
+@@ -197,11 +197,11 @@
+     217: 'TMAP lanes (read off the screen)',
+     218: 'Cyberpunk look',
+     219: '› Sub-theme: Cyberpunk',
+-    220: 'A Lightning (default)',
+-    221: 'B Hologram',
+-    222: 'C Flames',
+-    223: 'D City at night',
+-    224: 'E Neon (the first one)',
++    220: 'A Neon (default)',
++    221: 'B City at night',
++    222: 'C Lightning',
++    223: 'D Flames',
++    224: 'E Hologram',
+     225: 'Road colour (basic, close-up)',
+     226: '› Sub-theme: road colour (basic)',
+     227: 'Sky (default)',
+@@ -444,11 +444,11 @@
+     217: '티맵 차로 표시 (화면 읽기)',
+     218: '사이버펑크 하위 테마',
+     219: '› 하위 테마: 사이버펑크 (A~E)',
+-    220: 'A 번개 (기본)',
+-    221: 'B 홀로그램',
+-    222: 'C 불꽃',
+-    223: 'D 야간 도시',
+-    224: 'E 네온 (원래 모습)',
++    220: 'A 네온 (기본)',
++    221: 'B 야간 도시',
++    222: 'C 번개',
++    223: 'D 불꽃',
++    224: 'E 홀로그램',
+     225: '길 색 (기본, 클로즈업)',
+     226: '› 하위 테마: 길 색 (기본)',
+     227: 'Sky (기본)',

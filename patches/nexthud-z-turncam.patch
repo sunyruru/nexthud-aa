@@ -1,0 +1,42 @@
+diff --git a/src/nexthud.h b/src/nexthud.h
+index 6f9d5d3..d233e07 100644
+--- a/src/nexthud.h
++++ b/src/nexthud.h
+@@ -1899,7 +1899,7 @@ void aheadOf(int lat, int lon, int c, int lat2, int lon2, int &fwd, int &side) {
+ }
+ // the police's camera ahead of the car: within 500 m along the course, at most 30 m + a quarter of the way to one side (a road that
+ // bends; not the opposite carriageway's turn-off or a parallel road far off); the nearest. -1 none. A binary search on the latitude
+-int camAhead(int lat, int lon, int c, int &dist) {
++int camAhead(int lat, int lon, int c, int &dist, int only = -2) {  // nexthud-aa: only: just this one (-1 none)
+   u32 lo = 0, hi = kCamN;
+   int from = lat - 540;  // 600 m
+   while (lo < hi) {
+@@ -1911,6 +1911,8 @@ int camAhead(int lat, int lon, int c, int &dist) {
+   }
+   int best = -1, bd = 0;
+   for (u32 i = lo; i < kCamN && kCamLat[i] <= lat + 540; i++) {
++    if (only != -2 && (int)i != only)
++      continue;
+     int d = kCamLon[i] - lon;
+     if (d < -700 || d > 700)
+       continue;
+@@ -2094,7 +2096,18 @@ void ownUpdate(const State &st, const Info &in, u32 now) {
+         o.tLearn = now;
+       }
+     }
+-    int d = 0, c = camAhead(st.lat, st.lon, st.course, d);
++    // nexthud-aa: while the car turns (over 15 degrees within a second; the course comes once a second) no new camera: those of the
++    // side roads came and went as the course swept over them. The one shown stays as long as it is ahead
++    alignas(8) static int crs0 = -1;
++    alignas(8) static u32 tCrs, tTurn;
++    bool big = crs0 >= 0 && crsDiff(st.course, crs0) > 15;
++    if (big)
++      tTurn = now;
++    if (big || crs0 < 0 || now - tCrs >= 1000) {
++      crs0 = st.course;
++      tCrs = now;
++    }
++    int d = 0, c = camAhead(st.lat, st.lon, st.course, d, tTurn && now - tTurn < 1100 ? o.cam : -2);
+     if (o.cam >= 0 && c != o.cam) {  // the camera we had is behind now: a section starts or ends there
+       if (kCamFl[o.cam] & 1) {
+         o.section = true;
