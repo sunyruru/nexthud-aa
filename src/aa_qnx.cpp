@@ -23,6 +23,7 @@
 // The iDrive-route watch reads `sloginfo -w` on a pipe, spawned as NEXTHUD's rgkombi.cpp does (every buffer spawn() reads 8-byte
 // aligned: an odd address there restarted a G30 head unit, NEXTHUD FULL-slim1).
 #include "adapter.h"
+#include "lanerow.h"
 
 extern "C" {
 char *getenv(const char *);
@@ -599,7 +600,7 @@ struct Screen {
   int stride, w, h;
 };
 alignas(8) Screen g_scr;
-alignas(8) u8 g_lanePic[(kMaxW / 2) * (kMaxH * 3 / 8) * 4];
+alignas(8) u8 g_lanePic[kMaxW * kMaxH * 4];
 alignas(8) char g_scrText[48];  // "screen 1440 x 540"
 
 const char *openScreen(Screen &s) {  // 0 = ready, else what failed
@@ -644,13 +645,18 @@ const char *openScreen(Screen &s) {  // 0 = ready, else what failed
 // For the USB log only (its switch on): a small piece of the screen, in memory, where boot.sh takes it to the stick; tools/lanepics.py shows them.
 // No map, no road name, no place. Each kind once for a guidance (readLanes), 100 in all.
 alignas(8) u32 g_shotN = 0;
+alignas(8) bool g_rowKept = false;
+bool usbLog() {
+  int on = open("/var/opt/hmi/data/rw/carplaymenu/nexthud_usblog", kORdonly);
+  if (on >= 0)
+    close(on);
+  return on >= 0;
+}
 void keepPic(const lb::Pic &p, const lb::Box &r, const char *what, u32 now) {
   if (g_shotN == 100)
     return;
-  int on = open("/var/opt/hmi/data/rw/carplaymenu/nexthud_usblog", kORdonly);
-  if (on < 0)
+  if (!usbLog())
     return;
-  close(on);
   int fd = open("/dev/shmem/nexthud-aa-lanes.bin", kOWronly | kOCreat | kOAppend, 0666);
   if (fd < 0)
     return;
@@ -665,9 +671,13 @@ void keepPic(const lb::Pic &p, const lb::Box &r, const char *what, u32 now) {
   nh::putInt(o, (int)(r.x1 - r.x0));
   nh::put(o, " ");
   nh::putInt(o, (int)(r.y1 - r.y0));
+  nh::put(o, " ");
+  nh::putInt(o, (int)r.x0);
+  nh::put(o, " ");
+  nh::putInt(o, (int)r.y0);
   nh::put(o, "\n");
   write(fd, b, o.n);
-  alignas(8) static u8 line[kMaxW / 2];
+  alignas(8) static u8 line[kMaxW];
   for (u32 y = r.y0; y < r.y1; y++) {
     for (u32 x = r.x0; x < r.x1; x++) {
       const u8 *q = p.at(x, y);
@@ -692,11 +702,35 @@ void keepBlur(const lb::Pic &p, u32 now) {
   keepPic(s, all, "blur", now);
 }
 
+// Lanes in another place than the card's top row: where, for the USB log. For now they are only collected, not shown.
+void keepArrows(u32 now) {
+  alignas(8) static bool noted = false;
+  u32 w = (u32)g_scr.w, h = (u32)g_scr.h, t = nowMs();
+  for (u32 y = 0; y < h; y++)
+    memcpy(g_lanePic + y * w * 4, (const u8 *)g_scr.ptr + y * (u32)g_scr.stride, w * 4);
+  lb::Pic all = { g_lanePic, w, h, w, h, 0 };
+  alignas(8) lb::Box b = { 0, 0, 0, 0 };
+  u32 n = lb::findArrows(all, b);
+  if (n)
+    keepPic(all, b, "row", now);
+  if (!noted) {
+    alignas(8) char s[64];
+    nh::Out o = { s, sizeof s - 1, 0, false };
+    nh::put(o, "looked all over, ms ");
+    nh::putInt(o, (int)(nowMs() - t));
+    s[o.n] = 0;
+    logErr(s, 0, "adapter: lanes from the screen: ");
+    noted = true;
+  }
+  if (n)
+    g_rowKept = true;
+}
+
 void readLanes() {
   alignas(8) u8 ask[8];
   alignas(8) lb::Report r;
   bool ready = false;
-  u32 saw = 99, sawMs = 0, kept = 0;
+  u32 saw = 99, sawMs = 0, kept = 0, looks = 0;
   while (read(0, ask, 1) == 1) {
     alarm(10);  // stuck in libscreen: SIGALRM ends this process, and the adapter shows no lanes
     u32 t = nowMs();
@@ -721,7 +755,7 @@ void readLanes() {
     if (r.saw == lb::kUnsure)
       r.saw = lb::readRow(pic, row, r.row);
     if (ask[0] == '!')
-      kept = 0;  // a new guidance: its pictures from the next look on, a second later, when the screen shows it too
+      kept = 0, g_rowKept = false;  // a new guidance: its pictures from the next look on, a second later, when the screen shows it too
     else {
       if (!(kept & 1u << r.saw)) {
         if (r.saw == lb::kNoCard)
@@ -744,6 +778,8 @@ void readLanes() {
     alarm(0);
     if (write(1, &r, sizeof r) != (long)sizeof r)
       return;
+    if (ask[0] != '!' && r.saw != lb::kRead && !g_rowKept && (++looks & 3) == 0 && usbLog())  // after the answer: the HUD does not wait for it
+      keepArrows(t);
   }
 }
 

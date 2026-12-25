@@ -8,7 +8,7 @@
 #include <string.h>
 #include <string>
 #include <vector>
-#include "lanecard.h"
+#include "lanerow.h"
 
 typedef std::vector<unsigned char> Bytes;
 struct Img { int w, h; Bytes v; };
@@ -115,13 +115,34 @@ static void want(const Img &m, const char *w, const char *what) {
   if (g != w) printf("test_lanecard: FAILED: %s at %d: \"%s\", not \"%s\"\n", what, m.w, g.c_str(), w), g_fail++;
 }
 
+// findArrows: the same card's top row anywhere on the screen, light on dark or dark on light; nothing where there is no row
+static Img moved(const Img &m, int dx, int dy, bool dark) {
+  Img o = m;
+  for (int y = 0; y < m.h; y++) for (int x = 0; x < m.w; x++) for (int c = 0; c < 4; c++) {
+    unsigned char v = m.v[(((y - dy + m.h) % m.h) * m.w + (x - dx + m.w) % m.w) * 4 + c];
+    o.v[(y * m.w + x) * 4 + c] = dark ? 255 - v : v;
+  }
+  return o;
+}
+static void row(const Img &m, unsigned most, int dx, int dy, const char *what) {
+  lb::Pic p = { &m.v[0], (unsigned)m.w, (unsigned)m.h, (unsigned)m.w, (unsigned)m.h, 0 };
+  lb::Box b = { 0, 0, 0, 0 };
+  unsigned n = lb::findArrows(p, b);
+  int s = m.w, y0 = dy + 21 * s / 1440, y1 = dy + 54 * s / 1440;
+  bool ok = most ? n >= 2 && n <= most && abs((int)b.y0 - y0) < 6 && abs((int)b.y1 - y1) < 6 && (int)b.x0 >= dx + 70 * s / 1440 && (int)b.x1 <= dx + 397 * s / 1440 : n == 0;
+  if (!ok) printf("test_lanecard: FAILED: arrows anywhere, %s at %d, moved %d %d: %u in %u,%u-%u,%u\n", what, m.w, dx, dy, n, b.x0, b.y0, b.x1, b.y1), g_fail++;
+}
+
 int main(int argc, char **argv) {
   if (argc == 3) {
     int W = atoi(argv[2]);
     Img m = { W, W * 3 / 8, Bytes(W * (W * 3 / 8) * 4) };
     FILE *f = fopen(argv[1], "rb");
     if (!f || fread(&m.v[0], 1, m.v.size(), f) != m.v.size()) return 1;
-    printf("%s, %s\n", read(m).c_str(), foot(m).c_str());
+    lb::Pic p = { &m.v[0], (unsigned)m.w, (unsigned)m.h, (unsigned)m.w, (unsigned)m.h, 0 };
+    lb::Box b = { 0, 0, 0, 0 };
+    unsigned n = lb::findArrows(p, b);
+    printf("%s, %s, %u arrows in %u,%u-%u,%u\n", read(m).c_str(), foot(m).c_str(), n, b.x0, b.y0, b.x1, b.y1);
     return 0;
   }
   FILE *f = fopen("tests/data/tmap-arrows.txt", "r");
@@ -164,6 +185,15 @@ int main(int argc, char **argv) {
       want(screen(W, "?* S", swap != 0), "unsure", "the lane to take not known");
       n += 6;
     }
+    static const struct { const char *r; unsigned n; } kRow[] = { { "S* S", 2 }, { "L* S S SR", 4 }, { "S S S S S S* S* R", 8 }, { "V* R", 2 }, { "UL* S S R", 4 }, { "", 0 } };
+    static const int kAt[3][2] = { { 0, 0 }, { 430, 300 }, { 1000, 120 } };  // the card's place, the bar's under the car, on the right
+    for (auto &k : kRow) for (int i = 0; i < 12; i++) {
+      int dx = kAt[i % 3][0] * W / 1440, dy = kAt[i % 3][1] * W / 1440;
+      std::string r = k.r;
+      while (i % 6 > 2 && r.find('*') != r.npos) r.erase(r.find('*'), 1);  // dark on light: orange turned round would be as light as the ground
+      row(moved(screen(W, r, false, true, kGreen, i >= 6), dx, dy, i % 6 > 2), k.n, dx, dy, r.c_str()), n++;
+    }
+    for (int i = 0; i < 10; i++) row(moved(screen(W, "", false, false, kGreen, i & 1, i & 2 ? 90 : -1), 0, 0, i & 4), 0, 0, 0, "no card"), n++;
     Img m = screen(W, "L S* SR", false);
     char p[64];
     snprintf(p, sizeof p, "out/lanecard-%d.raw", W);
@@ -171,6 +201,10 @@ int main(int argc, char **argv) {
     if (!o || fwrite(&m.v[0], 1, m.v.size(), o) != m.v.size()) return 1;
     fclose(o);
   }
+  Img away = moved(screen(1280, "L S* SR", false), 400, 260, false);  // the lanes under the car
+  FILE *q = fopen("out/lanecard-away.raw", "wb");
+  if (!q || fwrite(&away.v[0], 1, away.v.size(), q) != away.v.size()) return 1;
+  fclose(q);
   Img none = screen(1280, "", false, false);
   FILE *o = fopen("out/lanecard-none.raw", "wb");
   if (!o || fwrite(&none.v[0], 1, none.v.size(), o) != none.v.size()) return 1;

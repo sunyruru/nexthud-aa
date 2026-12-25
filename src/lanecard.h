@@ -92,7 +92,7 @@ inline u32 groundRun(const Pic &p, u32 y, u32 &x0, u32 &x1) {
 // The card's own green, lighter by day and darker by night: the commonest of the picture's dark greens (in 8 steps a channel) that ends at both
 // sides all the way down, as a card does and a park on the map does not. valinet/nbt-aacp takes the commonest greys for Waze's card in the same way.
 inline bool findTone(Pic &p) {
-  static u32 some[512];
+  alignas(8) static u32 some[512];
   u32 in = udiv(p.sh, 90), deep = udiv(p.sh, 10);
   auto bin = [&](u32 x, u32 y) {  // 0: no dark green
     const u8 *q = p.at(x, y);
@@ -182,7 +182,7 @@ inline bool findNext(const Pic &p, const Box &r, Box &n) {
 }
 
 // A glyph's box onto the net's grid: 24 points for its longer side, in the middle (tools/lanenet.py fit)
-inline void fit(const Pic &p, const Box &b, u8 *g) {
+template <class P> inline void fit(const P &p, const Box &b, u8 *g) {
   int w = (int)(b.x1 - b.x0), h = (int)(b.y1 - b.y0), s = w > h ? w : h;
   for (u32 j = 0; j < kGrid; j++)
     for (u32 i = 0; i < kGrid; i++) {

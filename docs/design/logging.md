@@ -6,7 +6,7 @@
 |---|---|---|---|
 | `nexthud.log` (HUD) | 메모리 `/dev/shmem` | 늘 씀 | 5 MB를 넘으면 처음부터 다시(0.3.1까지 1 MB) |
 | `nexthud-aa.log` (어댑터) | 메모리 | 늘 씀 | 256 KB를 넘으면 처음부터 다시 |
-| `nexthud-aa-lanes.bin` (안내 카드의 조각 그림) | 메모리 | USB 기록과 베타 차로 읽기가 모두 켜졌을 때만 | 한 장 10~15 KB, 100장까지. 안내가 바뀔 때만(0.6.3부터, [lane-guidance.md](lane-guidance.md)) |
+| `nexthud-aa-lanes.bin` (안내 카드의 조각 그림) | 메모리 | USB 기록과 베타 차로 읽기가 모두 켜졌을 때만 | 한 장 10~15 KB, 100장까지. 안내가 바뀔 때만. 다른 자리의 차로 상자(`row`)도 자리와 함께(0.6.3부터, [lane-guidance.md](lane-guidance.md)) |
 | `carplaymenu.log` (메뉴) | 메모리 | 늘 씀 | 5 MB를 넘으면 처음부터 다시(0.3.1까지 제한 없음). 재시작하면 지워짐. 한 시간에 0.2 MB쯤으로 추정([restart-risk.md](restart-risk.md)) |
 | `nbt-aad.log` (안드로이드 오토) | 메모리 | 늘 씀 | 5 MB에서 멈춤 |
 | `update.log` | 디스크(설정 폴더) | 업데이트할 때 주로 씀 | 200 KB를 넘으면 옛 파일 하나만 남기고 다시 |

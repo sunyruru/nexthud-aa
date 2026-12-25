@@ -113,7 +113,7 @@ __attribute__((constructor)) static void test() {
     T(!strcmp(getenv("NEXTHUD_AA"), "1"));
     if (atoi(getenv("SCREEN_W")) == 1280) {  // a new guidance: its pictures once more, from the look after it on
       T(lanes(2, 0) == 0 && answer(r, 30) == 1);
-      for (int i = 0; i < 2; i++) T(lanes(1, 0) == 0 && answer(r, 30) == 1);
+      for (int i = 0; i < 5; i++) T(lanes(1, 0) == 0 && answer(r, 30) == 1);
     } else unlink("out/lanereader.bin");
     int first = g_child;
     lanes(0, 0);  // stopped: it goes by itself
