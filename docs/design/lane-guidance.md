@@ -71,6 +71,38 @@
 - 화면의 진짜 색(낮과 밤), 겹친 화살표의 한쪽만 주황일 때의 모양, 버스 차로의 모양.
 - 이 줄은 **가장 가까운 교차로**의 차로라서 HUD의 큰 회전 안내와 다른 교차로일 수 있다. HUD에서 헷갈리는지 봐야 한다.
 
+## 색을 줄이고 테두리를 읽는 방식 (2026-12-26 조사)
+
+**물음:** 화면의 색을 단순하게 줄이고, 색이 바뀌는 곳을 테두리로 만든 다음, 그 모양을 읽는 방식이 우리 것보다 나은가?
+
+**기본이 되는 논문** (서지만 확인, 본문은 읽지 않음)
+
+| 단계 | 논문 | 우리 것 |
+|---|---|---|
+| 색 줄이기 | Heckbert, *Color image quantization for frame buffer display*, SIGGRAPH 1982 | 색 규칙으로 바탕(녹색), 흰색, 주황만 가린다. 더 단순하다 |
+| 테두리 찾기 | Canny, *A computational approach to edge detection*, IEEE TPAMI 1986 | 쓰지 않는다 |
+| 테두리 따라가기 | [Suzuki, Abe, *Topological structural analysis of digitized binary images by border following*, CVGIP 1985](https://cir.nii.ac.jp/crid/1362544419022228224) | 그림 사이의 빈칸으로 떼어 낸다. 겹치지 않아 이것으로 된다 |
+| 모양 읽기 | Hu, *Visual pattern recognition by moment invariants*, IRE 1962 | 작은 신경망(가중치 10,503개) |
+
+**쓰인 예**
+
+| 논문 | 내용 | 읽은 곳 |
+|---|---|---|
+| [Maldonado-Bascón 외, 2007](https://gram.web.uah.es/data/publications/its07-maldonado.pdf) | 교통표지판. 색으로 나눔 → 모양으로 찾음 → 내용을 읽음. 세 단계가 물음의 방식과 같다. 모양과 내용은 SVM(학습하는 분류기)으로 가린다 | 초록 |
+| [Xu 외, 2014](https://doi.org/10.1142/S0219878913500162) | 길바닥 방향 화살표를 Hu 모멘트로 가린다. 신경망이 없다 | 초록 |
+| [노면 화살표 신경망, Sensors 2016](https://www.mdpi.com/1424-8220/16/12/2160) | 닳은 화살표를 작은 신경망으로 가린다. 비교한 앞선 방법보다 정확했다 | 본문 |
+| [국민대, 교통신호 인식, 2016](https://koreascience.kr/article/CFKO201636257095072.pdf) | 색과 모양만으로 재현율 94.3 %, 정밀도 97.4 %, 1초에 약 91장. 녹색은 정한 색 범위를 벗어나 놓치는 일이 있었다 | 본문 |
+| [국민대, 표지판 영역 추출, 2016](https://koreascience.kr/article/CFKO201636257095049.pdf) | 색 범위를 고정하면 44.2 %, 상황에 따라 바꾸면 88.4 %를 찾음(표지판 43개) | 본문 |
+| [Chen 외, 화면 속 부품 찾기, 2020](https://arxiv.org/abs/2008.05132) | 카메라가 아니라 **화면 갈무리**를 다뤄 우리와 가장 가깝다. 테두리를 모으는 옛 방식은 F1 0.2 이하, 신경망은 0.438, 큰 덩어리부터 찾는 방식에 신경망 분류를 붙인 것은 0.523(글자 뺀 부품, 겹침 0.9 기준). 코드: [UIED](https://github.com/MulongXie/UIED), Apache-2.0 | 본문 |
+
+**공개 코드:** GitHub의 [lane-detection 주제](https://github.com/topics/lane-detection?l=python&o=desc&s=updated)(파이썬 469개)에서 최근 수정순 30개와 별이 많은 25개의 설명을 보았다. 거의 모두 **앞 카메라 영상에서 차선(길에 그은 줄)을 찾는 것**이라 티맵 화면의 화살표에는 맞지 않는다. Canny와 Hough 변환을 쓰는 것이 많다. 노면 화살표를 다루는 [CeyMo](https://github.com/oshadajay/CeyMo)와 [VPGNet](https://github.com/SeokjuLee/VPGNet)도 카메라 사진용이다.
+
+**판단**
+
+- **화살표 가리기는 지금대로 둔다.** 노면 화살표 논문에서도 신경망이 나았고, 우리 것은 이미 작다.
+- **카드 찾기에는 쓸 만하다.** 지금은 정해 둔 녹색에 기댄다. 위의 국민대 두 논문이 말하는 약점(고정한 색 범위)과 같다. 색을 줄인 뒤 "왼쪽 위에 있는 큰 한 가지 색 덩어리"를 찾으면 낮과 밤의 색이나 다른 내비 앱에도 견딜 수 있다. 테두리 조각을 모으는 것보다 큰 덩어리부터 찾는 편이 낫다(Chen 외).
+- **먼저 볼 것:** 차에서 카드를 못 찾은 까닭이 색인지 아직 모른다. 0.6.3의 `blur` 그림을 받은 뒤 정한다. 우리 화면으로 시험해 보지는 않았다.
+
 ## 결론
 
 - **그리는 것은 된다.** NEXTHUD에 차로 그림이 있고, 다음 차로를 작게 더할 자리도 있다.
