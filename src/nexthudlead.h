@@ -7,10 +7,10 @@
 alignas(8) int g_turned = 0;  // how far (degrees) our car has come round the held turn (ownUpdate's hold)
 // the picture p, its tail's middle on the ground at x8, y8 (1/8 px), sc: x1024 of its own size, area-averaged; blink: the lamp in amber
 // (1 right, -1 left as seen, 0 none)
-void leadCarPic(const LeadPic &p, int x8, int y8, int sc, bool mirror, int blink) {
+void leadCarPic(const LeadPic &p, int x8, int y8, int sc, bool mirror, int blink, const Rgb *from = kLeadPal) {
   alignas(8) static Rgb pal[16];
   for (int i = 0; i < 16; i++)
-    pal[i] = kLeadPal[i];
+    pal[i] = from[i];
   if (blink) {
     int o = (blink > 0) != mirror ? 10 : 13;
     pal[o] = { 78, 34, 4 }, pal[o + 1] = { 190, 104, 14 }, pal[o + 2] = { 255, 176, 34 };

@@ -32,7 +32,7 @@ P=out/package/CarPlayMenu
 rm -rf $B out/package
 mkdir -p $B/nexthud $P
 git -C "$NEXTHUD" archive "$NEXTHUD_REV" | tar -x -C $B/nexthud
-cp src/nexthudfonts.h src/nexthudcard.h src/nexthudgauge.h src/nexthudgfill.h src/nexthudgshape.h src/nexthudtrack.h src/nexthudgmtv.h src/nexthudsport.h src/nexthudcyber.h src/nexthudroad.h src/nexthuddot.h src/nexthuddotpic.h src/nexthudlead.h src/nexthudleadpic.h src/nexthudicons.h src/nexthudg.h src/nexthudsec.h src/nexthudlight.h src/nexthudlightpic.h $B/nexthud/src/  # M TrackView's figures and torque line (nexthudtrack.h, tools/mtvband.py; patches/nexthud-viewtrack.patch), the number fonts (tools/fonts.py; patches/nexthud-number-font.patch) and the gauges (tools/gauges.py; patches/nexthud-view.patch)
+cp src/nexthudfonts.h src/nexthudcard.h src/nexthudgauge.h src/nexthudgfill.h src/nexthudgshape.h src/nexthudtrack.h src/nexthudgmtv.h src/nexthudsport.h src/nexthudcyber.h src/nexthudroad.h src/nexthuddot.h src/nexthuddotpic.h src/nexthudlead.h src/nexthudleadpic.h src/nexthudicons.h src/nexthudg.h src/nexthudsec.h src/nexthudlight.h src/nexthudlightpic.h src/nexthudday.h src/nexthuddaypic.h $B/nexthud/src/  # M TrackView's figures and torque line (nexthudtrack.h, tools/mtvband.py; patches/nexthud-viewtrack.patch), the number fonts (tools/fonts.py; patches/nexthud-number-font.patch) and the gauges (tools/gauges.py; patches/nexthud-view.patch)
 for f in patches/nexthud-*.patch; do  # the driver's changes to NEXTHUD's pictures (patches/README.md)
   (cd $B/nexthud && patch -s -p1 --no-backup-if-mismatch) < $f || { echo "$f does not apply to NEXTHUD $NEXTHUD_REV"; exit 1; }
   echo "NEXTHUD: $f applied"

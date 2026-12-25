@@ -819,7 +819,15 @@
  void screenReverse(u32 now) {
    alignas(8) const Rgb white = { 255, 255, 255 }, grey = { 150, 156, 166 }, floor = { 40, 110, 200 };
    // v3.57: a cool floor light under the car, and a faint scan running out from the rear bumper every 1.6 s
-@@ -6141,7 +6252,7 @@ void run() {
+@@ -6036,6 +6147,7 @@ void dimHud(u32 k16) {  // the whole picture darker: k16 / 16
+     g_hud[i + 2] = (u8)(g_hud[i + 2] * k16 >> 4);
+   }
+ }
++#include "nexthudday.h"  // nexthud-aa
+ bool revStep(u32 &seq, u32 ms) {
+   bool ok = g_out.presentRaw(g_hud, ++seq);
+   alive(nowMs());
+@@ -6141,7 +6253,7 @@ void run() {
      info.line[it] = kItDef[it];
    info.mode[0] = 0;
    info.mode[1] = 1;
@@ -828,7 +836,7 @@
      info.rline[i] = kRtDef[i];
    info.rmode[0] = 0;
    info.rmode[1] = 1;
-@@ -6210,7 +6321,7 @@ void run() {
+@@ -6210,7 +6322,7 @@ void run() {
        g_nextMode = (int)cfgNum("nexthud_next", 0, 2);
        g_gaugeSet = in.gearLine == 3 ? 1 : in.gearLine ? 2 : 0;
        in.gearLine = in.gearLine ? 4 : 0;  // the gear is drawn with the gauges (4: no row or column of NEXTHUD's)
@@ -837,7 +845,7 @@
        fontSet(cfgNum("nexthud_font", 0, 8));  // nexthud-aa: the chosen font (nexthudfonts.h)
        g_mtvBottom = in.mtvBottom != 0;
        in.nearMode = (u8)cfgNum("nexthud_near", 0, 2);  // v1.1 beta  // v2.9: the gear row on 0 off, 1 top, 2 bottom; v3.3: 3 a column left
-@@ -6238,7 +6349,7 @@ void run() {
+@@ -6238,7 +6350,7 @@ void run() {
          if (!greetUntil)
            greetUntil = 1;
        }
@@ -846,7 +854,7 @@
          in.rline[i] = (u8)cfgNum(kRtFile[i], kRtDef[i], 2);
          changed = changed || in.rline[i] != info.rline[i];
        }
-@@ -6258,10 +6369,10 @@ void run() {
+@@ -6258,10 +6370,10 @@ void run() {
                  in.mtv != info.mtv || in.routeHide != info.routeHide || in.nearMode != info.nearMode;
        if (changed) {
          alignas(8) char b[400];
@@ -861,7 +869,7 @@
                   in.rmode[0], in.rmode[1], in.speedSrc, in.learn, in.gearLine, in.theme);
          logLine(b);
        }
-@@ -6281,6 +6392,8 @@ void run() {
+@@ -6281,6 +6393,8 @@ void run() {
        cyberSet(g_theme, cfgNum("nexthud_neon_style", 4, 4));  // nexthud-aa
        g_roadCol = cfgNum("nexthud_road_color", 0, 6);
        g_mtv = in.mtv && !g_onCluster;
@@ -870,7 +878,17 @@
        g_routeArrow = in.routeArrow != 255 ? in.routeArrow : in.theme == 1 || in.theme == 6 ? 1 : in.theme == 4 ? 2 : 0;  // v3.37
        g_closeOn = in.close;  // v3.34: the close-up by the car picture
        g_gearColOn = in.gearLine == 3;
-@@ -6858,7 +6971,7 @@ void run() {
+@@ -6574,7 +6688,8 @@ void run() {
+       }
+       if (!introDone) {
+         g_greetPick = greetRandom(nowMs());  // v2.9: the random greeting pick for this start
+-        greetUntil = nowMs() + 5000;  // v3.2: the greeting phrase for 5 s (v1.0: 4), then the date
++        g_dayAt = !cfgHas("nexthud_no_intro") && dayToday() ? nowMs() : 0;  // nexthud-aa
++        greetUntil = nowMs() + 5000 + (g_dayAt ? kDayMs : 0);  // v3.2: the greeting phrase for 5 s (v1.0: 4), then the date
+         if (!greetUntil)
+           greetUntil = 1;
+         alignas(8) char b[120];
+@@ -6858,7 +6973,7 @@ void run() {
        bool rev = !testing && (g_gear == 'R' || (nearOn && g_gear != 'P'));  // v1.6: parked (P) with something near: not kept on
        if (rev != revOn) {
          // the plain screen's front car (not the side or the rear view, not the AR bumper, no route, no warning) turns round first
@@ -879,7 +897,7 @@
          alignas(8) static u8 was[kHudW * kHudH * 4];
          if (rev) {
            clear();  // what the screen shows now, for the fade
-@@ -6869,7 +6982,7 @@ void run() {
+@@ -6869,7 +6984,7 @@ void run() {
            memcpy(was, g_hud, sizeof was);
            if (g_rotRear)
              frontCar = false;  // already turned round
@@ -888,7 +906,7 @@
              playCloseBack(seq);  // v3.25: the close-up backs away first (v3.34: the rear one too)
              memcpy(was, g_hud, sizeof was);  // v3.34: the fade into the rear starts from the car backed away
            }
-@@ -6899,7 +7012,7 @@ void run() {
+@@ -6899,7 +7014,7 @@ void run() {
          tTurnLast = now ? now : 1;
        }
        turnWas = turn;
@@ -897,7 +915,7 @@
        // v3.69 (the driver's video: front, rear, front within 3 s): the rear after 4 s on (was 2.8 s: a signal of about 3 s turned
        // just as it ended and came straight back); once there it stays at least 1.5 s
        static u32 tRearAt = 0;
-@@ -6930,6 +7043,8 @@ void run() {
+@@ -6930,6 +7045,8 @@ void run() {
      g_carDx = 0;  // v1.3 beta: only the idle screen moves the car (screenIdle)
      g_heavy = false;
      g_gauge = g_gaugeSet == 1 && info.side && !(st.have && st.known) ? 2 : g_gaugeSet;
@@ -906,6 +924,15 @@
      g_chevDx = g_gauge == 1 ? 14 : g_gauge ? 22 : 0;  // the darts clear of the next guidance
      if (testing)
        screenTest(testStep, now);
+@@ -6957,6 +7074,8 @@ void run() {
+       screenWarning(g_w.text, g_w.lim, g_w.red, now, info.speedSrc && g_own.on ? g_own.lim : 0, st.speed);
+     else if (g_arrivedUntil && (int)(g_arrivedUntil - now) > 0)
+       arriveSide(g_arrSt, 0, now);  // v3.43: the route ended at the destination: "도착" for 3 s
++    else if (dayOn(now))
++      dayScreen(now);  // nexthud-aa
+     else {
+       screenIdle(st, info, now);
+       g_heavy = g_theme == 1;  // nexthud-aa: its effects 12 times a second
 --- a/src/nexthudcds.h
 +++ b/src/nexthudcds.h
 @@ -372,6 +372,8 @@ alignas(8) int g_pdcStatus = -1, g_pdcN = 0;
