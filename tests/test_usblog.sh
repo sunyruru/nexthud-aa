@@ -6,7 +6,7 @@
 # 2. on, no folder: made on the USB stick (/mnt/umass*), nowhere else; the logs come
 # 3. a copy that fails (the stick full) does not replace the last good one
 # 3a. state.txt: our version, the settings with their values, nbt-aad's sound settings (patches/nexthud-24-v0.5.0-crash.patch)
-#     most.txt: the driver assistants' MOST messages out of nbt-aad's log, nothing else of it
+#     most.txt: the driver assistants' MOST messages out of nbt-aad's log, guide.txt: its turns without their roads, nothing else of it
 # 3b. a new crash dump: the system log (no password lines) and ours at once, the dump, the system log once more; an old dump or
 #     another file does not start it; a system log that hangs does not stop the logger; 5 times at most
 # 4. switched off: a last copy, the packet recorder ended, "USB 빼도 됩니다" on the HUD, nothing written any more
@@ -33,7 +33,7 @@ sed -E "s#/dev/shmem#$S#g; s#/mnt/#$T/mnt/#g; s#/fs/\*#$T/none/*#g; s#/media/\*#
 grep -q 'nexthud_usblog' $T/boot.sh || fail "no switch in boot.sh"
 echo one > $S/nexthud.log; echo a > $S/nexthud-aa.log
 printf '%s\n' '[MOSTLOG] logging MOST traffic: first 3' '[MOSTLOG] +9 status tx=1 var=1/1 0100->FFFF C0/01 fkt=C19 Status(C) tag=1 len=1: 01' \
-  '[MOSTLOG] +9 status tx=1 var=1/1 0100->FFFF 50/01 fkt=C19 Status(C) tag=1 len=1: 53' '[Phone] secret4 C0/' > $S/nbt-aad.log
+  '[MOSTLOG] +9 status tx=1 var=1/1 0100->FFFF 50/01 fkt=C19 Status(C) tag=1 len=1: 53' '[Phone] secret4 C0/' "[KombiNav] SHOW type 8 -> direction 7 | 300 m | road 'secret5'" > $S/nbt-aad.log
 env "PATH=$T/bin:$PATH" CPM_DIR=$T/carplaymenu CPM_PLUGIN_DIR=$T/Plugins/CarPlayMenu CPM_LOG=$S/carplaymenu.log CPM_USBLOG=1 ksh $T/boot.sh > /dev/null 2>&1 || true
 wait_for "grep -q 'USB log started' $S/carplaymenu.log" || fail "the logger did not start"
 sleep 1
@@ -56,6 +56,10 @@ for x in 'NEXTHUD-AA: nexthud-aa 9.9.9, test' nexthud_theme=8 nexthud_font=2 spe
   grep -q -- "$x" $L/state.txt || fail "3a: no $x in state.txt: $(head -20 $L/state.txt)"
 done
 [ "$(wc -l < $L/most.txt)" = 2 ] && grep -q 'C0/01 fkt=C19' $L/most.txt || fail "3a: the MOST messages: $(cat $L/most.txt)"
+[ "$(cat $L/guide.txt)" = "[KombiNav] SHOW type 8 -> direction 7 | 300 m" ] || fail "3a: nbt-aad's guidance lines: $(cat $L/guide.txt)"
+sed 's/300 m/400 m/' $S/nbt-aad.log > $ST/nbt-aad.log; rm $S/nbt-aad.log  # none in memory: nbt-aad's own on the stick (issue 17)
+wait_for "grep -q '400 m' $L/guide.txt" && [ "$(wc -l < $L/most.txt)" = 2 ] || fail "3a: nbt-aad's log at the top of the stick not read"
+rm $ST/nbt-aad.log
 sleep 1; echo x > $T/dump/SyslinkTraces.txt; sleep 1
 [ -z "$(ls $L/sloginfo_* 2> /dev/null)" ] || fail "3b: started without a new crash dump"
 [ -f $L/dumps/old.core ] || fail "3b: the old dump not copied with the minute"

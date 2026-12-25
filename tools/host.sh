@@ -32,10 +32,13 @@ case "${1:-test}" in
     reader() { env NEXTHUD_AA=3 NEXTHUD_AA_LOG=out/lanereader.log LD_PRELOAD=$PWD/out/test_lanereader.so "$@" /bin/cat < /dev/null; }
     reader SCREEN_BAD=hang & H=$!  # 10 s: beside the others
     for w in 1440 1920 1280; do reader SCREEN_W=$w SCREEN_RAW=out/lanecard-$w.raw WANT=3; done
+    reader SCREEN_W=1280 SCREEN_RAW=out/lanecard-none.raw WANT=0
+    reader SCREEN_W=1280 SCREEN_RAW=out/lanecard-away.raw WANT=0  # lanes under the car: found and kept, not shown
     reader SCREEN_BAD=fail
     reader SCREEN_BAD=size SCREEN_W=2560
     grep -q 'screen 1440 x 540' out/lanereader.log && grep -q 'failed: screen 2560 x 960' out/lanereader.log && grep -q 'lanes read' out/lanereader.log
-    [ "$(grep -a -c '^LANES known\|LANES known' out/lanereader.bin)" = 1 ] || { echo "the lane row kept more or less than once"; exit 1; }
+    # two guidances with a card, two without, two with the lanes elsewhere: each picture once a guidance; nothing else in the file
+    [ "$(python3 tools/lanepics.py out/lanereader.bin out/lanereader.png)" = "known next known next blur blur blur blur row" ] || { echo "the screen's pictures for the USB log: not once a guidance"; exit 1; }
     wait $H ;;
   scenario)
     g++ $FLAGS tools/scenario.cpp "$NBT/src/cluster/j29_display.cpp" -o out/scenario

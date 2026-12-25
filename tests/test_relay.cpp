@@ -35,7 +35,7 @@ static struct World {
   bool release;
   std::string log;
   lb::Row bar;                // the lane bar on the iDrive screen
-  unsigned lookMs, looks, stops;
+  unsigned lookMs, looks, stops, turns;
   bool looking, stuck;
 } W;
 
@@ -85,8 +85,8 @@ static long readSmall(const char *p, char *b, unsigned cap) {
 }
 static int connectTcp(unsigned, unsigned short, unsigned) { W.connects++; W.kombiClosed = false; return W.kombiUp ? kUp : -1; }
 
-static int lanes(bool ask, lb::Report *r) {
-  if (ask) { W.looks++; W.looking = true; return 0; }
+static int lanes(int ask, lb::Report *r) {
+  if (ask) { W.looks++, W.turns += ask == 2; W.looking = true; return 0; }
   if (!r) { W.stops++; return 0; }
   if (!W.looking || W.stuck) return 0;
   W.looking = false;
@@ -476,6 +476,20 @@ int main() {
     maneuver(6, "C", "400");
     nexthud(3500);
     CHECK(shows("nl=2"));
+    unsigned t = W.turns;      // the USB log's pictures: once for a guidance
+    distance("300");
+    nexthud(2500);
+    distance("320");           // a phone's place wanders
+    nexthud(2500);
+    CHECK(W.turns == t);
+    maneuver(6, "C", "900");   // the same direction and road again, farther: another turn
+    nexthud(2500);
+    CHECK(W.turns == t + 1);
+    maneuver(7, "C", "800");
+    nexthud(2500);
+    CHECK(W.turns == t + 2);
+    maneuver(6, "C", "400");
+    nexthud(3500);
     W.aa = "idle";
     nexthud(2500);
     n = W.looks;
