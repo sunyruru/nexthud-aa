@@ -35,5 +35,6 @@
 | `Cannot write /bin/start_screen.sh…` | `: > 파일`이 읽기 전용을 알아채지 못해 쓰기 가능으로 바꾸지 않음 | `cp`로 시험하고 바꿈 (`a41e66d`) |
 | 화면이 멈춤 | 끊긴 연결을 끝없이 기다림 | 시간제한과 재시도 (`a41e66d`, `5b1f302`) |
 | Bavarian 오류 11001 | 노트북에 인터넷이 없어 서버 주소를 찾지 못함 | 휴대폰 테더링 |
+| "기본 비밀번호로 로그인되지 않습니다" (2026-12-26 신고 2건) | **윈도우 사용자 이름이 한글이면 0.6.3까지 항상 난다(재현함).** 비밀번호를 넣어 주는 임시 파일이 `%TEMP%`(`C:\Users\한글이름\…`)에 있는데, Windows의 `ssh.exe`가 `SSH_ASKPASS`의 한글 경로를 읽지 못해 빈 비밀번호가 간다(`CreateProcessW failed error:2`). 맞는 비밀번호를 직접 입력해도 같은 길로 가므로 거절된다. 시험은 8.1p1로 했고 9.5와 10.4의 소스도 같은 `getenv`를 쓴다. Git의 `ssh.exe`는 한글 경로를 읽으므로 시험할 때 `System32\OpenSSH\ssh.exe`를 정확히 지정할 것. 드문 다른 원인: 그 차의 root 비밀번호가 정말 다름, 비밀번호 파일(`out/package/hu.dat`, 0.6.3까지 `ssh-login.txt`)이 없음, EntryNav2([비밀번호가 다른 기기](https://github.com/HCXI2000/en2-ssh-research), 지원 안 함) | 0.6.4: exe를 만들지 않고 zip에 든 `tools/askpass.cmd`를 쓴다. 쓰기 전에 한 번 실행해 보고, 경로에 한글·띄어쓰기·괄호가 있거나 막혀 있으면 `%TEMP%`, `C:\Users\Public`, `C:\ProgramData` 차례로 복사해 쓴다. 모두 안 되면 비밀번호를 묻지 않고 파일이 막혔다고 알린다. 시험: `tests/test_login_win.ps1`(윈도우의 `ssh-keygen.exe`로 비밀번호가 도착하는지 봄). 0.6.3까지는 `TEMP`를 `C:\Users\Public`으로 바꾼 창에서 `02_Install.cmd`를 실행 |
 
 "권한 문제"로 보였던 것은 권한이 아니라 읽기 전용 디스크였다.

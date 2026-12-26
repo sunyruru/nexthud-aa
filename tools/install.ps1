@@ -2,9 +2,8 @@
 # NEXTHUD-AA from a Windows computer (02_Install.cmd, a double click), as tools/install.sh does it from WSL / Linux / macOS: the
 # same steps (connect, every file sent with cat and read back to compare, the copies before, tools/unit.sh on the head unit, its
 # backup folder fetched), with Windows' own ssh.exe (Windows 10 1809+ / 11). No password to type: the head unit's factory root
-# login (out/package/ssh-login.txt, taken from NEXTHUD's carplay-advanced.sh, which logs in with it the same way) goes to ssh
-# through an askpass helper; only when it is refused is the password asked. The head unit's two usual ENET addresses are tried, then
-# whatever else answers on the cable. A head unit without nbt-aad gets the release prepare.ps1 fetched at home too (tools/nbt.ps1); nothing is
+# login (out/package/hu.dat, tools/package.sh) goes to ssh through tools/askpass.cmd; only when it is refused is the password asked.
+# The head unit's two usual ENET addresses are tried, then whatever else answers on the cable. A head unit without nbt-aad gets the release prepare.ps1 fetched at home too (tools/nbt.ps1); nothing is
 # downloaded here.
 #   02_Install.cmd                       the menu
 #   install.ps1 -Action install|uninstall|status|hud-on|hud-off|diag   one action (tests); restore: 03_Repair.cmd (asks first)
@@ -18,7 +17,7 @@ try { [Console]::InputEncoding = New-Object Text.UTF8Encoding $false } catch {}
 $Root = Split-Path -Parent $PSScriptRoot
 $Pkg = Join-Path $Root 'out\package\CarPlayMenu'
 $Unit = Join-Path $Root 'tools\unit.sh'
-$Login = Join-Path $Root 'out\package\ssh-login.txt'
+$Login = Join-Path $Root 'out\package\hu.dat'
 $R = "$env:NHA_ROOT"
 $Stage = if ($env:NHA_STAGE) { $env:NHA_STAGE } else { '/fs/sda1/opt/nexthud-aa-upload' }
 $Backups = if ($env:NHA_LOCAL_BACKUPS) { $env:NHA_LOCAL_BACKUPS } else { Join-Path $Root 'backups' }
@@ -50,14 +49,20 @@ function Quote([string]$s) {  # one argument for a Windows command line (Command
   [void]$b.Append('"')
   $b.ToString()
 }
-function AskpassExe {  # a window-less helper that prints NHA_PW (a console one would flash a window at each login)
-  $exe = Join-Path $env:TEMP "nexthud-aa-askpass-$PID.exe"
-  if (-not (Test-Path $exe)) {
-    Add-Type -OutputAssembly $exe -OutputType WindowsApplication -TypeDefinition @'
-public static class P { public static void Main() { System.Console.Out.Write(System.Environment.GetEnvironmentVariable("NHA_PW") + "\n"); } }
-'@
+$NoAsk = '로그인을 도와주는 파일(askpass.cmd)이 실행되지 않습니다. 백신이나 회사 PC의 보안 설정이 막았는지 확인하세요. 비밀번호 문제가 아닙니다.'
+function AskFile {  # askpass.cmd where ssh can start it: ssh.exe cannot read a path with Korean letters (a user name, issue in 0.6.3)
+  $own = Join-Path $PSScriptRoot 'askpass.cmd'
+  foreach ($d in $PSScriptRoot, $env:TEMP, $env:PUBLIC, $env:ProgramData) {
+    if ($d -notmatch '^[A-Za-z0-9:\\._~-]+$') { continue }
+    $f = if ($d -eq $PSScriptRoot) { $own } else { Join-Path $d "nexthud-aa-askpass-$PID.cmd" }
+    try {
+      if ($f -ne $own) { Copy-Item -Force $own $f }
+      $env:NHA_PW = 'a&b!1'
+      if ("$(& $f)" -ceq $env:NHA_PW) { return $f }
+    } catch {} finally { $env:NHA_PW = $null }
+    if ($f -ne $own) { Remove-Item -Force $f -ErrorAction SilentlyContinue }
   }
-  $exe
+  Fail $NoAsk
 }
 function Remote([string]$cmd, [byte[]]$in = $null, [switch]$Live) {  # a connection lost on the way is tried again (not unit.sh itself)
   for ($try = 1; ; $try++) {
@@ -196,19 +201,21 @@ function Connect {
     }
     if (-not $hosts) { $script:Lost = $true; Fail '헤드유닛에 연결되지 않습니다.' }
   }
-  if (-not $script:Ask) { $script:Ask = AskpassExe }
-  if (-not $script:Pw -and (Test-Path $Login)) { $script:Pw = (Get-Content -Raw $Login).TrimEnd("`r", "`n") }
+  if (-not $script:Ask) { $script:Ask = AskFile }
+  if (-not $script:Pw -and (Test-Path $Login)) { $script:Pw = [Text.Encoding]::ASCII.GetString([byte[]]@([Convert]::FromBase64String((Get-Content -Raw $Login).Trim()) | ForEach-Object { $_ -bxor 0x5a })) }
   foreach ($h in $hosts) {
     $script:Host_ = $h
     $r = Remote 'uname -n'
     if ($r.Code -ne 0 -and $r.Err -match 'Permission denied') {
-      Note '기본 비밀번호로 로그인되지 않습니다(비밀번호를 바꾼 헤드유닛). 바꾼 root 비밀번호를 입력하세요. 입력해도 글자가 보이지 않는 것이 정상입니다.'
+      if ($r.Err -match 'ssh_askpass') { $script:Ask = ''; Fail $NoAsk }
+      Note '이 헤드유닛은 공장 기본 비밀번호를 받지 않습니다. 전에 코딩이나 개조를 맡긴 곳에 root 비밀번호를 물어보고 입력하세요. 입력해도 글자가 보이지 않는 것이 정상입니다.'
       $s = Read-Host '헤드유닛 root 비밀번호' -AsSecureString
       $script:Pw = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($s))
       $r = Remote 'uname -n'
     }
     if ($r.Code -eq 0 -and (OutText $r) -match '^hu-') { break }
   }
+  if ($r.Code -ne 0 -and $r.Err -match 'Permission denied') { $script:Pw = ''; Fail '비밀번호가 맞지 않습니다. 참고: iDrive 6이라도 EntryNav2 헤드유닛에는 설치할 수 없습니다.' }
   if ($r.Code -ne 0) { Fail "헤드유닛이 응답하지 않습니다: $($r.Err.Trim())" }
   $node = OutText $r
   if ($node -match '^hu-omap') { $script:On = '' }
@@ -574,5 +581,5 @@ try {
 } finally {
   Ui-Close bad
   try { [void](Stop-Transcript) } catch {}
-  if ($script:Ask -and (Test-Path $script:Ask)) { Remove-Item -Force $script:Ask -ErrorAction SilentlyContinue }
+  if ($script:Ask -like '*-askpass-*' -and (Test-Path $script:Ask)) { Remove-Item -Force $script:Ask -ErrorAction SilentlyContinue }
 }

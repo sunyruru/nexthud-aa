@@ -12,8 +12,8 @@ Z=${1:-out/nexthud-aa-install-$V.zip}
 rm -f "$Z"
 python3 - "$Z" <<'PY'
 import os, re, sys, zipfile
-names = ['01_Prepare.cmd', '02_Install.cmd', '03_Repair.cmd', '문제가 생기면.txt', 'tools/install.ps1', 'tools/prepare.ps1', 'tools/nbt.ps1', 'tools/ui.ps1', 'tools/splash.txt', 'tools/install.sh', 'tools/unit.sh', 'docs/install-ko.md', 'docs/features-ko.md', 'LICENSE', 'NOTICE',
-         'out/package/BUILD.txt', 'out/package/ssh-login.txt']
+names = ['01_Prepare.cmd', '02_Install.cmd', '03_Repair.cmd', '문제가 생기면.txt', 'tools/install.ps1', 'tools/askpass.cmd', 'tools/prepare.ps1', 'tools/nbt.ps1', 'tools/ui.ps1', 'tools/splash.txt', 'tools/install.sh', 'tools/unit.sh', 'docs/install-ko.md', 'docs/features-ko.md', 'LICENSE', 'NOTICE',
+         'out/package/BUILD.txt', 'out/package/hu.dat']
 names += sorted({'docs/' + p for n in names if n.startswith('docs/') and n.endswith('.md') for p in re.findall(r'\((img/[^)]+)\)', open(n, encoding='utf-8').read())})  # the guides' pictures
 pkg = sorted(os.path.join('out/package/CarPlayMenu', f) for f in os.listdir('out/package/CarPlayMenu'))
 top = os.path.basename(sys.argv[1])[:-4]

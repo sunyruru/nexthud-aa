@@ -65,7 +65,7 @@ nbt-aad까지 지우는 메뉴는 없다. 방법은 [nbt-aad.md](nbt-aad.md).
 |---|---|---|
 | SSH 켜기 | Bavarian SSH Client | 같은 프로그램의 macOS용이 있음(https://ssh.bavarian-aa.uk/ 에서 확인) |
 | 설치, 상태, 켜고 끄기, 제거 | `02_Install.cmd` 더블클릭 | `bash tools/install.sh ...`. zip에 들어 있음. 화면 글은 영어 |
-| 차 주소와 비밀번호 | 자동 | 주소는 기본값 하나이고 다르면 `--host`. 비밀번호는 직접 입력(zip의 `out/package/ssh-login.txt`) |
+| 차 주소와 비밀번호 | 자동 | 주소는 기본값 하나이고 다르면 `--host`. 비밀번호는 직접 입력(nbt-aad 설치 안내의 공장 기본 비밀번호) |
 | 안드로이드 오토 받기 | `01_Prepare.cmd` | 없음. 공식 파일을 직접 받아 `--nbt <폴더>`로 주거나, 휴대폰의 NbtApps로 먼저 설치 |
 | 한글 요약, 진단 저장, 비상 복구 | 있음 | 없음(`status`의 영어 줄만) |
 

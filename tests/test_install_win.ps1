@@ -1,6 +1,6 @@
 ﻿# tools/install.ps1 (02_Install.cmd) against a made-up head unit in WSL: a stand-in ssh (tests/fake-ssh.ps1) runs each remote
 # command there, so the whole Windows side runs: send and compare, the copies before, unit.sh, the backup fetch, HUD off at the
-# first install, status, hud-on, uninstall. Not covered: ssh itself and its login (SSH_ASKPASS), the ENET address checks.
+# first install, status, hud-on, uninstall. Not covered: ssh itself and its login (test_login_win.ps1), the ENET address checks.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tests\test_install_win.ps1     (after tools/package.sh)
 param([int]$Part = 0)  # 1 and 2 can run at the same time (each its own made-up head unit); 0 = both
 $ErrorActionPreference = 'Stop'
@@ -70,7 +70,7 @@ if ($Part -ne 2) {
   $dt = if ($d) { Get-Content -Raw -Encoding UTF8 $d.FullName } else { '' }
   Check 'the file, with the head unit, the logs and the earlier windows' ($dt -match 'plugin: installed' -and $dt -match 'start_screen.sh' -and $dt -match 'v1\.9\.133' -and $dt -match '설치 창의 기록' -and $dt -match '보내는 중')
   Check 'no position' ($dt -match '위치 가림' -and $dt -match 'have=1' -and $dt -notmatch '1234567|7654321|12\.34567|76\.54321')
-  Check 'no passphrase, no address, no login' ($dt -and $dt -notmatch 'SECRETWORD' -and $dt -notmatch 'AA:BB:CC' -and -not $dt.Contains((Get-Content -TotalCount 1 (Join-Path $repo 'out\package\ssh-login.txt')).Trim()))
+  Check 'no passphrase, no address, no login' ($dt -and $dt -notmatch 'SECRETWORD' -and $dt -notmatch 'AA:BB:CC' -and -not $dt.Contains([Text.Encoding]::ASCII.GetString([byte[]]@([Convert]::FromBase64String((Get-Content -Raw (Join-Path $repo 'out\package\hu.dat')).Trim()) | ForEach-Object { $_ -bxor 0x5a }))))
   Check 'stage removed' ($null -ne (Wsl "test ! -e $R/fs/sda1/opt/nexthud-aa-upload"))
   Write-Host '2d. the login refused while the state is read: said so, not "not installed"'
   $env:NHA_DENY = '^/bin/ksh'; Menu "0`n"; $env:NHA_DENY = ''

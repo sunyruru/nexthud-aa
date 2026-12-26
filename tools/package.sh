@@ -65,8 +65,9 @@ cp NOTICE $P/NOTICE-nexthud-aa
 cp LICENSE $P/LICENSE
 # the head unit's factory root login as NEXTHUD's own installer has it (carplay-advanced.sh SSH_PASSWORD; it logs in with it the
 # same way): 02_Install.cmd (tools/install.ps1) logs in with it, so nobody types it. Not in the plugin folder (not installed).
+# Only not readable at a glance: it is public, and install.ps1 has to read it.
 ( eval "$(grep -m1 '^SSH_PASSWORD=' $B/nexthud/carplay-advanced.sh | sed 's/[[:space:]]\{1,\}#.*$//')"; [ -n "$SSH_PASSWORD" ] || exit 1
-  printf '%s\n' "$SSH_PASSWORD" ) > out/package/ssh-login.txt || { echo "no SSH_PASSWORD in NEXTHUD's carplay-advanced.sh"; exit 1; }
+  printf '%s' "$SSH_PASSWORD" | python3 -c 'import base64, sys; print(base64.b64encode(bytes(b ^ 0x5a for b in sys.stdin.buffer.read())).decode())' ) > out/package/hu.dat || { echo "no SSH_PASSWORD in NEXTHUD's carplay-advanced.sh"; exit 1; }
 
 python3 - $N/CarPlayMenu-hud.xml $P/CarPlayMenu.xml $N/boot.sh $P/boot.sh $N/CarPlayMenu_ALL_Texts.zip $P/CarPlayMenu_ALL_Texts.zip "$(cut -d, -f1 $P/nexthud-aa.version | cut -d' ' -f2)" <<'PY'
 import re, sys, zipfile

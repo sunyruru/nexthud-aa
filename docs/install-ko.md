@@ -409,7 +409,9 @@ NEXTHUD-AA와 안드로이드 오토(nbt-aad)는 따로 설치되고 따로 지�
 - **유선 랜이 꺼져 있음:** 케이블을 꽂아도 주소가 없으면 Windows의 `네트워크 연결`(`ncpa.cpl`)에서 유선 랜이 "사용 안 함"인지 봅니다. 오른쪽 클릭 > **사용**을 누릅니다.
 - **Bavarian SSH Client의 `Can't connect to the server` (os error 11001):** 노트북에 인터넷이 없는 것입니다. 휴대폰 핫스팟이나 USB 테더링으로 인터넷을 연결하고(3-2) Enable SSH를 다시 누릅니다.
 - **"헤드유닛이 응답하지 않습니다":** 뒤에 나오는 영어 문장이 이유입니다. 그대로 알려 주세요. `v0.1.0-24` 이전 버전은 새 Windows에서 이유 없이 이 오류가 났습니다. 새 zip을 쓰세요.
-- **"기본 비밀번호로 로그인되지 않습니다":** 비밀번호를 바꾼 헤드유닛입니다. 바꾼 root 비밀번호를 입력합니다(입력해도 화면에 글자가 보이지 않는 것이 정상입니다).
+- **"기본 비밀번호로 로그인되지 않습니다":** 0.6.3까지는 윈도우 사용자 이름이 한글이면 항상 이 오류가 났습니다. 비밀번호를 입력해도 풀리지 않으니 새 zip을 쓰세요.
+- **"공장 기본 비밀번호를 받지 않습니다":** 비밀번호가 다른 헤드유닛입니다. 전에 코딩이나 개조를 맡긴 곳에 root 비밀번호를 물어보고 입력합니다(입력해도 화면에 글자가 보이지 않는 것이 정상입니다).
+- **"로그인을 도와주는 파일(askpass.cmd)이 실행되지 않습니다":** 백신이나 회사 PC의 보안 설정이 막은 것입니다. 백신 기록에서 이 파일을 허용하거나 다른 노트북을 쓰세요.
 - **"차에 nbt-aad가 없고, 노트북에 받아 둔 것도 없습니다":** 인터넷이 될 때 `01_Prepare.cmd`를 실행해 `Enter`로 답하고 다시 시도합니다. NEXTHUD-AA만 먼저 설치해도 됩니다.
 - **`01_Prepare.cmd`에서 "내려받지 못했습니다":** 노트북에 인터넷이 없거나 끊긴 것입니다. 연결하고 다시 실행하세요. 차에 안드로이드 오토가 이미 있으면 `y`로 답하면 됩니다.
 - **`NEXTHUD-AA.cmd`가 nbt-aad를 받느라 오래 걸림:** 0.2.3까지의 문제입니다. 0.2.4부터는 받지 않습니다.
@@ -466,7 +468,7 @@ USB 기록에는 차 위치와 Wi-Fi 비밀번호가 들어 있을 수 있습니
 
 ## 11. (개발자용) macOS·Linux·WSL에서 설치, 설치 파일 직접 만들기
 
-macOS·Linux(또는 Windows의 WSL)에서는 zip을 푼 폴더에서 `tools/install.sh`를 씁니다. `02_Install.cmd`와 같은 일을 하고, 비밀번호는 ssh가 한 번 묻습니다(zip 안의 `out/package/ssh-login.txt`에 있음). SSH를 켜는 Bavarian SSH Client는 macOS용과 Linux용도 있습니다. 실제 맥에서 끝까지 설치해 본 적은 아직 없습니다.
+macOS·Linux(또는 Windows의 WSL)에서는 zip을 푼 폴더에서 `tools/install.sh`를 씁니다. `02_Install.cmd`와 같은 일을 하고, 비밀번호는 ssh가 한 번 묻습니다([nbt-aad 설치 안내](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/blob/main/install.md)에 적힌 공장 기본 비밀번호). SSH를 켜는 Bavarian SSH Client는 macOS용과 Linux용도 있습니다. 실제 맥에서 끝까지 설치해 본 적은 아직 없습니다.
 
 ```bash
 bash tools/install.sh status | install | hud-on | hud-off | uninstall | fonts   # 하나씩
@@ -500,7 +502,7 @@ bash tools/bundle.sh     # -> out/nexthud-aa-install-<버전>.zip
 1. FAT32나 exFAT USB 맨 위에 `USB에 복사` 폴더 **안의** `nexthud-aa` 폴더를 통째로 복사하고, 차에 꽂습니다.
    안드로이드 오토도 함께 설치하려면, `01_Prepare.cmd`가 받아 둔 `nbt-aad\v…` 폴더를 USB의 `nexthud-aa` 안에 `nbt-aad`라는 이름으로 복사합니다.
 2. 4장처럼 ENET을 연결하고 SSH를 켭니다.
-3. 노트북의 PowerShell에서 접속합니다. 처음이면 `yes`를 입력합니다. 비밀번호는 `out\package\ssh-login.txt`에 있고, 입력해도 글자가 보이지 않습니다.
+3. 노트북의 PowerShell에서 접속합니다. 처음이면 `yes`를 입력합니다. 비밀번호는 [nbt-aad 설치 안내](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/blob/main/install.md)에 적힌 공장 기본 비밀번호이고, 입력해도 글자가 보이지 않습니다.
    ```
    ssh root@169.254.199.119 -o HostKeyAlgorithms=+ssh-rsa -m hmac-sha1
    ```
