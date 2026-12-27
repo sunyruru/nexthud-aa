@@ -1,0 +1,19 @@
+nexthud-aa: Android Auto route guidance for NEXTHUD's G30 HUD pictures (noncommercial)
+
+Licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
+Required Notice: Copyright (c) 2026 sunyruru - NEXTHUD-AA (https://github.com/sunyruru/nexthud-aa)
+
+Based on and including parts of:
+* NEXTHUD / nbtevo-carplay-advanced (github.com/G30-ID6/NEXTHUD)
+  Required Notice: Copyright 2026 nbtevo-carplay-advanced contributors
+* NBT-AAD (KOMBI route-guidance graph format, src/kombitemplate.h when included; reading the iDrive screen, src/aa_qnx.cpp)
+  Required Notice: Copyright (c) 2026 nanaisu - NBT-AAD (https://github.com/Sq00ky/Supra-iDrive6-Android-Auto)
+* src/hudglyphs.h, when included, keeps Mapbox's ISC notice (mapbox-navigation-ios v0.40.0).
+* The fonts of the numbers and the English, drawn as pictures, and NEXTHUD's Pretendard: SIL Open Font License 1.1.
+  Goldman (Copyright 2018 The Goldman Project Authors), Chakra Petch (Copyright 2018 The Chakra Petch Project Authors),
+  Saira (Copyright 2020 The Saira Project Authors), Michroma and a bolder Michroma made from it (Copyright 2011 The Michroma
+  Project Authors), R One: made from Russo One (Copyright (c) 2011-2012, Jovanny Lemonad, with Reserved Font Name "Russo").
+
+Not affiliated with BMW, Apple or Google; their names are trademarks of their owners.
+
+No BMW firmware, libraries or dumps are kept here.
