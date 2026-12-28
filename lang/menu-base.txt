@@ -117,3 +117,4 @@
 277=미니 (하단) | Small (bottom)
 278=중앙 | Middle
 279=측후방 경고 보기 | Show blind spot warning
+280=하늘지도 (GTA) | Sky map (GTA)

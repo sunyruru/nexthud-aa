@@ -18,6 +18,7 @@
 - 우리 프로그램이 죽은 흔적, 화면이 막힌 기록, 감시 장치의 보고는 없다. 빈 메모리는 1.8 GB였다.
 - nbt-aad의 `src/audio/audio_route.cpp`에도 같은 신호와 주소로 죽은 뒤 재시작한 기록이 있다.
 - **모르는 것:** `audioconn`이 원인인지, 소리 장치가 먼저 고장 난 결과인지. 우리 프로그램의 부담이 거들었는지. PC에서는 재현할 수 없다.
+- 0.8.0에서 한 번 더 있었다(2026-12-28). 그때 nbt-aad 설정은 "Use Native Audio instead of Bluetooth" 켬, "Nav prompts mixed into Music" 끔, "Prompts on car radio (BT, beta)" 끔이었다.
 - 피하는 방법(확인 안 됨): nbt-aad 설정의 Audio에서 "Prompts on car radio (BT, beta)"를 끄거나, 차 소리로 듣는 경우 "Nav prompts mixed into Music"을 켠다.
 - 다음에 원인을 가르려면: [logging.md](logging.md)의 "빠진 정보".
 

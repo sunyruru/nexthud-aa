@@ -111,7 +111,7 @@
 | 줄 | 한글 | 영어 | 종류 | 누르면 | 처음 |
 |---|---|---|---|---|---|
 | 1 | 사용 | On | 체크 | `nexthud_free` 파일 만듦 | 끔 |
-| 2 | 실제 도로 | Real roads | 체크 | `nexthud_free_map` 파일 만듦 | 끔 |
+| 2 | 실제 도로 | Real roads | 체크 | 끄면 `nexthud_no_free_map` 파일 만듦 | 켬 |
 
 ### 뮤직 플레이어 | Music player
 
