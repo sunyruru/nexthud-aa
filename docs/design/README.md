@@ -24,10 +24,12 @@
 | HUD에서 그릴 수 있는 영역, 차에서 글자가 흐려지는 자리(사진으로 잼), 순정 속도·제한속도·크루즈 숫자의 폰트를 바꿀 수 있나 | [hud-area.md](hud-area.md) |
 | 우리 그림이 계기판의 RPM 자리로 옮겨 갈 때 RPM 숨기기 | [on-cluster.md](on-cluster.md) |
 | 차로 안내: TMAP 차로를 화면에서 읽기(베타 기능, 처음에는 꺼짐), 다음 차로 함께 보여 주기, 화면이나 휴대폰에서 차로를 따 오는 방법, Cluster+ 참고 그림 | [lane-guidance.md](lane-guidance.md) |
-| 목적지 없이 달릴 때(안심주행) 나오는 것, 핸들을 따라 휘는 앞길, AR 화면에서 참고할 것 | [free-drive.md](free-drive.md) |
+| **안심주행 사용(0.7.2)**: 목적지 없이 달릴 때의 차선, 단속과 구간 표시, 핸들 값. AR 화면에서 참고할 것. 안심주행 음악 표시(Beta), 길 움직임의 부담 | [free-drive.md](free-drive.md) |
+| **안심주행 실제 도로(0.7.2 시험)**: 차를 길에 얹는 방법, 전국 도로를 3.5 MB로 줄인 방법, 업데이트 때의 주의, 터널 표시 연구, 복잡한 길이 읽기 쉬운지 | [road-map.md](road-map.md) |
 | 티맵 EDC SDK: 차로와 다음 안내를 휴대폰의 티맵에서 값으로 받는 공식 길, 요금과 조건 | [tmap-edc.md](tmap-edc.md) |
 | 기본 테마의 앞모습 차를 빛으로 꾸미기(형광등 아래로 등장, 켜짐, 터널, 도시, 깜빡이와 후미등), 주행모드별 색과 리듬, 맑은 낮, 그리는 부담, 버린 새 윤곽선, 같은 빛의 클로즈업 테마 | [front-car.md](front-car.md) |
 | 단위 글씨(작게, 숫자 색의 90% 톤), 오른쪽 위 위치 맞추기와 예외, 화면 정보와 경고 메뉴 합치기, '남은 거리 · 주행거리', 숫자 폰트 "Saira 얇게"와 좁힌 폭 | [units-and-info.md](units-and-info.md) |
+| **옆 차 표시(측후방 경고)(0.7.2 시험)**: 사이드미러 경고등을 읽는 방법, 그림과 움직임, 차량 정보가 오지 않으면 다시 요청 | [side-car.md](side-car.md) |
 | 차에 가까운 통합 시뮬레이션(`tools/carsim/run.sh`)과 그 허점 | [sim-gaps.md](sim-gaps.md) |
 | 설정을 바꾸다가 길안내가 사라짐: 원인과 고친 것 | [parked-route.md](parked-route.md) |
 | 도착: 신호 없이 남은 거리로 아는 방법, 모든 화면을 차와 핀으로 통일 | [arrival.md](arrival.md) |
@@ -37,7 +39,7 @@
 | 카드형 길안내: 선 하나로 나눈 화면, 자리마다 나오는 것, 색 | [cards.md](cards.md) |
 | M TrackView의 토크 줄, 커지는 RPM 숫자, 테마를 바꿀 때 안내 글. SPORT 글자는 그림인가. 현재 토크, 마력, 차의 단위 설정. 스포츠 화면, 최근 1분의 기록 | [trackview.md](trackview.md) |
 | 시험 방법과 아직 확인하지 못한 것 | [testing.md](testing.md) |
-| 사이버펑크 하위 테마(A 네온 기본, B 야간 도시, C 번개, D 불꽃, E 홀로그램), 네온 차의 램프와 바닥 조명, 메뉴와 설정 값, 색마다 낮에 보이는 정도, 그리는 부담, 새 불꽃과 홀로그램 | [cyberpunk.md](cyberpunk.md) |
+| 사이버펑크 하위 테마(A 네온 기본, B 야간 도시, C 번개, D 홀로그램), 네온 차의 램프와 바닥 조명, 메뉴와 설정 값, 색마다 낮에 보이는 정도, 그리는 부담, 새 불꽃과 홀로그램 | [cyberpunk.md](cyberpunk.md) |
 | 유턴·회전교차로 화살표가 조각나 보이던 원인과 고친 방법, 작은 기호의 삐죽한 점 | [arrow-seams.md](arrow-seams.md) |
 | 커브를 돌 때 카메라 경고 숫자가 빠르게 바뀌는 원인과 고친 방법 | [camera-turn.md](camera-turn.md) |
 | 구간단속 평균속도의 계산과 색, 1 km 앞 카메라 알림의 조건 (0.5.1) | [section-average.md](section-average.md) |
@@ -45,7 +47,9 @@
 | 차종별 차 그림(5, 7, 6GT, X3, X4): 그리는 방법, 코드, 새 차를 넣는 법 | [car-models.md](car-models.md) |
 | '거리의싸움꾼' 도트 테마: 화면, 10초마다 부서지는 순서, 만든 방법 | [dot-theme.md](dot-theme.md) |
 | 다국어: 지금 되는 것과 안 되는 것, 언어팩(`lang/`)으로 나누는 제안, 언어 고르기 | [languages.md](languages.md) |
-| 더 가져올 수 있는 길안내 정보: 안드로이드 오토에서 안 쓰는 값, 순정 내비의 차로와 교차로 | [nav-info.md](nav-info.md) |
+| 더 가져올 수 있는 길안내 정보: 안드로이드 오토에서 안 쓰는 값, 순정 내비의 차로와 교차로. **활용 방법과 추천 차례**, 두 내비를 함께 켤 때, 휴대폰 배터리 | [nav-info.md](nav-info.md) |
+| 차 음소거와 휴대폰 배터리 표시: 들을 신호, 기록하는 방법, 차에서 해 볼 것 | [mute-battery.md](mute-battery.md) |
+| 교차로 모양 그리기: 공개 도로 자료 비교, 안내하는 교차로를 찾는 방법과 차례 | [junction-shape.md](junction-shape.md) |
 | 다음 안내(두 번째 회전)가 안 나오는 까닭과 받는 방법 | [next-guidance.md](next-guidance.md) |
 | HUD 그림이 옆으로 밀리는 증상: 사진에서 잰 것, 껐다 켜면 풀리는 까닭 | [picture-shift.md](picture-shift.md) |
 | 아직 보여 주지 않는 차 정보: 타이어, 문, 진단이나 휴대폰이 있어야 하는 것. **0.5.0에 넣은 온도, 연료, 고도, G 미터.** 측후방 경고가 되는가. 받는 횟수와 부담 | [car-info.md](car-info.md) |

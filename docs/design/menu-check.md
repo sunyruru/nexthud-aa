@@ -34,7 +34,7 @@
 ## 이 시험이 놓칠 수 있는 것
 
 - 실제 iDrive 화면은 보지 않았다. 긴 이름이 잘리는지, 줄이 바로 숨는지는 모른다.
-- "순정 경고 위치 기록"과 "티맵 차로 표시"는 저장만 보았다. HUD에서 달라지는 것은 이 시험에서 만들지 못했다.
+- "순정 경고 위치 기록"과 "티맵 추천 차로"는 저장만 보았다. HUD에서 달라지는 것은 이 시험에서 만들지 못했다.
 - 과속 경고의 "경찰청 데이터"와 "둘 다"는 순정 경고와 카메라가 함께 있는 상황을 만들지 않아 차이를 보지 못했다.
 - "없음"으로 적은 것은 만들어 본 상황에서 그림이 같았다는 뜻이다. 다른 상황에서 달라질 수 있다.
 - 중국어 메뉴는 보지 않았다.
@@ -43,7 +43,7 @@
 
 "처음"은 설정 파일이 하나도 없을 때다. 설치 프로그램은 처음에 "NEXTHUD 켜기"를 꺼 둔다. "정보" 화면은 [about-page.md](about-page.md)에 있다. 하위 테마 세 줄은 고른 테마의 것만 보인다. 저장 값 1은 윗줄, 2는 아랫줄이다(`nexthud_line_*`, `nexthud_rline_*`).
 
-### NEXTHUD 설정 | NEXTHUD Settings
+### Android Auto HUD 설정 | Android Auto HUD Settings
 
 | 줄 | 한글 | 영어 | 종류 | 누르면 | 처음 |
 |---|---|---|---|---|---|
@@ -57,12 +57,16 @@
 |---|---|---|---|---|---|
 | 1 | › HUD 테마 | › HUD theme | 이동 | HUD 테마 |  |
 | 2 | › 길안내 방식 | › Route guidance | 이동 | 길안내 방식 |  |
-| 3 | › 화면 정보 | › Screen info | 이동 | 화면 정보 |  |
-| 4 | › 시작 인사 | › Greeting | 이동 | 시작 인사 |  |
-| 5 | › 기어 표시 | › Gear row | 이동 | 기어 표시 |  |
-| 6 | › 과속 경고 | › Speed warning | 이동 | 과속 경고 |  |
-| 7 | NEXTHUD 켜기 | NEXTHUD on | 체크 | `nexthud_off` 파일 지움 | 켬 |
-| 8 | › 베타 기능 | › Beta features | 이동 | 베타 기능 |  |
+| 3 | › 안심주행 (Beta) (0.7.2). 거리의싸움꾼과 M TrackView에서는 숨김 | › Free drive (Beta) | 이동 | 안심주행 (Beta) |  |
+| 4 | › 뮤직 플레이어 (0.7.2) | › Music player | 이동 | 뮤직 플레이어 |  |
+| 5 | › 화면 정보 | › Screen info | 이동 | 화면 정보 |  |
+| 6 | › 시작 인사 | › Greeting | 이동 | 시작 인사 |  |
+| 7 | › 기어 표시 | › Gear row | 이동 | 기어 표시 |  |
+| 8 | › 엔진 | › Engine | 이동 | 엔진 |  |
+| 9 | › 과속 경고 | › Speed warning | 이동 | 과속 경고 |  |
+| 10 | 측후방 경고 보기 | Show blind spot warning | 체크 | `nexthud_no_sidecar` 파일 지워짐/생김 | 켬 |
+| 11 | NEXTHUD 켜기 | NEXTHUD on | 체크 | `nexthud_off` 파일 지움 | 켬 |
+| 12 | › 베타 기능 | › Beta features | 이동 | 베타 기능 |  |
 
 ### 업데이트 · 관리 | Update and tools
 
@@ -79,17 +83,18 @@
 |---|---|---|---|---|---|
 | 1 | 기본 | Basic | 하나 고르기 | `nexthud_theme`=0 | **처음 값** |
 | 2 | 클로즈업 (기본) | Close-up (basic) | 하나 고르기 | `nexthud_theme`=7 |  |
-| 3 | 사이버펑크 | Cyberpunk | 하나 고르기 | `nexthud_theme`=1 |  |
-| 4 | 거리의싸움꾼 (도트) | Street Brawler (dots) | 하나 고르기 | `nexthud_theme`=9 |  |
-| 5 | M TrackView | M TrackView | 하나 고르기 | `nexthud_theme`=8 |  |
-| 6 | › 하위 테마: 길 색 (기본) | › Sub-theme: road colour (basic) | 이동 | 길 색 (기본, 클로즈업) |  |
-| 7 | › 하위 테마: 사이버펑크 (A~E) | › Sub-theme: Cyberpunk | 이동 | 사이버펑크 하위 테마 |  |
-| 8 | › 하위 테마: M TrackView 게이지 | › Sub-theme: M TrackView gauge | 이동 | M TrackView 게이지 위치 |  |
-| 9 | 스포츠 모드에서 G 미터 (Beta) | G meter in sport mode (Beta) | 체크 | `nexthud_sport_g` 파일 생김 | 끔 |
-| 10 | › 숫자 폰트 | › Number font | 이동 | 숫자 폰트 |  |
-| 11 | › 차종 | › Car | 이동 | 차종 (그림) |  |
-| 12 | 시작할 때 차 등장 | Car drives in at the start | 체크 | `nexthud_no_intro` 파일 지움 | 켬 |
-| 13 | 깜빡이 때 뒷모습으로 | Turn signal: turn to the rear | 체크 | `nexthud_no_turn_rear` 파일 지움 | 켬 |
+| 3 | 깔끔 (0.7.2) | Clean | 하나 고르기 | `nexthud_theme`=4, `nexthud_route_style`=7 |  |
+| 4 | M TrackView | M TrackView | 하나 고르기 | `nexthud_theme`=8 |  |
+| 5 | 꾸밈: 사이버펑크 | Decorated: Cyberpunk | 하나 고르기 | `nexthud_theme`=1 |  |
+| 6 | 꾸밈: 거리의싸움꾼 (도트) | Decorated: Street Brawler (dots) | 하나 고르기 | `nexthud_theme`=9 |  |
+| 7 | › 하위 테마: 길 색 (기본) | › Sub-theme: road colour (basic) | 이동 | 길 색 (기본, 클로즈업) |  |
+| 8 | › 하위 테마: 사이버펑크 (A~D) | › Sub-theme: Cyberpunk | 이동 | 사이버펑크 하위 테마 |  |
+| 9 | › 하위 테마: M TrackView 게이지 | › Sub-theme: M TrackView gauge | 이동 | M TrackView 게이지 위치 |  |
+| 10 | 스포츠 모드에서 G 미터 (Beta) | G meter in sport mode (Beta) | 체크 | `nexthud_sport_g` 파일 생김 | 끔 |
+| 11 | › 숫자 폰트 | › Number font | 이동 | 숫자 폰트 |  |
+| 12 | › 차종 | › Car | 이동 | 차종 (그림) |  |
+| 13 | 시작할 때 차 등장 | Car drives in at the start | 체크 | `nexthud_no_intro` 파일 지움 | 켬 |
+| 14 | 깜빡이 때 뒷모습으로 | Turn signal: turn to the rear | 체크 | `nexthud_no_turn_rear` 파일 지움 | 켬 |
 
 ### 길안내 방식 | Route guidance
 
@@ -97,9 +102,24 @@
 |---|---|---|---|---|---|
 | 1 | 기본 | Basic | 하나 고르기 | `nexthud_route_style`=5 | **처음 값** |
 | 2 | 플로팅 | Floating | 하나 고르기 | `nexthud_route_style`=6 |  |
-| 3 | 카드형 | Cards | 하나 고르기 | `nexthud_route_style`=7 |  |
+| 3 | 깔끔형 | Clean | 하나 고르기 | `nexthud_route_style`=7 |  |
 | 4 | KOMBI | KOMBI | 하나 고르기 | `nexthud_route_style`=1 |  |
 | 5 | 표시 안 함 (평소 화면) | Off (the usual screen) | 하나 고르기 | `nexthud_route_style`=9 |  |
+
+### 안심주행 (Beta) | Free drive (Beta)
+
+| 줄 | 한글 | 영어 | 종류 | 누르면 | 처음 |
+|---|---|---|---|---|---|
+| 1 | 사용 | On | 체크 | `nexthud_free` 파일 만듦 | 끔 |
+| 2 | 실제 도로 | Real roads | 체크 | `nexthud_free_map` 파일 만듦 | 끔 |
+
+### 뮤직 플레이어 | Music player
+
+| 줄 | 한글 | 영어 | 종류 | 누르면 | 처음 |
+|---|---|---|---|---|---|
+| 1 | 끄기 (기본) | Off (default) | 하나 고르기 | `nexthud_player`=0 | **처음 값** |
+| 2 | 미니 (하단) | Small (bottom) | 하나 고르기 | `nexthud_player`=1 |  |
+| 3 | 중앙 | Middle | 하나 고르기 | `nexthud_player`=2 |  |
 
 ### 화면 정보 | Screen info
 
@@ -109,7 +129,7 @@
 | 2 | › 길안내 중 | › During a route | 이동 | 길안내 중 |  |
 | 3 | 여러 개: 번갈아 보기 | Several: in turn | 하나 고르기 | `nexthud_top_mode`=0 | **처음 값** |
 | 4 | 여러 개: 이어서 흐르기 | Several: joined, scrolling | 하나 고르기 | `nexthud_top_mode`=1 |  |
-| 5 | 노래는 바뀔 때만 5초 | Song only 5 s when it changes | 체크 | `nexthud_no_song_once` 파일 지움 | 켬 |
+| 5 | 노래는 바뀔 때만 7초 | Song only 7 s when it changes | 체크 | `nexthud_no_song_once` 파일 지움 | 켬 |
 
 ### 시작 인사 | Greeting
 
@@ -132,7 +152,7 @@
 
 | 줄 | 한글 | 영어 | 종류 | 누르면 | 처음 |
 |---|---|---|---|---|---|
-| 1 | 티맵 차로 표시 (화면 읽기) | TMAP lanes (read off the screen) | 체크 | `nexthud_aa_lanes` 파일 생김 | 끔 |
+| 1 | 티맵 추천 차로 (화면 읽기) | TMAP lane to take (read off the screen) | 체크 | `nexthud_aa_lanes` 파일 생김 | 끔 |
 
 ### [버전] USB 업데이트 | [버전] Update from USB
 
@@ -178,8 +198,14 @@
 | 1 | A 네온 (기본) | A Neon (default) | 하나 고르기 | `nexthud_neon_style`=4 | **처음 값** |
 | 2 | B 야간 도시 | B City at night | 하나 고르기 | `nexthud_neon_style`=3 |  |
 | 3 | C 번개 | C Lightning | 하나 고르기 | `nexthud_neon_style`=0 |  |
-| 4 | D 불꽃 | D Flames | 하나 고르기 | `nexthud_neon_style`=2 |  |
-| 5 | E 홀로그램 | E Hologram | 하나 고르기 | `nexthud_neon_style`=1 |  |
+| 4 | D 홀로그램 | D Hologram | 하나 고르기 | `nexthud_neon_style`=1 |  |
+
+### 엔진 | Engine
+
+| 줄 | 한글 | 영어 | 종류 | 누르면 | 처음 |
+|---|---|---|---|---|---|
+| 1 | 가솔린 (기본) | Petrol (default) | 하나 고르기 | `nexthud_engine`=0 | **처음 값** |
+| 2 | 디젤 | Diesel | 하나 고르기 | `nexthud_engine`=2 |  |
 
 ### M TrackView 게이지 위치 | M TrackView gauge
 

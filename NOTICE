@@ -13,6 +13,10 @@ Based on and including parts of:
   Goldman (Copyright 2018 The Goldman Project Authors), Chakra Petch (Copyright 2018 The Chakra Petch Project Authors),
   Saira (Copyright 2020 The Saira Project Authors), Michroma and a bolder Michroma made from it (Copyright 2011 The Michroma
   Project Authors), R One: made from Russo One (Copyright (c) 2011-2012, Jovanny Lemonad, with Reserved Font Name "Russo").
+* map/roads.bin (the lines of the roads): made from the standard node-link data of Korea's National Transport Information Center
+  (its.go.kr, 2026-12-17), free to use without limits.
+* src/nexthudtoll.h (the Hi-pass lanes of the toll gates): made from the Korea Expressway Corporation's table of Hi-pass lanes
+  (data.go.kr 15043760) and the same road data, free to use without limits.
 
 Not affiliated with BMW, Apple or Google; their names are trademarks of their owners.
 

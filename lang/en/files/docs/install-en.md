@@ -75,13 +75,13 @@ After the first install the HUD pictures are off, so HUD and cluster still show 
 
 ## 6. Switch the HUD on
 
-If the summary shows only `[OK]`, press **`3`** HUD on. From then on the laptop is not needed. In iDrive, **NEXTHUD Settings** has the on/off switch, themes, number fonts and gauges.
+If the summary shows only `[OK]`, press **`3`** HUD on. From then on the laptop is not needed. In iDrive, **Android Auto HUD Settings** has the on/off switch, themes, number fonts and gauges.
 
 ## 7. Update
 
 > **0.6.4 and older cannot be updated to 0.7 from a USB stick. Install 0.7 once with the laptop:** the new `02_Install.cmd`, `1`, restart. Do not uninstall first: the old version is cleaned up, your settings are moved, and nbt-aad stays. From 0.7 on, USB works again.
 
-- **From a USB stick, without the laptop** (0.7 or newer in the car; FAT32 or exFAT): extract the new zip on the PC, open its folder `COPY TO USB` and copy the folder `nexthud-aa` in it to the top of the stick. In the car, parked: iDrive > NEXTHUD Settings > Update and tools > Update from USB > Install from USB and restart. Do not switch the car off or pull the stick out until the screen has been off and on again.
+- **From a USB stick, without the laptop** (0.7 or newer in the car; FAT32 or exFAT): extract the new zip on the PC, open its folder `COPY TO USB` and copy the folder `nexthud-aa` in it to the top of the stick. In the car, parked: iDrive > Android Auto HUD Settings > Update and tools > Update from USB > Install from USB and restart. Do not switch the car off or pull the stick out until the screen has been off and on again.
 - **With the laptop:** extract the new zip beside the old folder, run its `02_Install.cmd`, press `1`, restart.
 
 Settings are kept either way. "Go back to the previous version" is on the same iDrive page (not from 0.7 to 0.6.4 or older).
@@ -90,7 +90,7 @@ Settings are kept either way. "Go back to the previous version" is on the same i
 
 | You want | Do this |
 |---|---|
-| Android Auto's own HUD arrows | iDrive > NEXTHUD Settings > NEXTHUD > uncheck "NEXTHUD on", or `[4]`. No restart |
+| Android Auto's own HUD arrows | iDrive > Android Auto HUD Settings > NEXTHUD > uncheck "NEXTHUD on", or `[4]`. No restart |
 | NEXTHUD-AA removed | `[5] Uninstall`, `y`, restart. Android Auto and NEXTHUD for CarPlay stay |
 
 ## 9. When something is wrong

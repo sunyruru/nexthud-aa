@@ -67,5 +67,5 @@ First of all, whatever the problem
 
 
 5. Back to how it was
-  Only Android Auto's own HUD: iDrive > NEXTHUD Settings > NEXTHUD > uncheck "NEXTHUD on" (no restart, about 10 s)
+  Only Android Auto's own HUD: iDrive > Android Auto HUD Settings > NEXTHUD > uncheck "NEXTHUD on" (no restart, about 10 s)
   Menu [5] Uninstall > y > restart. The car is as before the install; Android Auto stays.

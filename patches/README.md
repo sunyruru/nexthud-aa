@@ -46,6 +46,7 @@
 | `nexthud-38-v0.7.0-lanes.patch` | 0.7.0. 차로 화살표를 기본, 플로팅, 카드형에서 똑같이: 기본의 추천 차로에도 화살표를 그리고 그 아래의 길을 어둡게, 카드형이 쓸 한 줄 배치(`foot`, `x0`, `pitch`), 차로가 있을 때 큰 유턴 그림을 뺌. `src/nexthudcard.h`가 이것을 쓰므로 함께 있어야 함([lane-guidance.md](../docs/design/lane-guidance.md)). |
 | `nexthud-39-v0.7.0-adaptive.patch` | 0.7.0. 주행 모드를 어댑티브(6)로 바꾸면 COMFORT 대신 ADAPTIVE가 지나간다(`src/nexthudban.h`, `tools/banner.py`가 만듦). 차에 지나가는 빛은 `src/nexthudlight.h` |
 | `nexthud-40-v0.7.0-cars.patch` | 0.7.0. "HUD 테마 > › 차종" 메뉴(`nexthud_car`: 0 5시리즈 기본, 1 7시리즈, 2 6시리즈 GT, 3 X3, 4 X4)와 그림 바꾸기(`src/nexthudcar.h`, `src/nexthudcarpic.h`). 그림 객체를 바꿀 수 있게 `tools/names.sh`가 `nexthudart.h`의 `const`를 뗀다([car-models.md](../docs/design/car-models.md)) |
+| `nexthud-41-v0.7.2-free.patch` | 0.7.2. "길안내 방식" 화면의 체크 메뉴 **안심주행 사용**(`nexthud_free`, 파일이 있으면 켜짐): 목적지 없이 달릴 때 차 그림 자리에 핸들을 따라 휘는 차선과 단속, 구간 표시(`src/nexthudfree.h`). 켰을 때만 핸들 각도를 1초에 한 번 받음. 그 아래 **안심주행 음악 표시 (Beta)**(`nexthud_free_music`): 차선 위에 떠 있는 유리 카드에 제목, 가수, 재생 막대(`src/nexthudplay.h`). 그 아래 **안심주행 음악 작게 보기 (Beta)**(`nexthud_free_mini`)는 위쪽 한 줄. 단속 카메라는 도로 파일에서 찾은 내 길의 것만 알림(`camRoad`). 스포츠 G 미터 화면은 경고 때도 남고 G 원 자리에 경고가 나옴. 맨 마지막에 적용. 길안내의 차로가 여섯보다 적지 않으면 갈 차로와 옆 차로만 남기고 나머지는 "···"(`laneFew`). | 안심주행을 끄면 스포츠 G 미터의 경고 말고는 이전과 픽셀까지 같음. [free-drive.md](../docs/design/free-drive.md) |
 
 `later/` (적용하지 않음):
 
