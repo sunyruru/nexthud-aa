@@ -70,7 +70,7 @@
 214=세로로 보기 | Upright
 215=베타 기능 | Beta features
 216=› 베타 기능 | › Beta features
-217=티맵 추천 차로 (화면 읽기) | TMAP lane to take (read off the screen)
+217=내비 추천 차로 (화면 읽기) | Lane to take (read off the screen)
 218=사이버펑크 하위 테마 | Cyberpunk look
 219=› 하위 테마: 사이버펑크 (A~D) | › Sub-theme: Cyberpunk
 220=A 네온 (기본) | A Neon (default)
