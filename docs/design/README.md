@@ -57,7 +57,7 @@
 | 다음 안내(두 번째 회전)가 안 나오는 까닭과 받는 방법 | [next-guidance.md](next-guidance.md) |
 | HUD 그림이 옆으로 밀리는 증상: 사진에서 잰 것, 껐다 켜면 풀리는 까닭 | [picture-shift.md](picture-shift.md) |
 | 신호등의 색과 남은 시간을 HUD에 보여 줄 수 있나: 화면에서 읽기, 자료 모으기 | [traffic-light.md](traffic-light.md) |
-| **안내는 살아 있는데 HUD만 꺼질 때**: 순정 내비가 자리를 가져가는 세 경우와 되찾는 법 | [hud-lost.md](hud-lost.md) |
+| **안내는 살아 있는데 HUD만 꺼질 때**: 순정 내비가 자리를 가져가는 세 경우와 되찾는 법, 회전 앞에서 HUD 프로그램이 끝나던 것 | [hud-lost.md](hud-lost.md) |
 | 아직 보여 주지 않는 차 정보: 타이어, 문, 진단이나 휴대폰이 있어야 하는 것. **0.5.0에 넣은 온도, 연료, 고도, G 미터.** 측후방 경고가 되는가. 받는 횟수와 부담 | [car-info.md](car-info.md) |
 
 ## 규칙
